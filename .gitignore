@@ -21,3 +21,7 @@ kaggle.json
 data/
 *.npz
 submissions/*.csv
+
+# Catálogos y salidas derivadas de la data (se regeneran con experiments/datos.py)
+experiments/catalogos/
+experiments/oof/

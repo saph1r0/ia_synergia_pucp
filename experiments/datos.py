@@ -1,0 +1,635 @@
+"""
+Módulo de datos · Equipo SynergIA · Hackathon IA PUCP 2026
+==========================================================
+Interfaz única para pedir datos (contrato de la sección 3 del plan). Los modelos SOLO consumen
+estas funciones; así todos usan el mismo juez (folds + métrica oficial).
+
+Convenciones
+------------
+- Todas las grillas tienen la fila 0 = SUR y la columna 0 = OESTE (el GFS se voltea al cargar).
+- Variables en el último eje, en el orden VARS = RH, T, U, V.
+- Horas en UTC, como strings 'YYYYMMDDHH' (igual que en los .npz).
+- Solo se usa la data oficial de la competencia (regla de las bases).
+
+Uso rápido
+----------
+    import datos as D
+    d = D.cargar()                       # dict con Xtr, Ytr, ttr, Xte, tte, dem, coordenadas
+    Itr = D.gfs_interp(d["Xtr"])         # (n, 70, 35, 4)
+    Ftr = D.ventana(Itr, d["ttr"])       # (n, 70, 35, 20) con lags -2..+2
+    for f in D.folds(): ...              # F1, F2, F3 con índices train/val/eval y embargo de 24 h
+    D.score(P, Y)                        # RMSE por variable + score oficial (+ local si hay climatología)
+
+`python datos.py` corre la autoverificación de D1: el ridge de Sophia debe dar 0.410 en CV.
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fase2_validacion import (CONST, EMBARGO_H, EVAL_H, FOLDS, VARS,  # noqa: E402  (reutilizadas)
+                              bilinear_weights, find, interp)
+
+# Días finales del train de cada fold que se reservan para early stopping (regla 6.2.2 del plan).
+ES_DIAS = 5
+
+_CACHE: dict = {}
+
+
+# ----------------------------------------------------------------------------- carga
+def cargar(ruta: str | None = None) -> dict:
+    """Carga train, test y static. Devuelve un dict (cacheado) con:
+        Xtr (n,17,13,4) GFS train, fila 0 = sur  · Ytr (n,70,35,4) WRF · ttr (n,) str
+        Xte (m,17,13,4) GFS test,  fila 0 = sur  · tte (m,) str
+        dem (70,35) · wrf_lats (70,) · wrf_lons (35,) · gfs_lats (17,) ascendente · gfs_lons (13,)
+    `ruta`: carpeta de la data (por defecto busca en ../data, data/ o /kaggle/input)."""
+    key = ruta or "_default"
+    if key in _CACHE:
+        return _CACHE[key]
+    tr, te, st = (np.load(find(f, ruta)) for f in ["train.npz", "test.npz", "static.npz"])
+    glat = st["gfs_lats"].astype(np.float64)
+    flip = glat[0] > glat[-1]                      # en el .npz la fila 0 del GFS es el NORTE
+    fx = (lambda X: X[:, ::-1].copy()) if flip else (lambda X: X)
+    d = {
+        "Xtr": fx(tr["X"].astype(np.float32)),
+        "Ytr": tr["Y"].astype(np.float32),
+        "ttr": tr["times"].astype(str),
+        "Xte": fx(te["X"].astype(np.float32)),
+        "tte": te["times"].astype(str),
+        "dem": st["dem"].astype(np.float32),
+        "wrf_lats": st["wrf_lats"].astype(np.float64),
+        "wrf_lons": st["wrf_lons"].astype(np.float64),
+        "gfs_lats": glat[::-1].copy() if flip else glat,
+        "gfs_lons": st["gfs_lons"].astype(np.float64),
+    }
+    assert d["wrf_lats"][0] < d["wrf_lats"][-1], "se esperaba Y con fila 0 = sur"
+    _CACHE[key] = d
+    _CACHE["_ultimo"] = d
+    return d
+
+
+def _datos() -> dict:
+    return _CACHE.get("_ultimo") or cargar()
+
+
+def hora(t) -> np.ndarray:
+    """Hora UTC (0–23) de cada string 'YYYYMMDDHH'."""
+    return np.array([int(k[-2:]) for k in np.asarray(t, dtype=str)])
+
+
+# ----------------------------------------------------------------------------- GFS -> grilla WRF
+def gfs_interp(X: np.ndarray) -> np.ndarray:
+    """Interpolación bilineal del GFS (n,17,13,c) a la grilla WRF -> (n,70,35,c) float32.
+    Espera el GFS tal como lo devuelve cargar() (fila 0 = sur)."""
+    d = _datos()
+    if "_W" not in d:
+        d["_W"] = bilinear_weights(d["gfs_lats"], d["gfs_lons"], d["wrf_lats"], d["wrf_lons"])
+    return interp(X, d["_W"])
+
+
+# ----------------------------------------------------------------------------- tiempo
+def indice_lag(t, lag: int) -> tuple[np.ndarray, np.ndarray]:
+    """Índice de la hora t+lag para cada t. Si t+lag no existe (hueco), usa la hora existente
+    más cercana a t+lag en dirección a t (p. ej. lag=-2 sin t-2 -> t-1 -> t).
+    Devuelve (idx, real) donde real[i] indica si t+lag existía de verdad."""
+    ts = pd.to_datetime(np.asarray(t, dtype=str), format="%Y%m%d%H")
+    pos = {k: i for i, k in enumerate(ts)}
+    idx = np.arange(len(ts))
+    real = np.zeros(len(ts), bool)
+    paso = -1 if lag > 0 else 1
+    for i, k in enumerate(ts):
+        for L in range(lag, 0, paso) if lag != 0 else [0]:
+            j = pos.get(k + pd.Timedelta(hours=L))
+            if j is not None:
+                idx[i] = j
+                real[i] = L == lag
+                break
+        else:
+            real[i] = lag == 0
+    return idx, real
+
+
+def ventana(I: np.ndarray, t, lags=(-2, -1, 0, 1, 2)) -> np.ndarray:
+    """Concatena I en t+lag para cada lag en el eje de canales -> (n,70,35,c*len(lags)).
+    Orden de canales: [lag0_RH, lag0_T, lag0_U, lag0_V, lag1_RH, ...]. Los huecos se rellenan
+    con la hora disponible más cercana (ver indice_lag). Usar el GFS futuro no es leakage."""
+    return np.concatenate([I[indice_lag(t, L)[0]] for L in lags], -1)
+
+
+def secuencia_dia(I: np.ndarray, t) -> np.ndarray:
+    """Resumen del GFS desde el reinicio diario del WRF (00 UTC) hasta t -> (n,70,35,12):
+        [0:4]  GFS en la primera hora disponible del día (00 UTC salvo huecos)
+        [4:8]  media del GFS entre las 00 UTC y t (inclusive)
+        [8:12] tendencia: GFS(t) - GFS(00 UTC)
+    Solo usa horas del mismo día UTC y <= t."""
+    t = np.asarray(t, dtype=str)
+    assert (t[1:] > t[:-1]).all(), "se esperan tiempos ordenados"
+    dia = np.array([k[:8] for k in t])
+    out = np.empty(I.shape[:3] + (3 * I.shape[-1],), np.float32)
+    for d_ in np.unique(dia):
+        ii = np.where(dia == d_)[0]
+        S = I[ii].astype(np.float64)
+        media = np.cumsum(S, 0) / np.arange(1, len(ii) + 1)[:, None, None, None]
+        out[ii, ..., 0:4] = S[0]
+        out[ii, ..., 4:8] = media
+        out[ii, ..., 8:12] = S - S[0]
+    return out
+
+
+# ----------------------------------------------------------------------------- validación
+def folds(t=None) -> list[dict]:
+    """Los 3 bloques de validación (F1 17–31 may, F2 1–15 jun, F3 16–30 jun), ventana expansiva,
+    embargo de 24 h. Cada dict tiene:
+        nombre       'F1' | 'F2' | 'F3'
+        trn          índices de entrenamiento (todo lo anterior al inicio del bloque - 24 h)
+        trn_fit      trn sin los últimos ES_DIAS días (para modelos con early stopping)
+        es           últimos ES_DIAS días de trn (early stopping; NUNCA usar val para eso)
+        val          índices del bloque (todas las horas, útiles como contexto)
+        val_eval     índices del bloque en horas evaluadas (00, 03, …, 21 UTC) -> con estos se puntúa
+    `t`: tiempos del train (por defecto los de cargar())."""
+    t = np.asarray(_datos()["ttr"] if t is None else t, dtype=str)
+    h = hora(t)
+    ts = pd.to_datetime(t, format="%Y%m%d%H")
+    out = []
+    for nm, v0, v1 in FOLDS:
+        ini = pd.to_datetime(v0, format="%Y%m%d%H")
+        corte = ini - pd.Timedelta(hours=EMBARGO_H)
+        corte_es = corte - pd.Timedelta(days=ES_DIAS)
+        val = np.where((t >= v0) & (t <= v1))[0]
+        trn = np.where(ts < corte)[0]
+        out.append({
+            "nombre": nm.split()[0],
+            "trn": trn,
+            "trn_fit": np.where(ts < corte_es)[0],
+            "es": np.where((ts >= corte_es) & (ts < corte))[0],
+            "val": val,
+            "val_eval": val[np.isin(h[val], EVAL_H)],
+        })
+    return out
+
+
+# ----------------------------------------------------------------------------- features
+# Cada feature dinámica se calcula una vez sobre TODO el train o TODO el test y se cachea;
+# pedir() solo indexa. Las estáticas (dem, ...) se calculan una vez y se repiten por hora.
+LAGS = (-2, -1, 0, 1, 2)
+
+
+def _base(conjunto: str) -> str:
+    return "test" if conjunto == "test" else "train"
+
+
+def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], bool]:
+    """Devuelve (array, nombres_de_canales, es_estatica). Dinámicas: (n,70,35,c). Estáticas: (70,35,c)."""
+    d = _datos()
+    key = ("_F", nombre, base, tuple(lags))
+    if key in d:
+        return d[key]
+    X, t = (d["Xtr"], d["ttr"]) if base == "train" else (d["Xte"], d["tte"])
+    if nombre == "gfs":                                   # GFS interpolado en t (4)
+        A, nm, est = gfs_interp(X), [f"gfs_{v}_t0" for v in VARS], False
+    elif nombre == "gfs_ventana":                         # GFS interpolado en t+lag (4·len(lags))
+        I = _feature("gfs", base)[0]
+        A, nm, est = ventana(I, t, lags), [f"gfs_{v}_t{L:+d}" for L in lags for v in VARS], False
+    elif nombre == "hora":                                # ciclo diario: sen/cos de la hora UTC (2)
+        ang = 2 * np.pi * hora(t) / 24
+        A = np.broadcast_to(np.stack([np.sin(ang), np.cos(ang)], -1)[:, None, None, :].astype(np.float32),
+                            (len(t), *d["dem"].shape, 2))
+        nm, est = ["hora_sin", "hora_cos"], False
+    elif nombre == "secuencia_dia":                       # GFS desde el reinicio de 00 UTC (12)
+        I = _feature("gfs", base)[0]
+        A = secuencia_dia(I, t)
+        nm = ([f"sec_00utc_{v}" for v in VARS] + [f"sec_media_{v}" for v in VARS]
+              + [f"sec_tend_{v}" for v in VARS])
+        est = False
+    elif nombre == "dem":                                 # altura del terreno en m (1)
+        A, nm, est = d["dem"][..., None], ["dem"], True
+    else:
+        raise KeyError(f"feature desconocida: {nombre!r}. Disponibles: {FEATURES}")
+    d[key] = (A, nm, est)
+    return d[key]
+
+
+FEATURES = ["gfs", "gfs_ventana", "secuencia_dia", "hora", "dem"]
+# Features que NO se normalizan (ya están acotadas en [-1, 1]).
+_SIN_NORMALIZAR = {"hora"}
+
+
+def _indices(conjunto: str, fold) -> np.ndarray:
+    d = _datos()
+    if conjunto == "test":
+        return np.arange(len(d["tte"]))
+    if fold is None:
+        if conjunto != "train":
+            raise ValueError(f"conjunto={conjunto!r} requiere un fold")
+        return np.arange(len(d["ttr"]))
+    f = fold if isinstance(fold, dict) else {g["nombre"]: g for g in folds()}[fold]
+    clave = {"train": "trn", "trn_fit": "trn_fit", "es": "es", "val": "val"}[conjunto]
+    return f[clave]
+
+
+def _filtro(sel, n_total: int, nombre: str, base: str = "train") -> np.ndarray:
+    """Convierte un filtro (None, máscara booleana, índices o consulta de texto) en máscara.
+    Las consultas de texto se evalúan con DataFrame.query sobre el catálogo correspondiente
+    (horas: solo las filas del conjunto base, en orden de idx; píxeles: fila*35+col)."""
+    if sel is None:
+        return np.ones(n_total, bool)
+    if isinstance(sel, str):
+        if nombre == "horas":
+            cat = catalogo_horas()
+            cat = cat[cat["conjunto"] == base].sort_values("idx")
+        else:
+            cat = catalogo_pixeles().sort_values(["fila", "col"])
+        assert len(cat) == n_total
+        m = np.zeros(n_total, bool)
+        m[np.flatnonzero(cat.eval(sel).to_numpy(bool))] = True
+        return m
+    sel = np.asarray(sel)
+    if sel.dtype == bool:
+        assert len(sel) == n_total, f"máscara de {nombre} con largo {len(sel)} != {n_total}"
+        return sel
+    m = np.zeros(n_total, bool); m[sel] = True
+    return m
+
+
+def pedir(conjunto: str = "train", fold=None, horas=None, pixeles=None,
+          features=("gfs_ventana", "dem", "hora"), solo_eval: bool = True, normalizar: bool = True,
+          formato: str = "grilla", lags=LAGS):
+    """Pide datos listos para un modelo.
+
+    conjunto   'train' | 'trn_fit' | 'es' | 'val' | 'test'. Con fold=None, 'train' es TODO el train.
+    fold       None | 'F1' | 'F2' | 'F3' | dict de folds().
+    horas      filtro de horas: None, máscara/índices sobre el conjunto base (train o test completo) o
+               consulta sobre catalogo_horas(), p. ej. "regimen_viento == 'fuerte'".
+    pixeles    filtro de píxeles: None, máscara/índices sobre los 2450 píxeles (fila*35+col) o consulta
+               sobre catalogo_pixeles(), p. ej. "zona == 'cordillera'".
+    features   nombres de FEATURES, en orden.
+    solo_eval  True -> solo horas 00, 03, …, 21 UTC.
+    normalizar True -> (x - media)/desv por canal con estadísticos SOLO del train del fold
+               (o de todo el train si fold=None). Mismos estadísticos para train/val/test del fold.
+    formato    'grilla' -> X (n,70,35,c), Y (n,70,35,4); los píxeles filtrados van como máscara en
+                           meta.attrs['mascara_pixeles'] (70,35).
+               'tabla'  -> X (n·p,c), Y (n·p,4), una fila por (hora, píxel) seleccionado.
+    lags       lags de 'gfs_ventana'.
+
+    Devuelve (X, Y, meta). Y es el WRF sin normalizar (None en test). meta es un DataFrame con una
+    fila por muestra (idx, time, hora_utc[, fila, col]); meta.attrs tiene 'canales' y 'norm'
+    (media y desv por canal)."""
+    d = _datos()
+    base = _base(conjunto)
+    t_all = d["ttr"] if base == "train" else d["tte"]
+    idx = _indices(conjunto, fold)
+    m = np.zeros(len(t_all), bool); m[idx] = True
+    if solo_eval:
+        m &= np.isin(hora(t_all), EVAL_H)
+    m &= _filtro(horas, len(t_all), "horas", base)
+    idx = np.where(m)[0]
+    H, W = d["dem"].shape
+    mpx = _filtro(pixeles, H * W, "pixeles").reshape(H, W)
+
+    # estadísticos de normalización: del train del fold (o de todo el train), sin importar el conjunto
+    idx_norm = _indices("train", fold if base == "train" else None)
+    bloques, canales, norm = [], [], {}
+    for nm in features:
+        A, cn, est = _feature(nm, base, lags)
+        B = np.broadcast_to(A, (len(idx), *A.shape)) if est else A[idx]
+        B = B.astype(np.float32, copy=True)
+        if normalizar and nm not in _SIN_NORMALIZAR:
+            fn = None if base == "test" or fold is None else (fold["nombre"] if isinstance(fold, dict) else fold)
+            kn = ("_N", nm, fn, tuple(lags))
+            if kn not in d:
+                ref = A if est else _feature(nm, "train", lags)[0][idx_norm]
+                ref = ref.reshape(-1, ref.shape[-1]).astype(np.float64)
+                d[kn] = (ref.mean(0).astype(np.float32), (ref.std(0) + 1e-6).astype(np.float32))
+            mu, sd = d[kn]
+            B = (B - mu) / sd
+            norm.update({c: (float(a), float(b)) for c, a, b in zip(cn, mu, sd)})
+        bloques.append(B); canales += cn
+    X = np.concatenate(bloques, -1)
+    Y = d["Ytr"][idx] if base == "train" else None
+
+    meta = pd.DataFrame({"idx": idx, "time": t_all[idx], "hora_utc": hora(t_all[idx])})
+    if formato == "tabla":
+        fi, co = np.where(mpx)
+        X = X[:, fi, co].reshape(-1, X.shape[-1])
+        Y = None if Y is None else Y[:, fi, co].reshape(-1, 4)
+        meta = meta.loc[meta.index.repeat(len(fi))].reset_index(drop=True)
+        meta["fila"] = np.tile(fi, len(idx)); meta["col"] = np.tile(co, len(idx))
+    elif formato != "grilla":
+        raise ValueError("formato debe ser 'grilla' o 'tabla'")
+    meta.attrs.update({"canales": canales, "norm": norm, "mascara_pixeles": mpx,
+                       "conjunto": conjunto, "fold": fold if not isinstance(fold, dict) else fold["nombre"]})
+    return X, Y, meta
+
+
+def a_grilla(P: np.ndarray, meta: pd.DataFrame) -> np.ndarray:
+    """Inversa de formato='tabla': (n·p, k) -> (n,70,35,k) con NaN fuera de la máscara."""
+    H, W = meta.attrs["mascara_pixeles"].shape
+    n = meta["idx"].nunique()
+    G = np.full((n, H, W, P.shape[-1]), np.nan, np.float32)
+    h_pos = pd.factorize(meta["idx"])[0]
+    G[h_pos, meta["fila"].to_numpy(), meta["col"].to_numpy()] = P
+    return G
+
+
+# ----------------------------------------------------------------------------- catálogos
+CAT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalogos")
+
+
+def _sector(dir_deg: np.ndarray) -> np.ndarray:
+    """Sector de DONDE VIENE el viento (convención meteorológica): N [315,45), E [45,135),
+    S [135,225), O [225,315)."""
+    return np.array(["N", "E", "S", "O"])[(((dir_deg + 45) % 360) // 90).astype(int)]
+
+
+def _terciles(x: np.ndarray, ref: np.ndarray, etiquetas) -> np.ndarray:
+    q1, q2 = np.quantile(ref, [1 / 3, 2 / 3])
+    return np.where(x < q1, etiquetas[0], np.where(x < q2, etiquetas[1], etiquetas[2]))
+
+
+def catalogo_horas(regenerar: bool = False) -> pd.DataFrame:
+    """Una fila por hora (train + test), con la columna `idx` = posición dentro de su conjunto.
+    Columnas del plan (sección 3.1) + extras: rh_gfs, t_gfs, horas_del_dia, cambio_viento_gfs.
+    Los terciles (regímenes) se calculan con el train. Se guarda en catalogos/horas.parquet."""
+    d = _datos()
+    if "_cat_horas" in d and not regenerar:
+        return d["_cat_horas"]
+    ruta = os.path.join(CAT_DIR, "horas.parquet")
+    if os.path.exists(ruta) and not regenerar:
+        d["_cat_horas"] = pd.read_parquet(ruta)
+        return d["_cat_horas"]
+
+    partes = []
+    for conj, t in [("train", d["ttr"]), ("test", d["tte"])]:
+        I = _feature("gfs", conj)[0].astype(np.float64)          # GFS interpolado al dominio WRF
+        u, v = I[..., 2].mean((1, 2)), I[..., 3].mean((1, 2))
+        vel = np.sqrt(I[..., 2] ** 2 + I[..., 3] ** 2).mean((1, 2))
+        ts = pd.to_datetime(t, format="%Y%m%d%H")
+        h = hora(t)
+        prev, real_prev = indice_lag(t, -1)
+        _, real_next = indice_lag(t, +1)
+        df = pd.DataFrame({
+            "time": t, "conjunto": conj, "idx": np.arange(len(t)),
+            "hora_utc": h, "hora_lima": (h - 5) % 24, "h_desde_reinicio": h,   # reinicio WRF = 00 UTC
+            "fecha": ts.normalize(), "mes": ts.month, "fold": "ninguno",
+            "evaluada": np.isin(h, EVAL_H),
+            "falta_t-1": ~real_prev, "falta_t+1": ~real_next,
+            "vel_gfs": vel, "u_gfs": u, "v_gfs": v,
+            "dir_gfs": (270 - np.degrees(np.arctan2(v, u))) % 360,
+            "rh_gfs": I[..., 0].mean((1, 2)), "t_gfs": I[..., 1].mean((1, 2)),
+        })
+        # cambio de la velocidad respecto a t-1 (NaN si t-1 no existe)
+        df["cambio_viento_gfs"] = np.where(real_prev, vel - vel[prev], np.nan)
+        df["horas_del_dia"] = df.groupby("fecha")["time"].transform("size")
+        if conj == "train":
+            for f in folds(t):
+                df.loc[f["val"], "fold"] = f["nombre"]
+        partes.append(df)
+    cat = pd.concat(partes, ignore_index=True)
+    tr = cat["conjunto"] == "train"
+    cat["sector_viento"] = _sector(cat["dir_gfs"].to_numpy())
+    cat["regimen_viento"] = _terciles(cat["vel_gfs"], cat.loc[tr, "vel_gfs"], ["calmo", "moderado", "fuerte"])
+    cat["regimen_humedad"] = _terciles(cat["rh_gfs"], cat.loc[tr, "rh_gfs"], ["seco", "medio", "humedo"])
+    for v in VARS:                                   # se llenan en D12 con las OOF del ridge (M2)
+        cat[f"err_ridge_{v}"] = np.nan
+    os.makedirs(CAT_DIR, exist_ok=True)
+    cat.to_parquet(ruta, index=False)
+    d["_cat_horas"] = cat
+    return cat
+
+
+# ----------------------------------------------------------------------------- métrica
+def climatologia(Y: np.ndarray, t) -> dict:
+    """Media por (hora UTC, píxel) — la referencia del score 0. Devuelve {hora: (70,35,4)}."""
+    h = hora(t)
+    return {k: Y[h == k].mean(0) for k in np.unique(h)}
+
+
+def score(P: np.ndarray, Y: np.ndarray, P_clim: np.ndarray | None = None) -> dict:
+    """Métrica oficial sobre arrays alineados (n,70,35,4) (pasar solo horas evaluadas).
+    Devuelve RMSE por variable, la pérdida por variable (RMSE/c_v), el score oficial y, si se da
+    P_clim (predicción de la climatología del fold), el score local."""
+    r = np.sqrt(((P.astype(np.float64) - Y) ** 2).mean(axis=(0, 1, 2)))
+    out = {f"rmse_{v}": float(x) for v, x in zip(VARS, r)}
+    out.update({f"loss_{v}": float(x) for v, x in zip(VARS, r / CONST)})
+    out["score_oficial"] = float(1 - (r / CONST).mean())
+    if P_clim is not None:
+        rc = np.sqrt(((P_clim.astype(np.float64) - Y) ** 2).mean(axis=(0, 1, 2)))
+        out["score_local"] = float(1 - (r / rc).mean())
+    return out
+
+
+# ----------------------------------------------------------------------------- autoverificación D1
+def _verifica_d1():
+    """Aceptación de D1: el ridge de Sophia (GFS t-1,t,t+1, lam=5) debe reproducir 0.410 en CV."""
+    from fase2_validacion import fit_mos, pred_mos
+    d = cargar()
+    Itr = gfs_interp(d["Xtr"])
+    # 1) la interpolación con el GFS volteado debe ser idéntica a la de fase2 (GFS sin voltear)
+    tr0 = np.load(find("train.npz")); st = np.load(find("static.npz"))
+    W0 = bilinear_weights(*(st[k].astype(np.float64) for k in ["gfs_lats", "gfs_lons", "wrf_lats", "wrf_lons"]))
+    dif = np.abs(interp(tr0["X"][:50].astype(np.float32), W0) - Itr[:50]).max()
+    print(f"interp volteado vs fase2: max|dif| = {dif:.2e}")
+    assert dif < 1e-4
+    # 2) CV del ridge
+    F = ventana(Itr, d["ttr"], lags=(-1, 0, 1))
+    h = hora(d["ttr"])
+    filas = []
+    for f in folds():
+        tr, ev = f["trn"], f["val_eval"]
+        P = pred_mos(fit_mos(d["Ytr"][tr], F[tr], h[tr], lam=5.0), F[ev], h[ev])
+        P[..., 0] = np.clip(P[..., 0], 0, 100)
+        clim = climatologia(d["Ytr"][tr], d["ttr"][tr])
+        Pc = np.stack([clim[k] for k in h[ev]])
+        s = score(P, d["Ytr"][ev], Pc)
+        filas.append({"fold": f["nombre"], "n_trn": len(tr), "n_es": len(f["es"]), "n_eval": len(ev), **s})
+    R = pd.DataFrame(filas).set_index("fold")
+    cols = [f"rmse_{v}" for v in VARS] + ["score_oficial", "score_local"]
+    print(R[["n_trn", "n_es", "n_eval"] + cols].round(4).to_string())
+    m = R["score_oficial"].mean()
+    print(f"\nCV medio = {m:.4f} ± {R['score_oficial'].std():.4f} | F3 = {R.loc['F3', 'score_oficial']:.4f}")
+    assert abs(m - 0.4098) < 5e-4, "no reproduce el 0.410 de Sophia"
+    print("D1 OK: reproduce el ridge de Sophia.")
+
+
+def _verifica_d2():
+    """Aceptación de D2: pedir() devuelve tensores con las formas documentadas, normaliza solo con
+    el train del fold y reproduce el ridge."""
+    from fase2_validacion import fit_mos, pred_mos
+    print("\n--- D2: formas")
+    for kw in [dict(conjunto="train", fold="F3"), dict(conjunto="val", fold="F3"),
+               dict(conjunto="es", fold="F3"), dict(conjunto="test"), dict(conjunto="test", solo_eval=False)]:
+        X, Y, meta = pedir(**kw)
+        print(f"{str(kw):55s} X{X.shape} Y{None if Y is None else Y.shape} canales={len(meta.attrs['canales'])}")
+    X, _, meta = pedir(conjunto="test")
+    assert X.shape == (264, 70, 35, 23) and meta.attrs["canales"][-3:] == ["dem", "hora_sin", "hora_cos"]
+
+    print("\n--- D2: normalización solo con el train del fold")
+    Xa, _, ma = pedir("train", fold="F3", solo_eval=False)
+    Xb, _, mb = pedir("val", fold="F3", solo_eval=False)
+    assert ma.attrs["norm"] == mb.attrs["norm"]
+    # OJO: en float32, numpy.std sobre millones de valores con media grande (T ~ 280 K) es muy
+    # impreciso (da 15.5 en vez de 5.5). Por eso todos los estadísticos se calculan en float64.
+    Xa64 = Xa[..., :20].reshape(-1, 20).astype(np.float64)
+    mu_tr, sd_tr = Xa64.mean(0), Xa64.std(0)
+    print(f"train F3: |media| máx {np.abs(mu_tr).max():.2e}, desv en [{sd_tr.min():.3f}, {sd_tr.max():.3f}]")
+    print(f"val   F3: media de canales en [{Xb[..., :20].reshape(-1, 20).mean(0).min():+.2f}, "
+          f"{Xb[..., :20].reshape(-1, 20).mean(0).max():+.2f}] (≠0: no hay fuga)")
+    assert np.abs(mu_tr).max() < 1e-3 and np.allclose(sd_tr, 1, atol=1e-3)
+
+    print("\n--- D2: tabla <-> grilla")
+    Xg, Yg, _ = pedir("val", fold="F2")
+    Xt, Yt, mt = pedir("val", fold="F2", formato="tabla")
+    assert Xt.shape == (Xg.shape[0] * 2450, Xg.shape[-1]) and np.array_equal(a_grilla(Xt, mt), Xg)
+    sub = np.arange(0, 2450, 7)
+    Xs, _, ms = pedir("val", fold="F2", formato="tabla", pixeles=sub)
+    assert Xs.shape[0] == Xg.shape[0] * len(sub) and np.array_equal(Xs[0], Xg[0, 0, 0])
+    print(f"tabla {Xt.shape} == grilla {Xg.shape} reordenada ✓ | filtro de {len(sub)} píxeles -> {Xs.shape}")
+
+    print("\n--- D2: el ridge con pedir() reproduce D1")
+    s = []
+    for f in ["F1", "F2", "F3"]:
+        Xtr, Ytr, mtr = pedir("train", fold=f, features=("gfs_ventana",), lags=(-1, 0, 1), normalizar=False)
+        Xv, Yv, mv = pedir("val", fold=f, features=("gfs_ventana",), lags=(-1, 0, 1), normalizar=False)
+        P = pred_mos(fit_mos(Ytr, Xtr, mtr["hora_utc"].values, lam=5.0), Xv, mv["hora_utc"].values)
+        P[..., 0] = np.clip(P[..., 0], 0, 100)
+        s.append(score(P, Yv)["score_oficial"])
+    print(f"folds {np.round(s, 4)} -> CV {np.mean(s):.4f}")
+    assert abs(np.mean(s) - 0.4098) < 5e-4
+    print("D2 OK.")
+
+
+def _verifica_d3():
+    print("\n--- D3: catálogo por hora")
+    c = catalogo_horas(regenerar=True)
+    g = c.groupby("conjunto")
+    assert len(c) == 3727 and g["evaluada"].sum().to_dict() == {"test": 264, "train": 980}
+    assert (c.loc[c.conjunto == "train", "fold"].value_counts()[["F1", "F2", "F3"]].values == [335, 360, 336]).all()
+    assert c[["vel_gfs", "dir_gfs", "rh_gfs", "t_gfs"]].notna().all().all()
+    print(f"{c.shape} filas×columnas | huecos t-1 train/test: "
+          f"{g['falta_t-1'].sum().to_dict()} | guardado en catalogos/horas.parquet")
+    print("D3 OK.")
+
+
+def _verifica_d4():
+    print("\n--- D4: secuencia_dia")
+    d = _datos()
+    t = d["ttr"]
+    I = _feature("gfs", "train")[0]
+    S = _feature("secuencia_dia", "train")[0]
+    rng = np.random.default_rng(0)
+    for i in rng.choice(len(t), 200, replace=False):        # comparación contra cálculo directo
+        mismos = np.where((np.char.ljust(t, 8).astype("U8") == t[i][:8]) & (t <= t[i]))[0]
+        assert np.allclose(S[i, ..., 0:4], I[mismos[0]], atol=1e-4)
+        assert np.allclose(S[i, ..., 4:8], I[mismos].mean(0), atol=1e-3)
+        assert np.allclose(S[i, ..., 8:12], I[i] - I[mismos[0]], atol=1e-4)
+    h = hora(t)
+    assert np.allclose(S[h == 0][..., 8:12], 0) or (h == 0).sum() == 0
+    sin00 = sorted({k[:8] for k in t} - {k[:8] for k in t if k.endswith("00")})
+    print(f"200 horas al azar coinciden con el cálculo directo ✓ | días sin 00 UTC (usan la 1.ª hora): {sin00}")
+    X, _, m = pedir("val", fold="F3", features=("secuencia_dia",))
+    print(f"pedir(features=('secuencia_dia',)) -> {X.shape}")
+    print("D4 OK.")
+
+
+# ----------------------------------------------------------------------------- submission
+def recorte_fisico(P: np.ndarray, Y_ref: np.ndarray | None = None) -> np.ndarray:
+    """RH en [0, 100]; T, U, V dentro del rango observado del WRF en train (como sub1_moslin)."""
+    Y_ref = _datos()["Ytr"] if Y_ref is None else Y_ref
+    lo, hi = Y_ref.min((0, 1, 2)), Y_ref.max((0, 1, 2))
+    lo[0], hi[0] = max(lo[0], 0), min(hi[0], 100)
+    return np.clip(P, lo, hi)
+
+
+def armar_submission(P: np.ndarray, t=None, ruta_csv: str | None = None, ruta_data: str | None = None) -> pd.DataFrame:
+    """Arma el DataFrame del submission en el MISMO orden de ids que sample_submission.csv.
+    P: (n,70,35,4) con las horas `t` (por defecto todas las del test, 792; basta con que estén las
+    evaluadas). Hace los chequeos de formato y, si se da ruta_csv, lo guarda."""
+    t = np.asarray(_datos()["tte"] if t is None else t, dtype=str)
+    sample = pd.read_csv(find("sample_submission.csv", ruta_data))
+    pos = {k: i for i, k in enumerate(t)}
+    p = sample["id"].str.split("_", expand=True)
+    ti = p[0].map(pos)
+    assert ti.notna().all(), "faltan horas evaluadas en P"
+    ti, r, c = ti.to_numpy(int), p[1].astype(int).to_numpy(), p[2].astype(int).to_numpy()
+    sub = pd.DataFrame({"id": sample["id"]})
+    for k, v in enumerate(VARS):
+        sub[v] = P[ti, r, c, k].round(3)
+    assert len(sub) == len(sample) == 646_800 and (sub["id"] == sample["id"]).all()
+    assert np.isfinite(sub[VARS].to_numpy()).all(), "hay NaN/Inf"
+    assert sub["RH"].between(0, 100).all() and sub["T"].between(240, 320).all()
+    if ruta_csv:
+        sub.to_csv(ruta_csv, index=False)
+    return sub
+
+
+def sanidad() -> dict:
+    """D6: pruebas de sanidad del módulo. Lanza AssertionError si algo falla."""
+    d = _datos()
+    res = {}
+    # 1) orientación: la T media del WRF anticorrelaciona con el DEM (fila 0 = sur en ambos)
+    Tm = d["Ytr"][..., 1].mean(0)
+    res["corr_dem_T"] = float(np.corrcoef(d["dem"].ravel(), Tm.ravel())[0, 1])
+    res["corr_dem_T_volteado"] = float(np.corrcoef(d["dem"][::-1].ravel(), Tm.ravel())[0, 1])
+    assert res["corr_dem_T"] < -0.9 and res["corr_dem_T_volteado"] > -0.5
+    # el GFS volteado también: su T media debe parecerse a la del WRF promediada en la celda
+    Tg = gfs_interp(d["Xtr"][:200])[..., 1].mean(0)
+    res["corr_gfsinterp_wrf_T"] = float(np.corrcoef(Tg.ravel(), d["Ytr"][:200, ..., 1].mean(0).ravel())[0, 1])
+    assert res["corr_gfsinterp_wrf_T"] > 0.3
+    # 2) sin NaN/Inf
+    for k in ["Xtr", "Ytr", "Xte", "dem"]:
+        assert np.isfinite(d[k]).all(), f"NaN/Inf en {k}"
+    assert (d["Ytr"][..., 0] >= 0).all() and (d["Ytr"][..., 0] <= 100).all()
+    # 3) sin fuga entre folds: train termina >= 24 h antes de val; es dentro de trn; val disjuntos
+    ts = pd.to_datetime(d["ttr"], format="%Y%m%d%H")
+    vistos = set()
+    for f in folds():
+        gap = (ts[f["val"]].min() - ts[f["trn"]].max()) / pd.Timedelta(hours=1)
+        assert gap >= EMBARGO_H + 1, f"{f['nombre']}: embargo de solo {gap} h"
+        assert set(f["es"]) <= set(f["trn"]) and not set(f["es"]) & set(f["trn_fit"])
+        assert not vistos & set(f["val"]); vistos |= set(f["val"])
+        res[f"embargo_{f['nombre']}_h"] = float(gap)
+    # 4) el test no se solapa con el train
+    assert min(d["tte"]) > max(d["ttr"])
+    # 5) submission: misma cantidad y orden de ids que el sample
+    sample = pd.read_csv(find("sample_submission.csv"))
+    pos = {k: i for i, k in enumerate(d["tte"])}
+    p = sample["id"].str.split("_", expand=True)
+    clim = np.full((len(d["tte"]), 70, 35, 4), np.nan, np.float32)
+    clim[p[0].map(pos).to_numpy(int), p[1].astype(int), p[2].astype(int)] = sample[VARS].to_numpy()
+    sub = armar_submission(clim)                         # reconstruir el sample debe ser exacto
+    assert np.allclose(sub[VARS].to_numpy(), sample[VARS].to_numpy(), atol=1e-3)
+    res["submission_filas"] = len(sub)
+    return res
+
+
+def _verifica_d5():
+    print("\n--- D5: filtros por consulta del catálogo")
+    c = catalogo_horas()
+    casos = [("val", "F3", "regimen_viento == 'fuerte'"),
+             ("train", "F2", "sector_viento == 'E' and regimen_humedad == 'seco'"),
+             ("test", None, "regimen_viento == 'fuerte'"),
+             ("val", "F1", "`falta_t-1` == False and hora_utc in [9, 12]")]
+    for conj, f, q in casos:
+        X, Y, m = pedir(conj, fold=f, horas=q, features=("gfs",))
+        base = "test" if conj == "test" else "train"
+        ref = c[(c.conjunto == base)].query(q)
+        ref = ref[ref["idx"].isin(_indices(conj, f)) & ref["evaluada"]]
+        assert np.array_equal(np.sort(m["idx"].to_numpy()), np.sort(ref["idx"].to_numpy()))
+        print(f"{conj:5s} {str(f):4s} {q:55s} -> {X.shape[0]} horas")
+    print("D5 OK (filtro de píxeles por texto se verifica en D9, cuando exista catalogo_pixeles).")
+
+
+if __name__ == "__main__":
+    _verifica_d1()
+    _verifica_d2()
+    _verifica_d3()
+    _verifica_d4()
+    _verifica_d5()
+    print("\n--- D6: sanidad")
+    for k, v in sanidad().items():
+        print(f"{k:24s} {v}")
+    print("D6 OK.")
