@@ -18,3 +18,12 @@ Regla: una mejora < 0.005 en CV es ruido; a igualdad, gana el más simple. El LB
 - `numpy.std` en float32 sobre millones de valores con media grande (T ≈ 280 K) es muy impreciso
   (15.5 en vez de 5.5). Normalizar siempre en float64 o con `pedir()`.
 - `h_desde_reinicio` == `hora_utc` (el WRF se reinicia a las 00 UTC).
+
+## Notas del eje espacio (27-11, D8–D12)
+- `descriptores_dem()` (8 del plan) + extra `dem_abrigo` (índice Sx este/oeste, feature aparte para ablación).
+  La velocidad media del WRF es mayor en crestas: corr con tpi_r9 +0.28, desnivel_subcelda +0.25, abrigo_oeste −0.24.
+- El dominio no llega a la Amazonía: zona `selva` queda vacía (0 píxeles); se agregó `vertiente` (oeste/este de la divisoria).
+- D10 (`informe_D10_viento.md`): el ridge subestima vientos > 6 m/s (−1.5 a −4.5 m/s); 20 % de los píxeles = 45 % de la
+  pérdida del viento; vertiente oeste = 61 % de píxeles y 75 % de la pérdida; peor hora 21 UTC; 00 UTC casi perfecta.
+- D12: `err_ridge_*` llenos con la OOF de R01 (`oof/ridge_R01_oof.npz`). Cuando Sophia entregue M2, re-llenar con
+  `D.llenar_err_ridge("experiments/oof/<su_oof>.npz")`. Ojo: regenerar un catálogo borra esas columnas.

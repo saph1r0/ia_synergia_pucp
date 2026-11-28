@@ -205,6 +205,15 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
         nm = ([f"sec_00utc_{v}" for v in VARS] + [f"sec_media_{v}" for v in VARS]
               + [f"sec_tend_{v}" for v in VARS])
         est = False
+    elif nombre == "dem_desc":                            # descriptores del relieve (8), D8
+        A, nm = descriptores_dem()
+        est = True
+    elif nombre == "dem_abrigo":                          # índice de abrigo este/oeste (2), D8 extra
+        A, nm = descriptores_dem(abrigo=True)
+        A, nm, est = A[..., -2:], nm[-2:], True
+    elif nombre == "viento_relieve":                      # interacción viento GFS(t)–relieve (2), D11
+        A = viento_relieve(_feature("gfs", base)[0])
+        nm, est = ["flujo_pendiente", "viento_valle"], False
     elif nombre == "dem":                                 # altura del terreno en m (1)
         A, nm, est = d["dem"][..., None], ["dem"], True
     else:
@@ -213,7 +222,7 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     return d[key]
 
 
-FEATURES = ["gfs", "gfs_ventana", "secuencia_dia", "hora", "dem"]
+FEATURES = ["gfs", "gfs_ventana", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo", "viento_relieve"]
 # Features que NO se normalizan (ya están acotadas en [-1, 1]).
 _SIN_NORMALIZAR = {"hora"}
 
@@ -335,6 +344,106 @@ def a_grilla(P: np.ndarray, meta: pd.DataFrame) -> np.ndarray:
     return G
 
 
+# ----------------------------------------------------------------------------- relieve (D8, D11)
+def _paso_m() -> tuple[float, float]:
+    """Tamaño de celda WRF en metros (dy norte-sur, dx oeste-este) ≈ 3 km."""
+    d = _datos()
+    dy = float(np.diff(d["wrf_lats"]).mean()) * 111_320
+    dx = float(np.diff(d["wrf_lons"]).mean()) * 111_320 * np.cos(np.radians(d["wrf_lats"].mean()))
+    return dy, dx
+
+
+def _media_caja(z: np.ndarray, r: int) -> np.ndarray:
+    """Media en una ventana cuadrada de (2r+1)² píxeles con bordes reflejados."""
+    p = np.pad(z.astype(np.float64), r, mode="reflect")
+    c = np.pad(p.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    k = 2 * r + 1
+    s = c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]
+    return s / k ** 2
+
+
+def _gradiente(z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(dz/dx hacia el este, dz/dy hacia el norte) en m/m. Fila 0 = sur, así que el eje 0 crece al norte."""
+    dy, dx = _paso_m()
+    gy, gx = np.gradient(z.astype(np.float64), dy, dx)
+    return gx, gy
+
+
+def _abrigo(z: np.ndarray, sentido: int, dmax: int = 6) -> np.ndarray:
+    """Índice de abrigo tipo Winstral (Sx) en grados: ángulo máximo del terreno visto desde cada píxel
+    mirando a lo largo de la fila hacia el este (sentido=+1) o el oeste (sentido=-1), hasta dmax
+    píxeles (~18 km). Positivo = el terreno de ese lado es más alto (resguardado del viento que
+    viene de ahí); negativo = expuesto."""
+    _, dx = _paso_m()
+    H, W = z.shape
+    out = np.full((H, W), -90.0)
+    for k in range(1, dmax + 1):
+        dz = np.full((H, W), np.nan)
+        if sentido > 0:
+            dz[:, :W - k] = z[:, k:] - z[:, :W - k]
+        else:
+            dz[:, k:] = z[:, :W - k] - z[:, k:]
+        ang = np.degrees(np.arctan(dz / (k * dx)))
+        out = np.where(np.isnan(ang), out, np.maximum(out, ang))
+    return np.where(out == -90.0, 0.0, out)
+
+
+def _celda_gfs() -> np.ndarray:
+    """Para cada píxel WRF, el id de la celda GFS (0.25°) más cercana -> (70,35) int."""
+    d = _datos()
+    i = np.abs(d["wrf_lats"][:, None] - d["gfs_lats"][None]).argmin(1)
+    j = np.abs(d["wrf_lons"][:, None] - d["gfs_lons"][None]).argmin(1)
+    return i[:, None] * len(d["gfs_lons"]) + j[None, :]
+
+
+DESC_DEM = ["altura", "pendiente", "orient_sin", "orient_cos", "curvatura", "tpi_r3", "tpi_r9",
+            "desnivel_subcelda"]
+DESC_ABRIGO = ["abrigo_este", "abrigo_oeste"]
+
+
+def descriptores_dem(abrigo: bool = False) -> tuple[np.ndarray, list[str]]:
+    """Descriptores del relieve (D8) -> ((70,35,k), nombres). En unidades físicas (pedir() normaliza):
+        altura             m
+        pendiente          grados
+        orient_sin/cos     azimut hacia donde MIRA la ladera (bajada), 0° = norte, 90° = este
+        curvatura          -Laplaciano del DEM (m/km²): >0 cresta (convexo), <0 valle (cóncavo)
+        tpi_r3, tpi_r9     altura - media en ventana de radio 3 y 9 píxeles (≈9 y 27 km), en m:
+                           <0 valle, >0 cresta
+        desnivel_subcelda  altura - media de los píxeles de su celda GFS de 27 km, en m
+    abrigo=True agrega abrigo_este y abrigo_oeste (índice Sx, ver _abrigo)."""
+    d = _datos()
+    z = d["dem"].astype(np.float64)
+    gx, gy = _gradiente(z)
+    pend = np.degrees(np.arctan(np.hypot(gx, gy)))
+    asp = np.arctan2(-gx, -gy)                      # azimut de la bajada (desde el norte, horario)
+    dy, dx = _paso_m()
+    lap = (np.gradient(np.gradient(z, dy, axis=0), dy, axis=0)
+           + np.gradient(np.gradient(z, dx, axis=1), dx, axis=1)) * 1e6     # m/km²
+    celda = _celda_gfs()
+    media_celda = pd.Series(z.ravel()).groupby(celda.ravel()).transform("mean").to_numpy().reshape(z.shape)
+    capas = [z, pend, np.sin(asp), np.cos(asp), -lap, z - _media_caja(z, 3), z - _media_caja(z, 9),
+             z - media_celda]
+    nombres = list(DESC_DEM)
+    if abrigo:
+        capas += [_abrigo(z, +1), _abrigo(z, -1)]
+        nombres += DESC_ABRIGO
+    return np.stack(capas, -1).astype(np.float32), nombres
+
+
+def viento_relieve(I: np.ndarray) -> np.ndarray:
+    """D11: interacción viento GFS–relieve -> (n,70,35,2):
+        [0] flujo pendiente arriba U·∂z/∂x + V·∂z/∂y (m/s): >0 el viento sube la ladera, <0 la baja
+        [1] componente del viento a lo largo del valle: proyección sobre la dirección de las curvas de
+            nivel del relieve suavizado (radio 3, ≈9 km), que sigue el eje de valles y crestas (m/s)."""
+    z = _datos()["dem"].astype(np.float64)
+    gx, gy = _gradiente(z)
+    sx, sy = _gradiente(_media_caja(z, 3))
+    n = np.hypot(sx, sy) + 1e-9
+    tx, ty = -sy / n, sx / n                         # tangente a las curvas de nivel
+    U, V = I[..., 2].astype(np.float64), I[..., 3].astype(np.float64)
+    return np.stack([U * gx + V * gy, U * tx + V * ty], -1).astype(np.float32)
+
+
 # ----------------------------------------------------------------------------- catálogos
 CAT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalogos")
 
@@ -399,6 +508,118 @@ def catalogo_horas(regenerar: bool = False) -> pd.DataFrame:
     cat.to_parquet(ruta, index=False)
     d["_cat_horas"] = cat
     return cat
+
+
+def _linea_cresta() -> np.ndarray:
+    """Columna de la divisoria principal (Cordillera Blanca) en cada fila: argmax del DEM suavizado
+    (radio 3), suavizado entre filas con una mediana móvil de 11 filas."""
+    zs = _media_caja(_datos()["dem"], 3)
+    c = zs.argmax(1).astype(float)
+    return pd.Series(c).rolling(11, center=True, min_periods=1).median().to_numpy()
+
+
+def catalogo_pixeles(regenerar: bool = False) -> pd.DataFrame:
+    """Una fila por píxel (2450), ordenado por (fila, col). Columnas del plan (sección 3.2) +
+    abrigo_este/oeste, vertiente y celda_gfs. Se guarda en catalogos/pixeles.parquet.
+        zona          costa / cordillera / selva (R1/R2/R3 del paper, aproximadas): píxeles < 2000 m
+                      al oeste de la divisoria = costa (vertiente del Pacífico); < 2000 m al este =
+                      selva (vertiente amazónica); el resto = cordillera.
+        banda_altura  <2000 | 2000-3500 | 3500-4500 | >4500
+        tipo_relieve  valle (tpi_r3 < -0.5·sd) | cresta (> +0.5·sd) | ladera
+        tpi           = tpi_r3"""
+    d = _datos()
+    if "_cat_px" in d and not regenerar:
+        return d["_cat_px"]
+    ruta = os.path.join(CAT_DIR, "pixeles.parquet")
+    if os.path.exists(ruta) and not regenerar:
+        d["_cat_px"] = pd.read_parquet(ruta)
+        return d["_cat_px"]
+    A, nm = descriptores_dem(abrigo=True)
+    H, W = d["dem"].shape
+    fi, co = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
+    cat = pd.DataFrame({"pixel": np.arange(H * W), "fila": fi.ravel(), "col": co.ravel(),
+                        "lat": d["wrf_lats"][fi].ravel(), "lon": d["wrf_lons"][co].ravel()})
+    for k, n in enumerate(nm):
+        cat[n] = A[..., k].ravel()
+    z = cat["altura"].to_numpy()
+    cat["banda_altura"] = pd.cut(z, [-np.inf, 2000, 3500, 4500, np.inf],
+                                 labels=["<2000", "2000-3500", "3500-4500", ">4500"]).astype(str)
+    cresta = _linea_cresta()[cat["fila"].to_numpy()]
+    oeste = cat["col"].to_numpy() < cresta
+    cat["zona"] = np.where(z >= 2000, "cordillera", np.where(oeste, "costa", "selva"))
+    # el dominio no llega a la Amazonía (ningún píxel < 2000 m al este): para distinguir los dos lados
+    # de la cordillera se agrega la vertiente respecto a la divisoria
+    cat["vertiente"] = np.where(oeste, "oeste", "este")
+    cat["tpi"] = cat["tpi_r3"]
+    sd = cat["tpi"].std()
+    cat["tipo_relieve"] = np.where(cat["tpi"] < -0.5 * sd, "valle",
+                                   np.where(cat["tpi"] > 0.5 * sd, "cresta", "ladera"))
+    cat["celda_gfs"] = _celda_gfs().ravel()
+    for v in VARS:                                   # se llenan en D12 con las OOF del ridge
+        cat[f"err_ridge_{v}"] = np.nan
+    os.makedirs(CAT_DIR, exist_ok=True)
+    cat.to_parquet(ruta, index=False)
+    d["_cat_px"] = cat
+    return cat
+
+
+def figuras_dem(carpeta: str | None = None) -> list[str]:
+    """D8: una figura por descriptor (norte arriba) en experiments/figs/dem/."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    carpeta = carpeta or os.path.join(os.path.dirname(os.path.abspath(__file__)), "figs", "dem")
+    os.makedirs(carpeta, exist_ok=True)
+    d = _datos()
+    A, nm = descriptores_dem(abrigo=True)
+    cat = catalogo_pixeles()
+    ext = [d["wrf_lons"][0], d["wrf_lons"][-1], d["wrf_lats"][0], d["wrf_lats"][-1]]
+    divergentes = {"curvatura", "tpi_r3", "tpi_r9", "desnivel_subcelda", "abrigo_este", "abrigo_oeste",
+                   "orient_sin", "orient_cos"}
+    rutas = []
+    capas = [(n, A[..., k]) for k, n in enumerate(nm)]
+    for col, orden in [("zona", ["costa", "cordillera", "selva"]), ("tipo_relieve", ["valle", "ladera", "cresta"]),
+                       ("banda_altura", ["<2000", "2000-3500", "3500-4500", ">4500"])]:
+        capas.append((col, cat[col].map({k: i for i, k in enumerate(orden)}).to_numpy().reshape(A.shape[:2])))
+    for n, a in capas:
+        fig, ax = plt.subplots(figsize=(4, 6.5))
+        if n in divergentes:
+            v = np.nanpercentile(np.abs(a), 98)
+            im = ax.imshow(a, origin="lower", extent=ext, cmap="RdBu_r", vmin=-v, vmax=v)
+        else:
+            im = ax.imshow(a, origin="lower", extent=ext, cmap="terrain" if n == "altura" else "viridis")
+        ax.contour(np.linspace(ext[0], ext[1], A.shape[1]), np.linspace(ext[2], ext[3], A.shape[0]),
+                   d["dem"], levels=[2000, 4000, 5000], colors="k", linewidths=0.4)
+        if n in ("zona", "tipo_relieve", "banda_altura"):
+            orden = {"zona": "0 costa · 1 cordillera · 2 selva", "tipo_relieve": "0 valle · 1 ladera · 2 cresta",
+                     "banda_altura": "0 <2000 · 1 2000–3500 · 2 3500–4500 · 3 >4500"}[n]
+            ax.set_xlabel(orden, fontsize=7)
+        ax.set_title(n, fontsize=10)
+        fig.colorbar(im, ax=ax, shrink=0.7)
+        fig.tight_layout()
+        r = os.path.join(carpeta, f"{n}.png")
+        fig.savefig(r, dpi=110); plt.close(fig); rutas.append(r)
+    return rutas
+
+
+def llenar_err_ridge(oof: str | dict) -> None:
+    """D12: llena err_ridge_RH..V en ambos catálogos con predicciones fuera de fold (OOF) del ridge.
+    `oof`: ruta a un .npz o dict con 'idx' (índices del train) y 'P' (n,70,35,4).
+        catálogo por hora:  RMSE espacial de esa hora (NaN fuera de los bloques de validación)
+        catálogo por píxel: RMSE de ese píxel sobre todas las horas OOF"""
+    o = dict(np.load(oof)) if isinstance(oof, str) else oof
+    d = _datos()
+    idx, P = o["idx"], o["P"]
+    E = P - d["Ytr"][idx]
+    ch, cp = catalogo_horas(), catalogo_pixeles()
+    fila_h = ch.index[(ch.conjunto == "train")].to_numpy()[idx]
+    for k, v in enumerate(VARS):
+        ch[f"err_ridge_{v}"] = np.nan
+        ch.loc[fila_h, f"err_ridge_{v}"] = np.sqrt((E[..., k] ** 2).mean((1, 2)))
+        cp[f"err_ridge_{v}"] = np.sqrt((E[..., k] ** 2).mean(0)).ravel()
+    ch.to_parquet(os.path.join(CAT_DIR, "horas.parquet"), index=False)
+    cp.to_parquet(os.path.join(CAT_DIR, "pixeles.parquet"), index=False)
+    d["_cat_horas"], d["_cat_px"] = ch, cp
 
 
 # ----------------------------------------------------------------------------- métrica
@@ -623,6 +844,45 @@ def _verifica_d5():
     print("D5 OK (filtro de píxeles por texto se verifica en D9, cuando exista catalogo_pixeles).")
 
 
+def _verifica_d8_d9_d11():
+    print("\n--- D8: descriptores del DEM")
+    d = _datos()
+    A, nm = descriptores_dem()
+    assert A.shape == (70, 35, 8) and nm == DESC_DEM and np.isfinite(A).all()
+    gx, gy = _gradiente(d["dem"])
+    # orientación: en una ladera que baja hacia el este (gx<0) el azimut debe estar cerca de 90°
+    az = np.degrees(np.arctan2(A[..., 2], A[..., 3])) % 360
+    m = (gx < -0.05) & (np.abs(gy) < 0.01)
+    assert m.any() and np.all(np.abs(az[m] - 90) < 15)
+    c = catalogo_pixeles()
+    assert np.corrcoef(c.curvatura, c.tpi_r3)[0, 1] > 0.5           # mismo signo: >0 cresta
+    assert c.groupby("tipo_relieve").altura.mean()["valle"] < c.groupby("tipo_relieve").altura.mean()["cresta"]
+    ws = np.hypot(d["Ytr"][..., 2], d["Ytr"][..., 3]).mean(0).ravel()
+    r = {n: np.corrcoef(ws, A[..., k].ravel())[0, 1] for k, n in enumerate(nm)}
+    print("corr(velocidad media del WRF, descriptor): " + ", ".join(f"{k} {v:+.2f}" for k, v in r.items()))
+    rutas = figuras_dem()
+    print(f"{len(rutas)} figuras en experiments/figs/dem/")
+    print("D8 OK.")
+
+    print("\n--- D9: catálogo por píxel")
+    assert len(c) == 2450 and (c.pixel.to_numpy() == c.fila * 35 + c.col).all()
+    print(c.groupby(["vertiente", "zona"]).size().to_string())
+    X, _, m = pedir("val", fold="F3", pixeles="zona == 'costa' and tipo_relieve == 'valle'", formato="tabla",
+                    features=("gfs",))
+    n_px = len(c.query("zona == 'costa' and tipo_relieve == 'valle'"))
+    assert X.shape[0] == 112 * n_px and m.attrs["mascara_pixeles"].sum() == n_px
+    print(f"pedir(pixeles=\"zona == 'costa' and tipo_relieve == 'valle'\") -> {n_px} píxeles, X{X.shape}")
+    print("D9 OK (y el filtro de píxeles por texto de D5).")
+
+    print("\n--- D11: interacción viento–relieve")
+    X, _, m = pedir("val", fold="F3", features=("viento_relieve",), normalizar=False)
+    I = _feature("gfs", "train")[0][m["idx"].to_numpy()]
+    assert np.allclose(X[..., 0], I[..., 2] * gx + I[..., 3] * gy, atol=1e-4)
+    print(f"viento_relieve {X.shape}: flujo pendiente arriba en [{X[..., 0].min():.2f}, {X[..., 0].max():.2f}] m/s, "
+          f"viento a lo largo del valle en [{X[..., 1].min():.2f}, {X[..., 1].max():.2f}] m/s")
+    print("D11 OK.")
+
+
 if __name__ == "__main__":
     _verifica_d1()
     _verifica_d2()
@@ -633,3 +893,4 @@ if __name__ == "__main__":
     for k, v in sanidad().items():
         print(f"{k:24s} {v}")
     print("D6 OK.")
+    _verifica_d8_d9_d11()
