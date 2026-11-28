@@ -1,0 +1,97 @@
+"""
+M10 (Angelo) · Ensamble ridge + LightGBM + U-Net con pesos por variable optimizados sobre las OOF.
+=================================================================================================
+Pesos: para cada variable, combinación convexa (pesos ≥ 0 que suman 1) que minimiza el RMSE OOF en
+F1–F3 (búsqueda en grilla de paso PASO). Score HONESTO: los pesos de cada fold se eligen con los
+otros dos (no con el fold evaluado). Los pesos finales (todos los folds) se aplican al test.
+
+Uso:
+    python experiments/m10_ensamble.py ridge=oof/ridge_M1.npz lgbm=oof/lgbm_M3.npz unet=oof/unet_X.npz \
+        [--csv submissions/sub_02.csv]
+Cada .npz debe tener oof_idx/oof_P (val de F1–F3) y, para el CSV, test_idx/test_P.
+"""
+import argparse
+import itertools
+import json
+import os
+import sys
+
+import numpy as np
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import datos as D  # noqa: E402
+
+PASO = 0.05
+FOLDS = ("F1", "F2", "F3")
+
+
+def grilla(n):
+    pasos = np.round(np.arange(0, 1 + 1e-9, PASO), 4)
+    return [w + (round(1 - sum(w), 4),) for w in itertools.product(pasos, repeat=n - 1) if sum(w) <= 1 + 1e-9]
+
+
+def mejores_pesos(P, Y, mask, k):
+    """Pesos convexos para la variable k que minimizan el RMSE en `mask`."""
+    best = None
+    for w in grilla(len(P)):
+        pr = sum(wi * p[mask, ..., k] for wi, p in zip(w, P))
+        e = np.sqrt(((pr - Y[mask, ..., k]) ** 2).mean())
+        if best is None or e < best[0]:
+            best = (e, w)
+    return np.array(best[1])
+
+
+def combinar(P, W):
+    return np.stack([sum(W[k][j] * P[j][..., k] for j in range(len(P))) for k in range(4)], -1)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("modelos", nargs="+", help="nombre=ruta.npz (rutas relativas a experiments/)")
+    ap.add_argument("--csv", default=None)
+    a = ap.parse_args()
+    d = D.cargar()
+    f = {x["nombre"]: x["val_eval"] for x in D.folds()}
+    idx = np.concatenate([f[k] for k in FOLDS])
+    fold = np.concatenate([[k] * len(f[k]) for k in FOLDS])
+    Y = d["Ytr"][idx]
+    nombres, P, T = [], [], []
+    for m in a.modelos:
+        n, ruta = m.split("=")
+        o = np.load(ruta if os.path.isabs(ruta) else os.path.join(AQUI, ruta))
+        pos = {k: i for i, k in enumerate(o["oof_idx"].tolist())}
+        P.append(D.recorte_fisico(o["oof_P"][[pos[i] for i in idx]]))
+        if "test_P" in o:
+            tp = {k: i for i, k in enumerate(o["test_idx"].tolist())}
+            T.append(D.recorte_fisico(o["test_P"][[tp[i] for i in sorted(tp)]]))
+            t_idx = np.array(sorted(tp))
+        nombres.append(n)
+        s = [D.score(P[-1][fold == k], Y[fold == k])["score_oficial"] for k in FOLDS]
+        print(f"{n:8s} folds {np.round(s, 4).tolist()} CV {np.mean(s):.4f}")
+
+    # score honesto: pesos de cada fold elegidos con los otros dos
+    sc, filas = [], []
+    for k in FOLDS:
+        tr, te = fold != k, fold == k
+        W = [mejores_pesos(P, Y, tr, v) for v in range(4)]
+        E = D.recorte_fisico(combinar([p[te] for p in P], W))
+        s = D.score(E, Y[te]); sc.append(s["score_oficial"]); filas.append(s)
+    rm = np.mean([[s[f"rmse_{v}"] for v in D.VARS] for s in filas], 0)
+    print(f"ENSAMBLE (fuera de fold) folds {np.round(sc, 4).tolist()} CV {np.mean(sc):.4f} ± {np.std(sc, ddof=1):.4f}"
+          f" | F3 {sc[2]:.4f} | RMSE {np.round(rm, 3).tolist()}")
+    W = [mejores_pesos(P, Y, np.ones(len(idx), bool), v) for v in range(4)]
+    pesos = {v: dict(zip(nombres, np.round(W[k], 2).tolist())) for k, v in enumerate(D.VARS)}
+    print("pesos finales:", json.dumps(pesos))
+    if a.csv:
+        assert len(T) == len(P), "todos los modelos deben tener test_P para el CSV"
+        Et = D.recorte_fisico(combinar(T, W))
+        os.makedirs(os.path.dirname(os.path.abspath(a.csv)), exist_ok=True)
+        sub = D.armar_submission(Et, t=d["tte"][t_idx], ruta_csv=a.csv)
+        json.dump({"modelos": a.modelos, "pesos": pesos, "cv": float(np.mean(sc)), "folds": sc},
+                  open(a.csv.replace(".csv", ".json"), "w"), indent=1)
+        print(f"CSV {a.csv} ({len(sub)} filas). Media por variable: {sub[D.VARS].mean().round(2).to_dict()}")
+
+
+if __name__ == "__main__":
+    main()

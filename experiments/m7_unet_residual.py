@@ -1,0 +1,238 @@
+"""
+M7/M8/M9 (Angelo) · U-Net residual sobre el ridge M1.
+====================================================
+Entrada (por hora, mapa 70×35): features de datos.pedir() normalizadas con el train del fold
+(v0 del plan: GFS t−2..t+2 + altura + sen/cos de la hora). Opcional: predicción del ridge, coordenadas
+y features de M8 (dem_desc, secuencia_dia, viento_relieve, dem_abrigo).
+Salida: residuo sobre el ridge (4 canales, unidades físicas). Predicción = ridge + U-Net.
+Arquitectura: U-Net chica con bloques residuales (Höhlein DeepRU + VDSR/EDSR); última capa en cero,
+así que al empezar la red reproduce exactamente al ridge.
+Pérdida alineada con la métrica: Σ_v RMSE_v(batch)/c_v.
+Entrena con las 24 horas del train (ridge de 24 h, oof/ridge_M1_24h.npz) y se evalúa SOLO en las
+horas oficiales del val. Épocas fijas, elegidas por la CV (igual que las iteraciones del LightGBM).
+
+Uso:
+    python experiments/m7_unet_residual.py                       # CV F1–F3 (v0)
+    python experiments/m7_unet_residual.py --feats gfs_ventana,dem,hora,dem_desc --ridge-in --coords
+    python experiments/m7_unet_residual.py --final --semillas 0,1,2   # + test y pesos en models/
+"""
+import argparse
+import os
+import sys
+import time
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import datos as D  # noqa: E402
+
+RIDGE24 = os.path.join(AQUI, "oof", "ridge_M1_24h.npz")
+DEV = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
+CONST = torch.tensor(D.CONST, dtype=torch.float32)
+
+
+# ----------------------------------------------------------------------------- red
+class Bloque(nn.Module):
+    def __init__(self, c, drop=0.0):
+        super().__init__()
+        self.f = nn.Sequential(nn.Conv2d(c, c, 3, padding=1), nn.GroupNorm(8, c), nn.GELU(),
+                               nn.Dropout2d(drop), nn.Conv2d(c, c, 3, padding=1), nn.GroupNorm(8, c))
+
+    def forward(self, x):
+        return F.gelu(x + self.f(x))
+
+
+class UNet(nn.Module):
+    def __init__(self, cin, base=48, drop=0.1, n_glob=0):
+        super().__init__()
+        c1, c2, c3 = base, 2 * base, 4 * base
+        # rama global (opcional): GFS completo 17×13 (con el margen alrededor del dominio) -> FiLM
+        self.glob = None
+        if n_glob:
+            self.glob = nn.Sequential(nn.Flatten(), nn.Dropout(0.2), nn.Linear(n_glob, 256), nn.GELU(),
+                                      nn.Linear(256, 2 * c3))
+            nn.init.zeros_(self.glob[-1].weight); nn.init.zeros_(self.glob[-1].bias)
+        self.ent = nn.Conv2d(cin, c1, 3, padding=1)
+        self.e1 = nn.Sequential(Bloque(c1), Bloque(c1))
+        self.b1 = nn.Conv2d(c1, c2, 3, stride=2, padding=1)
+        self.e2 = nn.Sequential(Bloque(c2), Bloque(c2))
+        self.b2 = nn.Conv2d(c2, c3, 3, stride=2, padding=1)
+        self.e3 = nn.Sequential(Bloque(c3, drop), Bloque(c3, drop), Bloque(c3, drop))
+        self.s2 = nn.ConvTranspose2d(c3, c2, 2, stride=2)
+        self.d2 = nn.Sequential(nn.Conv2d(2 * c2, c2, 1), Bloque(c2), Bloque(c2))
+        self.s1 = nn.ConvTranspose2d(c2, c1, 2, stride=2)
+        self.d1 = nn.Sequential(nn.Conv2d(2 * c1, c1, 1), Bloque(c1), Bloque(c1))
+        self.sal = nn.Conv2d(c1, 4, 1)
+        nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
+
+    def forward(self, x, g=None):                           # x: (b, c, 70, 35); g: (b, 20, 17, 13)
+        x = F.pad(x, (0, 5, 0, 2), mode="replicate")        # -> 72 × 40 (divisible por 4)
+        a = self.e1(self.ent(x))
+        b = self.e2(self.b1(a))
+        c = self.b2(b)
+        if self.glob is not None:
+            gam, bet = self.glob(g).chunk(2, 1)
+            c = c * (1 + gam[..., None, None]) + bet[..., None, None]
+        c = self.e3(c)
+        b = self.d2(torch.cat([self.s2(c), b], 1))
+        a = self.d1(torch.cat([self.s1(b), a], 1))
+        return self.sal(a)[..., :70, :35]
+
+
+def perdida(pred, obj):
+    """Σ_v RMSE_v(batch) / c_v (alineada con el score oficial)."""
+    rmse = torch.sqrt(((pred - obj) ** 2).mean((0, 2, 3)) + 1e-8)
+    return (rmse / CONST.to(pred.device)).sum()
+
+
+# ----------------------------------------------------------------------------- datos
+def gfs_crudo(base, idx, lags=D.LAGS):
+    """GFS original 17×13 (fila 0 = sur) en t+lag -> (n, 4·len(lags), 17, 13)."""
+    d = D._datos()
+    X, t = (d["Xtr"], d["ttr"]) if base == "train" else (d["Xte"], d["tte"])
+    W = np.concatenate([X[D.indice_lag(t, L)[0]] for L in lags], -1)[idx]
+    return np.moveaxis(W, -1, 1).astype(np.float32)
+
+
+def preparar(contexto, R, feats, ridge_in, coords, glob=False):
+    """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final')."""
+    fold = None if contexto == "final" else contexto
+    val_conj = "test" if contexto == "final" else "val"
+    Xa, Ya, ma = D.pedir("train", fold=fold, features=feats, solo_eval=False)
+    Xv, Yv, mv = D.pedir(val_conj, fold=fold, features=feats, solo_eval=True)
+
+    def ridge(clave, m):
+        pos = {k: i for i, k in enumerate(R[f"{clave}_idx"])}
+        return R[f"{clave}_P"][[pos[k] for k in m["idx"].to_numpy()]]
+
+    ra, rv = ridge(f"{contexto}_trn", ma), ridge(f"{contexto}_val", mv)
+    extra_a, extra_v = [], []
+    if ridge_in:                                            # ridge normalizado con el train
+        mu, sd = ra.reshape(-1, 4).astype(np.float64).mean(0), ra.reshape(-1, 4).astype(np.float64).std(0)
+        extra_a.append((ra - mu) / sd); extra_v.append((rv - mu) / sd)
+    if coords:
+        g = np.stack(np.meshgrid(np.linspace(-1, 1, 70), np.linspace(-1, 1, 35), indexing="ij"), -1)
+        extra_a.append(np.broadcast_to(g, (len(Xa), 70, 35, 2))); extra_v.append(np.broadcast_to(g, (len(Xv), 70, 35, 2)))
+    Xa = np.concatenate([Xa] + extra_a, -1).astype(np.float32)
+    Xv = np.concatenate([Xv] + extra_v, -1).astype(np.float32)
+    t = lambda a: torch.from_numpy(np.ascontiguousarray(np.moveaxis(a, -1, 1))).float()
+    out = {"Xa": t(Xa), "Ra": t(Ya - ra), "Xv": t(Xv), "rv": rv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None}
+    if glob:
+        Ga = gfs_crudo("train", ma["idx"].to_numpy())
+        Gv = gfs_crudo("test" if contexto == "final" else "train", mv["idx"].to_numpy())
+        mu = Ga.astype(np.float64).mean((0, 2, 3), keepdims=True); sd = Ga.astype(np.float64).std((0, 2, 3), keepdims=True) + 1e-6
+        out["Ga"] = torch.from_numpy(((Ga - mu) / sd).astype(np.float32))
+        out["Gv"] = torch.from_numpy(((Gv - mu) / sd).astype(np.float32))
+    return out
+
+
+# ----------------------------------------------------------------------------- entrenamiento
+def entrenar(Dt, args, semilla, evaluar=True):
+    torch.manual_seed(semilla); np.random.seed(semilla)
+    torch.backends.cudnn.benchmark = False; torch.backends.cudnn.deterministic = True
+    Xa, Ra = Dt["Xa"].to(DEV), Dt["Ra"].to(DEV)
+    Xv = Dt["Xv"].to(DEV)
+    Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
+    Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
+    n_glob = 0 if Ga is None else int(np.prod(Ga.shape[1:]))
+    net = UNet(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob).to(DEV)
+    opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
+    pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
+    sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
+    g = torch.Generator(device="cpu").manual_seed(semilla)
+    ema = None
+    if args.ema > 0:                                  # promedio exponencial de los pesos (M9)
+        ema = torch.optim.swa_utils.AveragedModel(
+            net, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema))
+    curva = []
+    for ep in range(args.epocas):
+        net.train()
+        perm = torch.randperm(len(Xa), generator=g).to(DEV)
+        for i in range(0, len(Xa), args.lote):
+            b = perm[i:i + args.lote]
+            loss = perdida(net(Xa[b], None if Ga is None else Ga[b]), Ra[b])
+            opt.zero_grad(set_to_none=True); loss.backward()
+            nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            opt.step(); sch.step()
+            if ema is not None:
+                ema.update_parameters(net)
+        if evaluar and (ep + 1) % args.cada == 0 or ep + 1 == args.epocas:
+            if Dt["Yv"] is not None:
+                P = predecir(net if ema is None else ema.module, Xv, Dt["rv"], Gv)
+                curva.append((ep + 1, D.score(P, Dt["Yv"])["score_oficial"]))
+    return (net if ema is None else ema.module), curva
+
+
+@torch.no_grad()
+def predecir(net, Xv, rv, Gv=None):
+    net.eval()
+    res = torch.cat([net(Xv[i:i + 64], None if Gv is None else Gv[i:i + 64])
+                     for i in range(0, len(Xv), 64)]).cpu().numpy()
+    return D.recorte_fisico(rv + np.moveaxis(res, 1, -1))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--feats", default="gfs_ventana,dem,hora")
+    ap.add_argument("--ridge-in", action="store_true")
+    ap.add_argument("--coords", action="store_true")
+    ap.add_argument("--glob", action="store_true", help="rama global con el GFS completo 17×13 (FiLM)")
+    ap.add_argument("--epocas", type=int, default=40)
+    ap.add_argument("--lote", type=int, default=16)
+    ap.add_argument("--lr", type=float, default=2e-3)
+    ap.add_argument("--wd", type=float, default=1e-4)
+    ap.add_argument("--base", type=int, default=48)
+    ap.add_argument("--drop", type=float, default=0.1)
+    ap.add_argument("--cada", type=int, default=5, help="evaluar val cada N épocas (solo para la curva)")
+    ap.add_argument("--semillas", default="0")
+    ap.add_argument("--ema", type=float, default=0.0, help="decaimiento EMA de pesos (p. ej. 0.999); 0 = sin EMA")
+    ap.add_argument("--folds", default="F1,F2,F3")
+    ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
+    ap.add_argument("--nombre", default="unet_M7")
+    a = ap.parse_args()
+    feats = tuple(a.feats.split(","))
+    sem = [int(s) for s in a.semillas.split(",")]
+    print(f"dispositivo {DEV} | feats {feats} | ridge_in {a.ridge_in} | coords {a.coords} | {vars(a)}", flush=True)
+    D.cargar()
+    R = dict(np.load(RIDGE24))
+    oof_idx, oof_P, filas = [], [], []
+    for fo in a.folds.split(","):
+        t0 = time.time()
+        Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob)
+        Ps, curvas = [], []
+        for s in sem:
+            net, curva = entrenar(Dt, a, s)
+            Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV)))
+            curvas.append(curva)
+        P = np.mean(Ps, 0)                                   # ensamble de semillas (M9)
+        s_r = D.score(D.recorte_fisico(Dt["rv"]), Dt["Yv"])["score_oficial"]
+        s_u = D.score(P, Dt["Yv"])
+        filas.append((fo, s_r, s_u))
+        oof_idx.append(Dt["mv"]["idx"].to_numpy()); oof_P.append(P)
+        print(f"{fo}: ridge {s_r:.4f} -> ridge+U-Net {s_u['score_oficial']:.4f} | RMSE "
+              f"{[round(s_u[f'rmse_{v}'], 3) for v in D.VARS]} | curva {[(e, round(x, 4)) for e, x in curvas[0]]} "
+              f"| {time.time() - t0:.0f}s", flush=True)
+        del Dt; torch.cuda.empty_cache()
+    sc = np.array([f[2]["score_oficial"] for f in filas])
+    print(f"\nCV ridge {np.mean([f[1] for f in filas]):.4f} -> ridge+U-Net {sc.mean():.4f} ± {sc.std(ddof=1) if len(sc) > 1 else 0:.4f}"
+          f" | por fold {np.round(sc, 4).tolist()}", flush=True)
+    out = {"oof_idx": np.concatenate(oof_idx), "oof_P": np.concatenate(oof_P)}
+    if a.final:
+        Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob)
+        Ps = []
+        os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)
+        for s in sem:
+            net, _ = entrenar(Dt, a, s, evaluar=False)
+            Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV)))
+            torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_s{s}.pt"))
+        out.update(test_idx=Dt["mv"]["idx"].to_numpy(), test_P=np.mean(Ps, 0))
+    np.savez_compressed(os.path.join(AQUI, "oof", f"{a.nombre}.npz"), **out)
+    print(f"Guardado oof/{a.nombre}.npz", flush=True)
+
+
+if __name__ == "__main__":
+    main()

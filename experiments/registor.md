@@ -13,6 +13,11 @@ Regla: una mejora < 0.005 en CV es ruido; a igualdad, gana el más simple. El LB
 | 27-11 | Angelo (M1) | R05 | ridge por (hora, píxel), λ por variable: RH/T 10, U/V 100 | gfs t−2..t+2 | 0.4230 | 0.0181 | 0.4107 | 10.58 | 1.020 | 1.734 | 1.565 | – | M1/M2. Grilla λ 0.1–1000 × ventana en `oof/m1_grilla.tsv`; el viento pide λ alto (sobreajuste por píxel) |
 | 27-11 | Angelo (M3) | R06 | R05 + LightGBM residual, early stopping (últimos 5 días) | R05 + gfs t−2..t+2, secuencia_dia, hora, dem_desc, abrigo, viento_relieve, contexto de la hora | 0.4287 | 0.0178 | 0.4105 | 10.49 | 0.993 | 1.716 | 1.566 | – | early stopping corta en 1–30 iteraciones: 40 h de parada son muy ruidosas |
 | 27-11 | Angelo (M3/M4) | R07 | R05 + LightGBM residual, iteraciones fijas por variable (Optuna, 10 pruebas) | igual que R06 | 0.4412 | 0.0174 | 0.4229 | 10.11 | 0.949 | 1.700 | 1.549 | – | +0.018 vs R05. Params en `oof/m4_mejores.json`. Test: no desplaza la RH (53.2 % jul), sube p99 del viento 9.7→10.0 |
+| 27-11 | Angelo (M7) | R08 | U-Net residual v0 (40 ép., 1 semilla) | gfs t−2..t+2, dem, hora | 0.4057 | 0.0196 | 0.4052 | – | – | – | – | – | se sobreajusta: pico en ép. 10–15 y luego cae bajo el ridge (sobre todo RH) |
+| 27-11 | Angelo (M8) | R09 | U-Net + ridge y coordenadas como entrada (15 ép., 1 semilla) | v0 + ridge + coords | 0.4410 | 0.0208 | 0.4181 | – | – | – | – | – | el ridge como entrada ancla la RH |
+| 27-11 | Angelo (M8/M9) | R10 | U-Net combinada (25 ép., wd 0.05, drop 0.3, 3 semillas) | R09 + dem_desc + viento_relieve + dem_abrigo | 0.4593 | 0.0186 | 0.4480 | – | – | – | – | – | promediar 3 semillas aporta ~+0.02 |
+| 27-11 | Angelo (M8) | R11 | R10 + rama global (GFS 17×13 → FiLM) | R10 + GFS completo | 0.4584 | 0.0175 | 0.4477 | – | – | – | – | – | no mejora sola (ruido) |
+| 27-11 | Angelo (M10) | R12 | ensamble ridge + LGBM (R07) + R10 + R11, pesos por variable fuera de fold | – | 0.4642 | 0.0179 | 0.4518 | 9.65 | 0.916 | 1.635 | 1.480 | – | mejor hasta ahora; pesos: U-Net ~70 %, LGBM 15–30 %, ridge ~0 |
 
 ## Notas del módulo de datos (27-11)
 - El test es más seco, más ventoso y con más viento del este que el train (catálogo por hora):

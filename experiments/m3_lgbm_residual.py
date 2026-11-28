@@ -32,12 +32,14 @@ FEATS_HORA = ["u_gfs", "v_gfs", "vel_gfs", "rh_gfs", "t_gfs", "hora_utc"]
 PARAMS = dict(objective="regression", learning_rate=0.05, num_leaves=127, min_data_in_leaf=500,
               feature_fraction=0.7, bagging_fraction=0.7, bagging_freq=1, lambda_l2=1.0,
               num_threads=20, verbose=-1, seed=42)
+TODAS = False                            # --todas-horas: entrena con las 24 h (ridge de 24 h)
 N_ITER = [400, 400, 400, 400]           # por variable (RH, T, U, V); M4 lo sobrescribe
 
 
-def tabla(conjunto, fold, R, clave):
-    """Features tabulares (una fila por hora evaluada × píxel) + predicción del ridge."""
-    X, Y, m = D.pedir(conjunto, fold=fold, features=FEATS_GRILLA, normalizar=False, formato="tabla")
+def tabla(conjunto, fold, R, clave, solo_eval=True):
+    """Features tabulares (una fila por hora × píxel) + predicción del ridge."""
+    X, Y, m = D.pedir(conjunto, fold=fold, features=FEATS_GRILLA, normalizar=False, formato="tabla",
+                      solo_eval=solo_eval)
     idx_r, P_r = R[f"{clave}_idx"], R[f"{clave}_P"]
     pos = {k: i for i, k in enumerate(idx_r)}
     h_idx = m["idx"].to_numpy()
@@ -68,7 +70,7 @@ def correr_cv(params, n_iter, R, verbose=True, folds=("F1", "F2", "F3")):
         if f["nombre"] not in folds:
             continue
         t0 = time.time()
-        Xa, Ya, ra, ma, nombres = tabla("train", f, R, f"{f['nombre']}_trn")
+        Xa, Ya, ra, ma, nombres = tabla("train", f, R, f"{f['nombre']}_trn", solo_eval=not TODAS)
         Xv, Yv, rv, mv, _ = tabla("val", f, R, f"{f['nombre']}_val")
         mods = entrenar(Xa, Ya - ra, params, n_iter)
         del Xa
@@ -90,7 +92,11 @@ def main():
     ap.add_argument("--sin-test", action="store_true")
     ap.add_argument("--params", default=None, help="JSON con hiperparámetros (p. ej. de Optuna, M4)")
     ap.add_argument("--salida", default=os.path.join(AQUI, "oof", "lgbm_M3.npz"))
+    ap.add_argument("--todas-horas", action="store_true")
     a = ap.parse_args()
+    global TODAS, RIDGE
+    if a.todas_horas:
+        TODAS, RIDGE = True, RIDGE.replace(".npz", "_24h.npz")
     params, n_iter = dict(PARAMS), list(N_ITER)
     if a.params:
         cfg = json.load(open(a.params))
@@ -111,7 +117,7 @@ def main():
            "oof_P": np.concatenate([oof[k][1] for k in ("F1", "F2", "F3")])}
     if not a.sin_test:
         print(f"\nFinal: todo el train, iteraciones por variable {n_iter}", flush=True)
-        Xa, Ya, ra, ma, _ = tabla("train", None, R, "final_trn")
+        Xa, Ya, ra, ma, _ = tabla("train", None, R, "final_trn", solo_eval=not TODAS)
         mods_f = entrenar(Xa, Ya - ra, params, n_iter)
         del Xa
         Xt, _, rt, mt, _ = tabla("test", None, R, "final_val")
