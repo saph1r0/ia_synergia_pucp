@@ -284,3 +284,10 @@ en c_t3c: 0.4778 → m5 reproduce a m7). Siguientes: #25 0.4766 (lr 1.8e-3, wd 0
 confirmación del top-3 (el 1.º es T3c y los otros están por debajo, dentro del ruido de 1 semilla).
 Siguiente: cola I sigue con S3 (vel_dir) y E2 (DenseLoss α 0.25); cola J (`experiments/colas/cola_j.sh`): especialistas
 RH,T y solo V sobre T3c (miembros de la mezcla, como el de U,V que pasó).
+
+### Miembros de viento de Sophia sobre T3c (cola I, 29-11 06:19–06:46) · referencia: mezcla del #7 = 0.5005 (F2 0.5038, F3 0.4972)
+| id | variante | como modelo (F2 / F3) | en la mezcla | decisión |
+|---|---|---|---|---|
+| `i_s3_veldir` | S3: + pérdida de velocidad y dirección (λ 0.2 / 0.2) | 0.4908 / 0.4905 (T3c 0.4920 / 0.4924) | 0.5003 | descartado |
+| `i_e2_dl025` | E2: DenseLoss α 0.25 | 0.4836 / 0.4885 | 0.5001 (peso 0 en U y V) | descartado |
+Con RMSE, empujar la amplitud del viento no ayuda: la mezcla no les da peso en U ni V.
