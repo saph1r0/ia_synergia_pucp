@@ -359,3 +359,10 @@ Se corre el notebook reproducible una sola vez con la configuración final del #
   con las mismas semillas, no por diferencias de configuración. Score esperado igual al del #8.
 - **Decisión:** el #8 queda como configuración final (congelada). Lo que queda para el score (10 semillas, ~+0.001) duplicaría el
   tiempo del notebook (~3 h) y el tamaño de los pesos.
+
+### Cola N (29-11, 11:10) · 10 semillas en los 3 miembros principales · escrito ANTES de correr
+Reducción de varianza pura del test, sin tocar pesos ni OOF: semillas 5–9 de los finales de t3c, especialista U,V y
+especialista RH,T (Σw² de la mezcla: ~90 % recae en estos 3). Test de cada uno = promedio de 10 semillas; en vesp/rht los
+canales no entrenados se reemplazan por el t3c de 10 semillas, como en el #8. Ganancia esperada ~+0.001 (de 3→5 semillas
+T3c solo ganó +0.004; la mezcla ya reparte el ruido). **Criterio:** CSV con sanidad OK y pesos idénticos a los del #8;
+la diferencia con el #8 debe ser menor que la del notebook (otra realización de 5 semillas). Si pasa → CSV #9.
