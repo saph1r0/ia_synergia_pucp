@@ -246,3 +246,15 @@ Ya no se corren E0–E2 de la tanda E (E1/E2 entran aquí como S4/S5).
 | S3 | + pérdida de velocidad y dirección (Dupuy 2023) | `--perdida-viento vel_dir` |
 | S4 | importance weighting por régimen | `--peso-regimen` |
 | S5 | DenseLoss viento α 0.5 | `--peso-viento 0.5` |
+
+### Integración de Sophia (commit 372c1c4) · C1/E3 y C3/E4 sobre la mezcla del #6 (29-11, 05:00)
+Referencia: mezcla del #6 con pesos por variable = 0.4977 (F2 0.5009, F3 0.4944). Todo con pesos elegidos fuera de fold.
+| variante (m10) | F2 | F3 | media | decisión |
+|---|---|---|---|---|
+| `--grupos vertiente` (E3) | 0.4997 | 0.4942 | 0.4970 | no entra |
+| `--grupos bloque` (E3) | 0.4997 | 0.4939 | 0.4968 | no entra |
+| `--grupos vertiente,bloque` (E3) | 0.4985 | 0.4934 | 0.4959 | no entra |
+| `--recal-viento` (E4) | 0.5000 | 0.4927 | 0.4964 | no entra (cierra la idea, como pide el plan) |
+| `--grupos vertiente --recal-viento` | 0.4991 | 0.4926 | 0.4958 | no entra |
+Con ~30 días de validación, multiplicar los pesos de la mezcla sobreajusta (igual que Caruana: sin ganancia).
+Para el #7 quedan: suavizado (8.4, cola G) y el especialista U,V con 5 semillas (cola H).
