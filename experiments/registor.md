@@ -83,3 +83,18 @@ Mismas reglas de cribado/aceptación que T1/T2 (`c6_comparar.py`). E3/E4 (ensamb
 | E2b | ídem, α = 1 | `m7 --peso-viento 1` → `oof/e2_viento10.npz` |
 | E3 | ensamble con pesos por vertiente × bloque horario | `m10 --grupos vertiente,bloque` |
 | E4 | recalibración a·P + b del viento por (vertiente, hora) | `m10 --recal-viento` |
+
+## Plan v2 · Fase 1, cribado estructural (reglas escritas ANTES de correr, 29-11 01:40)
+Resultados de hoy: ridge M1 CV 0.4230 · LGBM residual CV 0.4400 (F3 0.4215) · U-Net R19 5 sem. sin LGBM LB **0.46384**
+(sub #2 con LGBM 0.46977). Top del LB 0.525; 12 equipos > 0.505. Pérdida/c: RH 0.38, T 0.44, U 0.61, V 0.71.
+Cribado: F3, semillas 0,1, 20 épocas, misma máquina que su base (`s0_base`). Pasa si Δ pareada ≥ +0.003 con
+las 2 semillas > 0. Los que pasan se combinan y se confirman en F2+F3 × semillas 0,1,2 con `c6_comparar.py`.
+Ya no se corren E0–E2 de la tanda E (E1/E2 entran aquí como S4/S5).
+| id | variante | flags |
+|----|----------|-------|
+| S0 | base R19 (20 ép.) | – |
+| S1 | + contexto del día (`secuencia_dia`) | `--feats …,secuencia_dia` |
+| S2 | corrige el GFS + mapa estático aprendido | `--sobre gfs --static 8` |
+| S3 | + pérdida de velocidad y dirección (Dupuy 2023) | `--perdida-viento vel_dir` |
+| S4 | importance weighting por régimen | `--peso-regimen` |
+| S5 | DenseLoss viento α 0.5 | `--peso-viento 0.5` |
