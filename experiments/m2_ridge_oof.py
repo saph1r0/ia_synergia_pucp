@@ -108,6 +108,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--todas-horas", action="store_true")
     ap.add_argument("--vida-media", type=float, default=None, help="días; pondera más los datos recientes (C3)")
     ap.add_argument("--lags", default=None, help="p. ej. -2,-1,0 para un ridge sin horas futuras (C7)")
+    ap.add_argument("--solo-final", action="store_true", help="solo el contexto final (todo el train → test); para el notebook")
     a = ap.parse_args()
     if a.vida_media:
         VIDA_MEDIA = a.vida_media; SALIDA = SALIDA.replace("ridge_M1", "ridge_M1w")
@@ -115,10 +116,12 @@ def main():
         LAGS = tuple(int(x) for x in a.lags.split(",")); SALIDA = SALIDA.replace(".npz", "_sinfut.npz")
     if a.todas_horas:
         HORAS = list(range(24)); SALIDA = SALIDA.replace(".npz", "_24h.npz").replace("_sinfut_24h", "_24h_sinfut")
+    if a.solo_final:                      # no pisa los archivos con OOF que usa la CV
+        SALIDA = SALIDA.replace(".npz", "_final.npz")
     d = D.cargar()
     kw = dict(features=("gfs_ventana",), lags=LAGS, normalizar=False, solo_eval=HORAS == list(D.EVAL_H))
     out, filas = {}, []
-    contextos = [(f["nombre"], f) for f in D.folds()] + [("final", None)]
+    contextos = ([] if a.solo_final else [(f["nombre"], f) for f in D.folds()]) + [("final", None)]
     for nombre, f in contextos:
         Xa, Ya, ma = D.pedir("train", fold=f, **kw)
         ha, ta = ma["hora_utc"].to_numpy(), ma["time"].to_numpy()
@@ -143,14 +146,16 @@ def main():
             fila.update({f"val_rmse_{v}": D.score(Pv_, Yv_)[f"rmse_{v}"] for v in D.VARS})
         filas.append(fila)
         print(fila)
-    out["oof_idx"] = np.concatenate([out[f"F{k}_val_idx"] for k in (1, 2, 3)])
-    out["oof_P"] = np.concatenate([out[f"F{k}_val_P"] for k in (1, 2, 3)])
+    if not a.solo_final:
+        out["oof_idx"] = np.concatenate([out[f"F{k}_val_idx"] for k in (1, 2, 3)])
+        out["oof_P"] = np.concatenate([out[f"F{k}_val_P"] for k in (1, 2, 3)])
     out["test_idx"], out["test_P"] = out["final_val_idx"], out["final_val_P"]
     np.savez_compressed(SALIDA, **out)
     R = pd.DataFrame(filas).set_index("contexto")
     print("\n" + R.round(4).to_string())
-    cv = R.loc[["F1", "F2", "F3"], "val"]
-    print(f"\nCV ridge M1 = {cv.mean():.4f} ± {cv.std():.4f} | F3 {cv['F3']:.4f}")
+    if not a.solo_final:
+        cv = R.loc[["F1", "F2", "F3"], "val"]
+        print(f"\nCV ridge M1 = {cv.mean():.4f} ± {cv.std():.4f} | F3 {cv['F3']:.4f}")
     print(f"Guardado {SALIDA}")
     # sanidad del test
     Pt = D.recorte_fisico(out["test_P"])
