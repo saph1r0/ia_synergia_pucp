@@ -1,0 +1,11 @@
+{
+ "modelo": "U-Net sobre GFS (C1) + mapa 8 + ridge con recencia 30 d como entrada (T3a), EMA, 5 semillas, 30 \u00e9p., 100% train",
+ "cv_F2_F3_3semillas": [
+  0.4788,
+  0.4722
+ ],
+ "referencia_sub2_F2_F3_3semillas": [
+  0.4559,
+  0.4529
+ ]
+}

@@ -103,3 +103,15 @@ Chequeos: 646,800 filas, ids = sample, sin NaN; RH jul/ago 54.09/59.18 (sub #2: 
 Pendiente (protocolo): confirmar con 5 semillas en F2/F3 (aceptación) después de subir.
 **Aceptación T3a (5 semillas, 29-11 01:55):** F2 0.4802 vs 0.4566 (+0.0236), F3 0.4742 vs 0.4536 (+0.0206), media +0.0221 → **PASA**.
 RMSE F3: RH 9.293, T 0.841, U 1.593, V 1.534. OOF combinado en `oof/t3a_5s.npz`. La sub #3 queda confirmada.
+
+### Submission #3 en Kaggle: **LB 0.48164** (sub #2: 0.46977 → +0.012; en F2/F3 la mejora fue +0.022)
+
+### Análisis de la sub #3 (`a1_analisis_sub3.py`, 29-11)
+- Mejora en las 4 variables (rmse/c: RH 0.390→0.367, T 0.454→0.420, U 0.609→0.595, V 0.727→0.710), en las 8 horas y en ambas vertientes.
+- **V1 juez vs test:** viento fuerte = 33 % de las horas en F2/F3 pero 53 % en el test; con viento fuerte el modelo saca 0.440 (moderado 0.508). Explica que el LB subiera la mitad que el CV.
+- **V2 viento fuerte:** sesgo −2.0 m/s (8–10 m/s) y −3.5 (>10). Recalibración a·P+b cruzada F2↔F3: ganancia ≤ +0.001 (RH −0.005) → **E4 descartada**.
+- **V3 RH:** sesgo F3 −3.2 % por episodios (16–20 jun −5.5; 21–25 −0.2; 26–30 −3.3): no corregible con constante.
+- **V4 oeste y tarde:** vertiente oeste 0.423 vs este 0.574; 21 UTC 0.405, 09 UTC 0.407; borde oeste RMSE viento 1.73 vs interior 1.51.
+- **V5:** el #3 empeora frente al #2 en el 8.2 % de los píxeles → probar mezcla #2 + #3.
+- **V6 reproducibilidad:** el notebook sigue configurado como el #2; hay que pasarlo a T3a (+ ridge con recencia).
+- Test: 0 % de valores fuera del rango del train antes del recorte.
