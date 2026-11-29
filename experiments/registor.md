@@ -398,3 +398,11 @@ queda > 0.002 por debajo del #8 en el público; si no, #8 + #6). Notebook: t3c, 
 - **I1 · ConvGRU desde el reinicio de las 00 UTC**, **I5 · NCL** e **I6 · bagging por semanas**: como miembro nuevo,
   ≥ +0.001 en F2 y en F3 dentro de la mezcla (con I4). También se informa la correlación del error con `t3c`.
 - **I7 · pseudo-etiquetas del test**: solo si la simulación en F3 y F2 gana en ambos, y después de confirmar las bases.
+
+**Resultado I3 · cola O (`o_t3c_tta`, 18:07–18:23):** t3c con 3 semillas: F2 0.4916, F3 0.4910 (mismos modelos con y sin TTA).
+| δ (celdas GFS) | F2 | F3 |
+|---|---|---|
+| 0.125 | 0.4919 (+0.0003) | 0.4882 (−0.0028) |
+| 0.25 | 0.4884 (−0.0032) | 0.4808 (−0.0102) |
+**I3 no pasa.** Desplazar el GFS empeora, y más cuanto más se corre: la red usa la posición exacta del GFS, que es
+información y no ruido. Quedan los modelos por fold `models/o_t3c_tta_F{2,3}_s{0,1,2}.pt` para otras pruebas de inferencia.
