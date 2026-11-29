@@ -302,6 +302,36 @@ def predecir(net, Xv, rv, Gv=None, sdr=None):
     return D.recorte_fisico(rv + np.moveaxis(res, 1, -1))
 
 
+def desplazar_gfs(dy=0.0, dx=0.0):
+    """I3 (TTA): corre el GFS crudo 17×13 de train y test `dy` celdas en latitud y `dx` en longitud (interpolación
+    bilineal, bordes repetidos) y borra las features cacheadas para que se recalculen. Los estadísticos de
+    normalización (claves "_N") se conservan: la entrada desplazada se normaliza igual que la original.
+    desplazar_gfs(0, 0) restaura el GFS original."""
+    from scipy.ndimage import shift as nd_shift
+    d = D._datos()
+    if "_X0" not in d:
+        d["_X0"] = (d["Xtr"], d["Xte"])
+    f = (lambda X: X) if dy == 0 and dx == 0 else \
+        (lambda X: nd_shift(X, (0, dy, dx, 0), order=1, mode="nearest").astype(np.float32))
+    d["Xtr"], d["Xte"] = (f(X) for X in d["_X0"])
+    for k in [k for k in d if isinstance(k, tuple) and k[0] == "_F"]:
+        del d[k]
+
+
+def predecir_tta(nets, contexto, R, feats, a, kw, P0, sdr, delta):
+    """I3: promedio de la predicción original P0 (ya promediada entre semillas) y las 4 con el GFS desplazado
+    ±delta celdas en latitud y longitud."""
+    acc = [P0]
+    for dy, dx in ((delta, 0), (-delta, 0), (0, delta), (0, -delta)):
+        desplazar_gfs(dy, dx)
+        Dd = preparar(contexto, R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
+        Gv = None if Dd["Gv"] is None else Dd["Gv"].to(DEV)
+        acc.append(np.mean([predecir(n, Dd["Xv"].to(DEV), Dd["rv"], Gv, sdr) for n in nets], 0))
+        del Dd, Gv; torch.cuda.empty_cache()
+    desplazar_gfs(0, 0)
+    return np.mean(acc, 0)
+
+
 def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--feats", default="gfs_ventana,dem,hora")
@@ -337,6 +367,8 @@ def parser():
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
     ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
+    ap.add_argument("--tta", default="", help="I3: deltas en celdas del GFS para el TTA desplazado, p. ej. 0.125,0.25")
+    ap.add_argument("--guardar-folds", action="store_true", help="guarda los pesos de cada fold y semilla en models/")
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
@@ -357,17 +389,31 @@ def main():
               peso_regimen=a.peso_regimen, todas=a.pred_todas, peso_viento=a.peso_viento)
     oof_all_idx, oof_all_P = [], []
     oof_idx, oof_P, oof_Ps, filas = [], [], {s: [] for s in sem}, []
+    deltas = [float(x) for x in a.tta.split(",") if x]
+    oof_tta = {dl: [] for dl in deltas}
     for fo in [x for x in a.folds.split(",") if x]:
         t0 = time.time()
         Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
-        Ps, curvas = [], []
+        Ps, curvas, nets = [], [], []
         for s in sem:
             net, curva = entrenar(Dt, a, s)
             Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
                                Dt["sdr"]))
             oof_Ps[s].append(Ps[-1]); curvas.append(curva)
+            if a.guardar_folds:
+                torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_{fo}_s{s}.pt"))
+            if deltas:
+                nets.append(net)
         P = np.mean(Ps, 0)                                   # ensamble de semillas (M9)
         ev = Dt["ev"]                                        # se puntúa solo en las horas evaluadas
+        if deltas:                                           # libera el train antes de recalcular entradas
+            Dt["Xa"] = Dt["Ra"] = Dt["Ga"] = None
+        for dl in deltas:                                    # I3: TTA con el GFS desplazado
+            Pt_ = predecir_tta(nets, fo, R, feats, a, kw, P, Dt["sdr"], dl)
+            oof_tta[dl].append(Pt_[ev])
+            print(f"{fo}: TTA δ={dl}: {D.score(P[ev], Dt['Yv'][ev])['score_oficial']:.4f} -> "
+                  f"{D.score(Pt_[ev], Dt['Yv'][ev])['score_oficial']:.4f}", flush=True)
+        del nets
         if a.pred_todas:                                     # 8.4: predicciones de todas las horas del val
             oof_all_idx.append(Dt["mv"]["idx"].to_numpy()); oof_all_P.append(P)
             for s_ in sem:
@@ -389,19 +435,26 @@ def main():
         out = {"oof_idx": np.concatenate(oof_idx), "oof_P": np.concatenate(oof_P),
                "folds": np.array([f[0] for f in filas]), "semillas": np.array(sem)}
         out.update({f"oof_P_s{s}": np.concatenate(v) for s, v in oof_Ps.items()})   # para comparar pareado (C6)
+        out.update({f"oof_P_tta{dl:g}": np.concatenate(v) for dl, v in oof_tta.items()})
         if oof_all_idx:
             out.update(oof_all_idx=np.concatenate(oof_all_idx), oof_all_P=np.concatenate(oof_all_P))
     if a.final:
         Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
-        Ps = []
+        Ps, nets = [], []
         os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)
         for s in sem:
             net, _ = entrenar(Dt, a, s, evaluar=False)
             Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
                                Dt["sdr"]))
             torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_s{s}.pt"))
+            if deltas:
+                nets.append(net)
         Pt, ev = np.mean(Ps, 0), Dt["ev"]
         out.update(test_idx=Dt["mv"]["idx"].to_numpy()[ev], test_P=Pt[ev])
+        if deltas:
+            Dt["Xa"] = Dt["Ra"] = Dt["Ga"] = None
+        for dl in deltas:                                    # I3: TTA también en el test
+            out[f"test_P_tta{dl:g}"] = predecir_tta(nets, "final", R, feats, a, kw, Pt, Dt["sdr"], dl)[ev]
         if a.pred_todas:
             out.update(test_all_idx=Dt["mv"]["idx"].to_numpy(), test_all_P=Pt)
     sufijo = "" if filas else "_test"

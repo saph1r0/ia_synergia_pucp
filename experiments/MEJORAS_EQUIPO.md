@@ -9,9 +9,9 @@ plantilla de la sección 6. Las probamos con el mismo juez y respondemos con el 
 
 | | |
 |---|---|
-| Mejor envío | **#9** = #8 con 10 semillas en sus 3 miembros principales (LB: pendiente) · **#8: LB 0.50954** |
+| Mejor envío | **#9 = LB 0.51014** (puesto 12): el #8 con 10 semillas en sus 3 miembros principales · #8: 0.50954 |
 | Top del LB público | ~0.525 |
-| Historial LB | 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → 0.50479 → 0.50624 → 0.50954 |
+| Historial LB | 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → 0.50479 → 0.50624 → 0.50954 → 0.51014 |
 | Juez local (CV) | **0.5029** (F2 0.5062, F3 0.4996). F2 = 1–15 jun, F3 = 16–30 jun; ventana creciente y 24 h de embargo |
 | ¿El CV predice el LB? | Sí: desde el #5, lo que sube el CV sube casi igual en el LB |
 | Datos | Train: 18 feb → 30 jun 2024 (2,935 horas). Test: 2 jul → 4 ago (792 horas; se evalúan 264: 00, 03, …, 21 UTC) |
@@ -95,6 +95,8 @@ Antes de proponer, revisen que no esté aquí. Si está, solo vale la pena con u
 | Especialista de viento sobre la base del #2 | +0.0003 |
 | Optuna (30 pruebas sobre `t3c`) | la configuración actual salió 1.ª |
 | Sin GFS futuro (t+1, t+2) | −0.006 (queda de respaldo, ver sección 4) |
+| Sumar a la mezcla del #9 cualquiera de los ~60 modelos ya entrenados | ninguno da +0.001 en F2 y F3 (el mejor, `t4_e20`: +0.0009 / +0.0001) |
+| Corregir el sesgo medio de cada hora con un ridge sobre resúmenes del GFS del día | F2 −0.002 / F3 +0.002: no se puede predecir así (el oráculo valdría +0.019) |
 
 **Cortadas sin probar** (se veían con poco valor esperado; quedan abiertas): contexto de gran escala (medias del GFS de
 la hora como mapas), mapa estático de 16 canales y peso de entrenamiento por régimen de viento.
@@ -141,6 +143,23 @@ partida es comparar los días 3–4 de junio con los días buenos.
 pesados y, promediados, se parecen a una U-Net. Prioridad baja.
 
 **F. Las 3 ideas que se cortaron** (final de la sección 3).
+
+### Plan en marcha (29-11): las propuestas de Mauricio + este análisis
+Detalle de cada idea en [`propuestas_sub10.md`](propuestas_sub10.md); reglas y resultados en `registor.md`
+(sección "Plan v5.1").
+
+| orden | idea | estado | papers |
+|---|---|---|---|
+| I4 | Pesos de la mezcla ponderados hacia el régimen del test (`m10_ensamble.py --iw 1`) | **pasa: F2 +0.0006, F3 +0.0004** | Sugiyama et al. 2007 (JMLR 8) |
+| I3 | TTA: promediar con el GFS desplazado ±⅛ y ±¼ de celda (`m7 --tta`) | corriendo | — |
+| I2 | Abrigo a barlovento y sotavento según la dirección del viento de cada hora (`abrigo_dinamico`) | en cola | Winstral et al. 2002; Dujardin y Lehning 2022; Lian et al. 2024, *TerraWind* (GRL 51, e2024GL112124) |
+| I1 | U-Net con ConvGRU que recorre el día desde el reinicio de las 00 UTC | en código | Shi et al. 2015 (ConvLSTM, arXiv 1506.04214); Ballas et al. 2015 (ConvGRU); Afshari et al. 2023 (*Remote Sensing* 15:4447, U-Net espacio-tiempo que emula el WRF por hora); DL4DS (arXiv 2205.08967) |
+| I5 | Dos U-Net con aprendizaje de correlación negativa | pendiente | Liu y Yao 1999; Brown, Wyatt y Tiňo 2005 (JMLR 6); Krogh y Vedelsby 1995 |
+| I7 | Pseudo-etiquetas en el test, solo con simulación honesta y si las bases lo permiten | pendiente | Xie et al. 2020 (Noisy Student); Ruder y Plank 2018 (arXiv 1804.09530) |
+| I6 | Bagging por semanas | si sobra GPU | — |
+
+**Por qué la diversidad es la palanca grande:** con dos miembros igual de buenos y correlación ρ entre sus errores, el
+error de la mezcla es σ·√((1+ρ)/2). Hoy ρ = 0.94–0.97; un miembro con ρ = 0.90 valdría ~+0.012.
 
 Bibliografía que ya revisamos: `feat/mauricio:experiments/mejoras_bibliografia.md`.
 

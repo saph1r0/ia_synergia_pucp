@@ -46,15 +46,20 @@ def _simplex(v):
     return np.maximum(v - c[r] / (r + 1), 0)
 
 
-def mejores_pesos(P, Y, mask, k, px=None):
+def mejores_pesos(P, Y, mask, k, px=None, wh=None):
     """Pesos convexos para la variable k que minimizan el MSE en `mask` (mínimos cuadrados en el
     símplex, resuelto con gradiente proyectado sobre la matriz de Gram m×m: exacto y rápido).
-    px: máscara (70, 35) de píxeles del grupo (None = todos)."""
+    px: máscara (70, 35) de píxeles del grupo (None = todos).
+    wh: I4 · peso por hora (largo = len(Y)) para un MSE ponderado (p. ej. pesos de importancia hacia el test)."""
     # como Σw = 1, el error del ensamble es E·w con E = errores de cada modelo: min wᵀ(EᵀE)w
     sel = (lambda a: a[mask][:, px, k]) if px is not None else (lambda a: a[mask, ..., k])
     y = sel(Y).ravel().astype(np.float64)
     E = np.stack([sel(p).ravel().astype(np.float64) - y for p in P], 1)
-    G = E.T @ E / len(y)
+    if wh is None:
+        G = E.T @ E / len(y)
+    else:                                          # cada hora repite su peso en todos sus píxeles
+        wr = np.repeat(wh[mask].astype(np.float64), len(y) // mask.sum())
+        G = (E * wr[:, None]).T @ E / wr.sum()
     w = np.full(len(P), 1 / len(P)); paso = 1 / np.linalg.eigvalsh(G).max()
     for _ in range(200000):
         w_n = _simplex(w - paso * (G @ w))
@@ -150,6 +155,8 @@ def main():
                     help="simplex: mínimos cuadrados en el símplex; caruana: selección codiciosa con bagging por días (P2)")
     ap.add_argument("--grupos", default="", help="E3: '', 'vertiente', 'bloque' o 'vertiente,bloque'")
     ap.add_argument("--recal-viento", action="store_true", help="E4: Y ≈ a·P + b en U, V por (vertiente, hora)")
+    ap.add_argument("--iw", type=float, default=0.0,
+                    help="I4: λ de los pesos de importancia hacia el régimen del test (D.pesos_iw) al ajustar los pesos")
     a = ap.parse_args()
     d = D.cargar()
     f = {x["nombre"]: x["val_eval"] for x in D.folds()}
@@ -182,7 +189,12 @@ def main():
     dias = np.array([k[:8] for k in d["ttr"][idx]])
     ajustar = ((lambda P_, Y_, m_, v_, px=None: pesos_caruana(P_, Y_, m_, v_, dias, px=px))
                if a.metodo == "caruana" else mejores_pesos)
-    print("método de pesos:", a.metodo, "| grupos:", a.grupos or "ninguno", "| recal viento:", a.recal_viento)
+    if a.iw and a.metodo == "simplex":                       # I4: pesos de importancia de las horas que se ajustan
+        def ajustar(P_, Y_, m_, v_, px=None):
+            wh = np.zeros(len(idx)); wh[m_] = D.pesos_iw(idx[m_], lam=a.iw)
+            return mejores_pesos(P_, Y_, m_, v_, px, wh=wh)
+    print("método de pesos:", a.metodo, "| grupos:", a.grupos or "ninguno", "| recal viento:", a.recal_viento,
+          "| iw:", a.iw)
     # score honesto: pesos de cada fold elegidos con los demás folds
     h = D.hora(d["ttr"][idx])
     sc, filas = [], []
@@ -194,6 +206,9 @@ def main():
             E_all = aplicar_recal(E_all, h, ajustar_recal(E_all, Y, tr, h))
         E = D.recorte_fisico(E_all[te])
         s = D.score(E, Y[te]); sc.append(s["score_oficial"]); filas.append(s)
+        if a.iw:                                             # informa también el score ponderado hacia el test
+            s_w = D.score(E, Y[te], w=D.pesos_iw(idx[te], lam=a.iw))["score_oficial"]
+            print(f"  {k}: score {s['score_oficial']:.4f} | ponderado (λ={a.iw:g}) {s_w:.4f}")
     rm = np.mean([[s[f"rmse_{v}"] for v in D.VARS] for s in filas], 0)
     print(f"ENSAMBLE (fuera de fold) folds {np.round(sc, 4).tolist()} CV {np.mean(sc):.4f} ± {np.std(sc, ddof=1):.4f}"
           f" | F3 {sc[folds_ok.index('F3')]:.4f} | RMSE {np.round(rm, 3).tolist()}")
@@ -224,7 +239,7 @@ def main():
         Et = D.recorte_fisico(Et)
         os.makedirs(os.path.dirname(os.path.abspath(a.csv)), exist_ok=True)
         sub = D.armar_submission(Et, t=d["tte"][t_idx], ruta_csv=a.csv)
-        json.dump({"modelos": a.modelos, "pesos": pesos, "metodo": a.metodo, "grupos": a.grupos,
+        json.dump({"modelos": a.modelos, "pesos": pesos, "metodo": a.metodo, "grupos": a.grupos, "iw": a.iw,
                    "recal_viento": a.recal_viento, "cv": float(np.mean(sc)), "folds": sc,
                    "recal": None if Rc is None else {f"{hh:02d}_{nv}_{D.VARS[k]}": [aa, bb]
                                                      for (hh, nv, k), (aa, bb, _) in sorted(Rc.items())}},

@@ -372,3 +372,29 @@ RMS RH 1.80, T 0.186, U 0.315, V 0.276: igual a lo esperado entre dos ensambles 
 59.57 %, p99 del viento 10.23 m/s. Diferencia #9 vs #8 (RMS): RH 0.50, T 0.058, U 0.097, V 0.081, ~0.6× la del notebook
 (otra realización de 5 semillas), como predice la teoría. **Criterio cumplido → #9.** Finales sugeridas: #9 + #6 (si el #9 no
 queda > 0.002 por debajo del #8 en el público; si no, #8 + #6). Notebook: t3c, vesp y rht con 10 semillas.
+**LB del #9: 0.51014** (#8: 0.50954; +0.0006, lo esperado por las 10 semillas). Puesto 12 en el público.
+**Finales sugeridas: #9 + #6.**
+
+### Plan v5.1 (29-11, tarde) · hacia 0.525 · unido con `propuestas_sub10.md` de Mauricio · escrito ANTES de correr
+**Diagnóstico** (OOF F2+F3 del #9; pesos ajustados en un fold y evaluados en el otro):
+- Agregar a la mezcla del #9 cualquiera de los ~60 OOF ya guardados: ninguno da ≥ +0.001 en F2 y F3. Los mejores son
+  `t4_e20` (+0.0009 / +0.0001), `m_rht_e30_only` (+0.0002 / +0.0004) y `t1_static` (+0.0003 / +0.0002). **No se
+  recuperan modelos viejos.**
+- Oráculo "sin sesgo medio del dominio en cada hora": +0.019. Pero un ridge que lo predice con resúmenes del GFS del día
+  (C1) da F2 −0.0019 / F3 +0.0021 en el mejor λ → **C1 descartada.**
+- Error del viento muy repartido en el espacio: los 20 primeros EOF explican el 60 % del error de U y V.
+- I4 (pesos de la mezcla ponderados con `pesos_iw`, λ = 1): score normal F2 0.5062 → 0.5070 y F3 0.4996 → 0.5001;
+  score ponderado F2 +0.0004 y F3 +0.0002. No pierde en ninguno → **pasa** (criterio de Mauricio: no perder en el normal
+  y ganar en el ponderado). Entra a la mezcla del #10.
+
+**Reglas (cribado con 3 semillas en F2/F3, contra la mezcla del #9):**
+- **I3 · TTA con el GFS desplazado** (`m7 --tta 0.125,0.25`: promedio de la predicción original y 4 con el GFS 17×13
+  corrido ±δ celdas en latitud y longitud; las features se recalculan y se normalizan con los estadísticos originales).
+  Corrida `o_t3c_tta` = configuración de `t3c`, semillas 0–2, con `--guardar-folds`. Son los mismos modelos con y sin
+  TTA, así que la comparación es exacta. **Pasa si Δ ≥ +0.001 en F2 y en F3** (en `t3c` sola y dentro de la mezcla
+  reemplazando a `t3c`). Si pasa, se aplica a todos los miembros en el final.
+- **I2 · `abrigo_dinamico`** (Sx a barlovento y sotavento según la dirección del GFS de cada hora): como feature sobre
+  `t3c`, ≥ +0.002 pareado y positivo en F2 y F3; como miembro, ≥ +0.001 en ambos.
+- **I1 · ConvGRU desde el reinicio de las 00 UTC**, **I5 · NCL** e **I6 · bagging por semanas**: como miembro nuevo,
+  ≥ +0.001 en F2 y en F3 dentro de la mezcla (con I4). También se informa la correlación del error con `t3c`.
+- **I7 · pseudo-etiquetas del test**: solo si la simulación en F3 y F2 gana en ambos, y después de confirmar las bases.

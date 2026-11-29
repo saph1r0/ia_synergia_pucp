@@ -234,6 +234,9 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     elif nombre == "viento_relieve":                      # interacción viento GFS(t)–relieve (2), D11
         A = viento_relieve(_feature("gfs", base)[0])
         nm, est = ["flujo_pendiente", "viento_valle"], False
+    elif nombre == "abrigo_dinamico":                     # I2: abrigo a barlovento y sotavento según GFS(t) (2)
+        A = abrigo_dinamico(_feature("gfs", base)[0])
+        nm, est = ["abrigo_barlovento", "abrigo_sotavento"], False
     elif nombre == "dem":                                 # altura del terreno en m (1)
         A, nm, est = d["dem"][..., None], ["dem"], True
     else:
@@ -242,7 +245,8 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     return d[key]
 
 
-FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "forzamiento_dia", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo", "viento_relieve"]
+FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "forzamiento_dia", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo",
+            "viento_relieve", "abrigo_dinamico"]
 # Features que NO se normalizan (ya están acotadas en [-1, 1]).
 _SIN_NORMALIZAR = {"hora"}
 
@@ -462,6 +466,49 @@ def viento_relieve(I: np.ndarray) -> np.ndarray:
     tx, ty = -sy / n, sx / n                         # tangente a las curvas de nivel
     U, V = I[..., 2].astype(np.float64), I[..., 3].astype(np.float64)
     return np.stack([U * gx + V * gy, U * tx + V * ty], -1).astype(np.float32)
+
+
+def _abrigo_azimut(z: np.ndarray, az: float, dmax: int = 6) -> np.ndarray:
+    """Sx de Winstral (grados) mirando hacia el azimut `az` (0° = norte, 90° = este) hasta dmax pasos de ~3 km,
+    con muestreo bilineal del DEM. Generaliza _abrigo (az = 90 ≈ sentido +1, az = 270 ≈ sentido −1).
+    Los pasos que caen fuera del dominio no cuentan; sin ninguno válido, 0."""
+    from scipy.ndimage import map_coordinates
+    dy, dx = _paso_m()
+    paso = (dx + dy) / 2
+    H, W = z.shape
+    fi, co = np.meshgrid(np.arange(H, dtype=np.float64), np.arange(W, dtype=np.float64), indexing="ij")
+    out = np.full((H, W), -90.0)
+    for k in range(1, dmax + 1):
+        dist = k * paso
+        f2, c2 = fi + np.cos(np.radians(az)) * dist / dy, co + np.sin(np.radians(az)) * dist / dx
+        zk = map_coordinates(z.astype(np.float64), [f2, c2], order=1, mode="constant", cval=np.nan)
+        ang = np.degrees(np.arctan((zk - z) / dist))
+        out = np.where(np.isnan(ang), out, np.maximum(out, ang))
+    return np.where(out == -90.0, 0.0, out)
+
+
+SECTORES_ABRIGO = np.arange(0, 360, 45)
+
+
+def abrigo_dinamico(I: np.ndarray) -> np.ndarray:
+    """I2 (propuesta de Mauricio): abrigo según la dirección del viento GFS(t) de cada hora y píxel -> (n,70,35,2):
+        [0] abrigo a barlovento: Sx mirando hacia DE DONDE viene el viento (>0 resguardado, <0 expuesto)
+        [1] abrigo a sotavento: Sx mirando hacia donde va el viento
+    Sx se calcula una vez en 8 azimuts y se interpola linealmente (en círculo) entre los 2 vecinos."""
+    d = _datos()
+    if "_SX8" not in d:
+        z = d["dem"].astype(np.float64)
+        d["_SX8"] = np.stack([_abrigo_azimut(z, a) for a in SECTORES_ABRIGO], 0)   # (8, 70, 35)
+    S = d["_SX8"]
+    U, V = I[..., 2].astype(np.float64), I[..., 3].astype(np.float64)
+    az_de = np.degrees(np.arctan2(-U, -V)) % 360                  # azimut de donde viene el viento
+    out = []
+    for az in (az_de, (az_de + 180) % 360):
+        x = az / 45.0
+        k0 = np.floor(x).astype(int) % 8; k1 = (k0 + 1) % 8; f = x - np.floor(x)
+        fi, co = np.indices(az.shape[1:])
+        out.append((1 - f) * S[k0, fi, co] + f * S[k1, fi, co])
+    return np.stack(out, -1).astype(np.float32)
 
 
 # ----------------------------------------------------------------------------- catálogos
