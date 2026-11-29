@@ -101,3 +101,5 @@ Mismas reglas de cribado. T3c pasa si no empeora más de 0.002 (se prefiere por 
 T3a entrenada con todo el train (5 semillas, EMA, 30 ép.). Pesos: `models/t3a_final_s{0..4}.pt`.
 Chequeos: 646,800 filas, ids = sample, sin NaN; RH jul/ago 54.09/59.18 (sub #2: 53.34/57.97); p99 viento 10.53 m/s.
 Pendiente (protocolo): confirmar con 5 semillas en F2/F3 (aceptación) después de subir.
+**Aceptación T3a (5 semillas, 29-11 01:55):** F2 0.4802 vs 0.4566 (+0.0236), F3 0.4742 vs 0.4536 (+0.0206), media +0.0221 → **PASA**.
+RMSE F3: RH 9.293, T 0.841, U 1.593, V 1.534. OOF combinado en `oof/t3a_5s.npz`. La sub #3 queda confirmada.
