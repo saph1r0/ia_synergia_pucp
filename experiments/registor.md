@@ -276,3 +276,11 @@ Referencia: mezcla del #6 con T3c de 5 semillas = 0.4984 (F2 0.5021, F3 0.4946).
 + especialista (`f_vesp` + `f_vesp_s34`, solo U y V; RH/T = T3c): **0.5005 (F2 0.5038 +0.0017, F3 0.4972 +0.0026) → PASA**.
 RMSE U 1.543→1.529, V 1.420→1.412. Pesos: U t3c .22 / vesp .52 / u2 .19; V t3c .35 / vesp .41 / u2 .16.
 El final del suavizado (`g_t3c_final_todas`) se cortó: 8.4 no pasó. **CSV #7** = esta mezcla, cuando termine `f_vesp_final`.
+
+### Optuna sobre T3c (m5 de Sophia; 29-11 05:39–06:18) · 30 pruebas en F3, 1 semilla, poda Hyperband, sin --amp
+Se encoló la configuración exacta de T3c como referencia (prueba 17): **0.4771**, la MEJOR del estudio (T3c con esa semilla
+en c_t3c: 0.4778 → m5 reproduce a m7). Siguientes: #25 0.4766 (lr 1.8e-3, wd 0.015, drop 0.33), #29 0.4761, #20 0.4755.
+**Conclusión: los hiperparámetros de T3c ya están en el óptimo de la zona explorada; G1 no da ganancia.** Se omite la
+confirmación del top-3 (el 1.º es T3c y los otros están por debajo, dentro del ruido de 1 semilla).
+Siguiente: cola I sigue con S3 (vel_dir) y E2 (DenseLoss α 0.25); cola J (`experiments/colas/cola_j.sh`): especialistas
+RH,T y solo V sobre T3c (miembros de la mezcla, como el de U,V que pasó).
