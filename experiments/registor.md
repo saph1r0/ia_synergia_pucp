@@ -141,3 +141,13 @@ Siguiente prioridad: miembros diversos (U-Net sobre ridge con recencia; T3c sin 
 | 20 épocas (`t4_e20`) | 0.4704 | 0.4696 | −0.0002 / +0.0040; ensamble −0.0084 / −0.0026 | no pasa |
 Nueva referencia de la base GFS: **25 épocas**. Cola nocturna (Fase B) en `oof/cola_b.sh`: b3_gfs17, b_ridgew (U-Net sobre ridge
 con recencia), b_t3c (GFS sin ridge de entrada), b2_ctx, b1_pr05, b4_s16 — semillas 0–2, F2/F3.
+
+### Fase B (29-11, 02:57–03:13) · referencia t4_e25 (F2 0.4817, F3 0.4748)
+| id | variante | F2 | F3 | dif. pareada F2 / F3 | ensamble F2 / F3 | cribado |
+|---|---|---|---|---|---|---|
+| B3 (`b3_gfs17`) | **+ codificador convolucional del GFS 17×13 (16 canales)** | **0.4865** | **0.4809** | +0.0022 / +0.0032 (6 de 6 > 0) | +0.0048 / +0.0061 | **PASA** |
+| `b_ridgew` | U-Net sobre ridge con recencia (30 ép.; ref. t1_base 0.4559 / 0.4529) | 0.4566 | 0.4462 | — | — | como miembro no suma (mezcla 0.4889 vs 0.4890) |
+B3 mejora sobre todo la RH (RMSE F2 9.245→8.837, F3 9.26→8.911): ver el GFS fuera del recorte capta la humedad que entra al dominio.
+Mezclas (pesos cruzados F2↔F3): B3+#2 0.4873 · B3+#3 0.4877 · **B3+#3+#2 0.4890** (F2 0.4929, F3 0.4852) · +b_ridgew 0.4889.
+Nueva referencia: **B3** (base GFS + GFS 17×13, 25 ép.). Cola `oof/cola_c.sh`: b3_final (5 semillas, todo el train) → c_t3c, c_ctx, c_pr05, c_s16.
+Incidente: la primera versión de la cola perdió el argumento vacío `--folds ""` (expansión sin comillas); corregido con "${@:2}".
