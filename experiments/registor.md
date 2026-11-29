@@ -366,3 +366,9 @@ especialista RH,T (Σw² de la mezcla: ~90 % recae en estos 3). Test de cada uno
 canales no entrenados se reemplazan por el t3c de 10 semillas, como en el #8. Ganancia esperada ~+0.001 (de 3→5 semillas
 T3c solo ganó +0.004; la mezcla ya reparte el ruido). **Criterio:** CSV con sanidad OK y pesos idénticos a los del #8;
 la diferencia con el #8 debe ser menor que la del notebook (otra realización de 5 semillas). Si pasa → CSV #9.
+**Resultado cola N (11:36–12:18) → CSV #9 `submissions/sub_09_8_con_10_semillas.csv`:** semillas 5–9 vs 0–4 de t3c difieren
+RMS RH 1.80, T 0.186, U 0.315, V 0.276: igual a lo esperado entre dos ensambles independientes de 5 semillas (2.00 / 0.184 /
+0.303 / 0.265), lo que confirma la calibración. Pesos idénticos al #8; 646,800 filas, ids = #8, sin NaN, RH jul/ago 54.88 /
+59.57 %, p99 del viento 10.23 m/s. Diferencia #9 vs #8 (RMS): RH 0.50, T 0.058, U 0.097, V 0.081, ~0.6× la del notebook
+(otra realización de 5 semillas), como predice la teoría. **Criterio cumplido → #9.** Finales sugeridas: #9 + #6 (si el #9 no
+queda > 0.002 por debajo del #8 en el público; si no, #8 + #6). Notebook: t3c, vesp y rht con 10 semillas.
