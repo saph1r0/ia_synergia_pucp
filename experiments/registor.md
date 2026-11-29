@@ -303,3 +303,22 @@ Pesos: RH rht .37 / b3 .25 / t3c+vesp .36; T rht .60 / u2 .16 / u3 .10. Final co
 Mezcla del #7 + especialista RH,T (5 semillas en OOF y en el final; U,V del especialista = T3c).
 Pesos: RH rht .47 / b3 .22 / t3c .15 / vesp .15 · T rht .68 / u2 .14 / u3 .10 · U vesp .52 / u2 .19 · V vesp .41 / u2 .16 / t3c .17.
 (El CSV se regeneró a las 07:40 con los pesos de 5 semillas; la versión de las 07:28 usaba 3 semillas, CV 0.5026.)
+
+## Resumen de la madrugada del 29-11 (para el equipo)
+**Submissions listas en `submissions/` (los CSV no van a git; los .json sí):**
+| # | Mezcla | CV F2/F3 | LB |
+|---|---|---|---|
+| 6 | T3c + B3 + #3 + #2 | 0.4977 | **0.50479** (subida, puesto 14) |
+| 7 | #6 + especialista U,V | 0.5005 | sin subir |
+| **8** | **#7 + especialista RH,T** | **0.5029** (F2 0.5062, F3 0.4996) | **sin subir — recomendada** |
+**Qué pasó y qué no:** pasaron el especialista U,V (+0.0021) y el RH,T (+0.0024). No pasaron: forzamiento térmico (8.2), Caruana (P2,
+igual), pesos por zona/hora (E3), recalibración (E4), suavizado (8.4, +0.0004), U-Net sobre ridge + GFS 17×13, especialistas solo V,
+solo T y solo RH, S3 vel_dir, E2 DenseLoss, T3c sin horas futuras (−0.006, queda de respaldo C7). Optuna: los hiperparámetros de T3c
+ya eran los mejores de la zona (la configuración exacta de T3c salió 1.ª de 30 pruebas).
+**Poda (para el peso de los archivos):** sin #3 0.5028; T3c + #2 + U,V + RH,T 0.5026; T3c + U,V + RH,T 0.5017. Con 5 semillas por
+miembro, cualquier combinación útil supera los 100 MB → subir los pesos a Hugging Face/Drive con link (lo permiten las bases).
+**Reproducibilidad:** `train/submission_notebook.ipynb` reproduce la mezcla del #8 (6 miembros; pesos equivalentes: los especialistas
+solo aportan las variables que aprendieron). La mezcla con las predicciones existentes coincide con el CSV #8 (dif. máx 0.002).
+Corrida completa de punta a punta en curso (29-11 08:25).
+**Bug corregido:** los .json de las mezclas guardaban pesos con 2 decimales (V del #8 sumaba 0.98); ahora 4 decimales y el notebook
+normaliza por variable. Los CSV ya enviados no estaban afectados (m10 usa los pesos sin redondear).
