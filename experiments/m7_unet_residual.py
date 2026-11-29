@@ -128,7 +128,7 @@ def gfs_crudo(base, idx, lags=D.LAGS):
 
 
 def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", lead=False, vida_media=None,
-             lags=D.LAGS, ctx=False, peso_regimen=None):
+             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False):
     """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final').
     sobre='ridge': la red corrige la predicción del ridge (como en la sub #2).
     sobre='gfs'  : la red corrige el GFS(t) interpolado (C1); su salida se escala por la desviación del
@@ -136,7 +136,7 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
     fold = None if contexto == "final" else contexto
     val_conj = "test" if contexto == "final" else "val"
     Xa, Ya, ma = D.pedir("train", fold=fold, features=feats, solo_eval=False, lags=lags)
-    Xv, Yv, mv = D.pedir(val_conj, fold=fold, features=feats, solo_eval=True, lags=lags)
+    Xv, Yv, mv = D.pedir(val_conj, fold=fold, features=feats, solo_eval=not todas, lags=lags)
 
     def ridge(clave, m):
         pos = {k: i for i, k in enumerate(R[f"{clave}_idx"])}
@@ -186,7 +186,8 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
     out = {"Xa": t(Xa), "Ra": t(Ya - ba), "Xv": t(Xv), "rv": bv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None,
            "sdr": torch.tensor(sdr, dtype=torch.float32).view(1, 4, 1, 1),
            "w_rec": torch.from_numpy(w.astype(np.float32)),
-           "eval_a": torch.from_numpy(np.isin(ma["hora_utc"].to_numpy(), D.EVAL_H))}
+           "eval_a": torch.from_numpy(np.isin(ma["hora_utc"].to_numpy(), D.EVAL_H)),
+           "ev": np.isin(mv["hora_utc"].to_numpy(), D.EVAL_H)}
     if glob:
         Ga = gfs_crudo("train", ma["idx"].to_numpy(), lags)
         Gv = gfs_crudo("test" if contexto == "final" else "train", mv["idx"].to_numpy(), lags)
@@ -236,7 +237,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
         if evaluar and (ep + 1) % args.cada == 0 or ep + 1 == args.epocas:
             if Dt["Yv"] is not None:
                 P = predecir(net if ema is None else ema.module, Xv, Dt["rv"], Gv, sdr)
-                curva.append((ep + 1, D.score(P, Dt["Yv"])["score_oficial"]))
+                curva.append((ep + 1, D.score(P[Dt["ev"]], Dt["Yv"][Dt["ev"]])["score_oficial"]))
     return (net if ema is None else ema.module), curva
 
 
@@ -275,6 +276,7 @@ def main():
     ap.add_argument("--gfs17", type=int, default=0, help="B3: canales del codificador convolucional del GFS 17×13")
     ap.add_argument("--contexto", action="store_true", help="B2: medias del GFS de la hora como mapas constantes")
     ap.add_argument("--peso-regimen", type=float, default=None, help="B1: λ de los pesos de importancia por régimen")
+    ap.add_argument("--pred-todas", action="store_true", help="8.4: predecir y guardar todas las horas del val/test")
     ap.add_argument("--vida-media", type=float, default=None, help="días; pondera por recencia la pérdida (C3)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
     ap.add_argument("--folds", default="F1,F2,F3")
@@ -290,7 +292,8 @@ def main():
     R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge)))
     lags = tuple(int(x) for x in a.lags.split(","))
     kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, ctx=a.contexto,
-              peso_regimen=a.peso_regimen)
+              peso_regimen=a.peso_regimen, todas=a.pred_todas)
+    oof_all_idx, oof_all_P = [], []
     oof_idx, oof_P, oof_Ps, filas = [], [], {s: [] for s in sem}, []
     for fo in [x for x in a.folds.split(",") if x]:
         t0 = time.time()
@@ -302,11 +305,16 @@ def main():
                                Dt["sdr"]))
             oof_Ps[s].append(Ps[-1]); curvas.append(curva)
         P = np.mean(Ps, 0)                                   # ensamble de semillas (M9)
-        s_r = D.score(D.recorte_fisico(Dt["rv"]), Dt["Yv"])["score_oficial"]
-        s_u = D.score(P, Dt["Yv"])
-        s_sem = [round(D.score(p, Dt["Yv"])["score_oficial"], 4) for p in Ps]
+        ev = Dt["ev"]                                        # se puntúa solo en las horas evaluadas
+        if a.pred_todas:                                     # 8.4: predicciones de todas las horas del val
+            oof_all_idx.append(Dt["mv"]["idx"].to_numpy()); oof_all_P.append(P)
+            for s_ in sem:
+                oof_Ps[s_][-1] = oof_Ps[s_][-1][ev]
+        s_r = D.score(D.recorte_fisico(Dt["rv"][ev]), Dt["Yv"][ev])["score_oficial"]
+        s_u = D.score(P[ev], Dt["Yv"][ev])
+        s_sem = [round(D.score(p[ev], Dt["Yv"][ev])["score_oficial"], 4) for p in Ps]
         filas.append((fo, s_r, s_u))
-        oof_idx.append(Dt["mv"]["idx"].to_numpy()); oof_P.append(P)
+        oof_idx.append(Dt["mv"]["idx"].to_numpy()[ev]); oof_P.append(P[ev])
         print(f"{fo}: base ({a.sobre}) {s_r:.4f} -> + U-Net {s_u['score_oficial']:.4f} | por semilla {s_sem} | RMSE "
               f"{[round(s_u[f'rmse_{v}'], 3) for v in D.VARS]} | curva {[(e, round(x, 4)) for e, x in curvas[0]]} "
               f"| {time.time() - t0:.0f}s", flush=True)
@@ -319,6 +327,8 @@ def main():
         out = {"oof_idx": np.concatenate(oof_idx), "oof_P": np.concatenate(oof_P),
                "folds": np.array([f[0] for f in filas]), "semillas": np.array(sem)}
         out.update({f"oof_P_s{s}": np.concatenate(v) for s, v in oof_Ps.items()})   # para comparar pareado (C6)
+        if oof_all_idx:
+            out.update(oof_all_idx=np.concatenate(oof_all_idx), oof_all_P=np.concatenate(oof_all_P))
     if a.final:
         Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
         Ps = []
@@ -328,7 +338,10 @@ def main():
             Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
                                Dt["sdr"]))
             torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_s{s}.pt"))
-        out.update(test_idx=Dt["mv"]["idx"].to_numpy(), test_P=np.mean(Ps, 0))
+        Pt, ev = np.mean(Ps, 0), Dt["ev"]
+        out.update(test_idx=Dt["mv"]["idx"].to_numpy()[ev], test_P=Pt[ev])
+        if a.pred_todas:
+            out.update(test_all_idx=Dt["mv"]["idx"].to_numpy(), test_all_P=Pt)
     sufijo = "" if filas else "_test"
     np.savez_compressed(os.path.join(AQUI, "oof", f"{a.nombre}{sufijo}.npz"), **out)
     print(f"Guardado oof/{a.nombre}{sufijo}.npz", flush=True)

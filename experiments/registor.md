@@ -198,3 +198,7 @@ Historial LB: 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → **0.50
 |---|---|---|
 | 8.2 forzamiento térmico del día (`f_forz`, T3c + `forzamiento_dia`) | F2 0.4753 / F3 0.4915 vs T3c 0.4920 / 0.4924 (peor en ambos; F2 −0.017) | **descartada**: los resúmenes constantes por día dejan que la red memorice días (mismo patrón que R16) |
 | P2 selección de Caruana en m10 (`--metodo caruana`, 40 pasos, 20 bolsas por días) | mezcla del #6: 0.4977 = simplex 0.4977; sin #3: 0.4974; T3c + #2: 0.4961 | **sin ganancia de score**; sirve para podar: el #3 se puede quitar (−0.0003, ruido) y ahorrar 64 MB de pesos |
+- 8.4 suavizado temporal (idea de Mauricio): `m7 --pred-todas` (predice y guarda todas las horas del val/test, compatible) y
+  `experiments/m_suavizado.py` (r' = (1−2a)·r + a·(r(t−1)+r(t+1)) sobre la corrección, sin cruzar las 00 UTC; a por variable
+  elegido en F2 y medido en F3 y al revés). Cola G (`experiments/colas/cola_g.sh`): tras `e_t3c_s34` corta la cola F
+  (ctx, s16, pr05: valor esperado bajo) y corre `g_t3c_todas` + evaluación.
