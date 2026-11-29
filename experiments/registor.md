@@ -258,3 +258,10 @@ Referencia: mezcla del #6 con pesos por variable = 0.4977 (F2 0.5009, F3 0.4944)
 | `--grupos vertiente --recal-viento` | 0.4991 | 0.4926 | 0.4958 | no entra |
 Con ~30 días de validación, multiplicar los pesos de la mezcla sobreajusta (igual que Caruana: sin ganancia).
 Para el #7 quedan: suavizado (8.4, cola G) y el especialista U,V con 5 semillas (cola H).
+
+### Madrugada 29-11 (05:15) · plan autónomo hasta la mañana
+- T3c con 5 semillas (`oof/t3c_5s.npz` = c_t3c semillas 0–2 + e_t3c_s34): F2 0.4958, F3 0.4937. Mezcla del #6 con esos OOF: 0.4984.
+- Cola H: especialista U,V (semillas 3–4, aceptación una vez), final del T3c en todas las horas (si el suavizado gana), final del especialista.
+- **CSV #7** = mezcla del #6 (pesos con T3c 5 semillas) + especialista U,V si pasa + suavizado si gana. No se sube sin Angelo.
+- Cola I (`experiments/colas/cola_i.sh`): Optuna sobre T3c (30 pruebas, F3, 1 semilla, Hyperband; sin --amp) → confirmación top-3
+  en F2/F3 × semillas 0–2 (regla de cribado contra c_t3c) → S3 vel_dir (λ 0.2/0.2) y E2 DenseLoss α 0.25 como candidatos a miembro.
