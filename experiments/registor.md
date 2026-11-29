@@ -202,3 +202,11 @@ Historial LB: 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → **0.50
   `experiments/m_suavizado.py` (r' = (1−2a)·r + a·(r(t−1)+r(t+1)) sobre la corrección, sin cruzar las 00 UTC; a por variable
   elegido en F2 y medido en F3 y al revés). Cola G (`experiments/colas/cola_g.sh`): tras `e_t3c_s34` corta la cola F
   (ctx, s16, pr05: valor esperado bajo) y corre `g_t3c_todas` + evaluación.
+
+### Cola F (29-11, 04:10–04:40) · miembros diversos sobre el #6 (mezcla de referencia 0.4977: F2 0.5009, F3 0.4944)
+| id | variante | como modelo | en la mezcla | decisión |
+|---|---|---|---|---|
+| `e_u2g` | U-Net sobre ridge + GFS 17×13 | F2 0.4668, F3 0.4636 (vs t1_base +0.0075 pareado) | reemplazando a #2: 0.4981 (F2 +0.0008, F3 +0.0002) | **no entra** (regla +0.001 en F2 y F3) |
+| `f_vesp` | especialista U,V sobre T3c (`--vars U,V`), 3 semillas | U,V: F2 1.577/1.417, F3 1.531/1.471 | solo U,V: 0.4992 (F2 +0.0007, F3 +0.0025) | **casi**: no pasa por F2 |
+**Regla escrita antes de correr (04:45):** se completan las semillas 3 y 4 del especialista (5 en total, como los demás miembros)
+y se reevalúa UNA vez con la misma regla (+0.001 en F2 y en F3). Si no pasa, se descarta sin más intentos.
