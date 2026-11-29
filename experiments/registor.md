@@ -453,3 +453,11 @@ red no sabe cómo evolucionó el día; además, otra arquitectura → error meno
 de la mezcla del #9: ≥ +0.001 en F2 y en F3 (pesos fuera de fold). Se elige UNA de las dos épocas por la media F2/F3
 antes de mirar la mezcla. Mirar también el score por hora (lo imprime el log): debería ganar sobre todo de 06 a 21 UTC.
 Si pasa → finales de 5 semillas (`--folds "" --final`) y especialistas con `--vars` si hay tiempo.
+
+**I1 · corrida `q_gru_e30` detenida (18:38–18:55):** F2 0.3076 con la curva todavía subiendo
+(ép. 5 −0.08 → 30 0.30). No es la idea: es el entrenamiento. Con 2 días por lote hay ~61 pasos por época (t3c: 184),
+o sea 1,830 pasos en total, y la EMA 0.999 promedia ~1,000 pasos, así que todavía arrastra los pesos del inicio. t3c
+también da 0.29 a los ~1,800 pasos (ép. 10). En Kaggle sigue `k_angelo_i1_e40` con la misma falla (2,440 pasos): sirve
+solo como referencia.
+**Corrección, escrita antes de correr (cola Q2):** `q_gru_l1` = `--lote-dias 1` (~122 pasos por época) y `--ema 0.9985`
+(la EMA cubre ~5 épocas, como en t3c), 30 épocas, F2/F3, semillas 0–2. Mismo criterio de I1. Después, I5 con λ = 0.3 (`r_ncl03`).
