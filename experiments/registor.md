@@ -412,3 +412,44 @@ información y no ruido. Quedan los modelos por fold `models/o_t3c_tta_F{2,3}_s{
 la mezcla del #9 (con I4): F2 +0.0001, F3 −0.0002; correlación del error con t3c 0.97. **I2 no pasa.** La señal medida
 (correlación 0.095 con el residuo en vientos > 6 m/s) no compensa los 2 canales nuevos: con ~2,900 horas, la red ya
 sobreajusta con `dem_abrigo` + `viento_relieve`.
+
+### Versiones de Mauricio (feat/mauricio, 29-11, 18:03–18:35) · mergeadas en feat/angelo
+Mauricio implementó I1–I3 en paralelo. Sus colas quedaron como `colas/cola_{o,p,q}_mau.sh`. Su I1 está en `m11_convgru.py` (ConvGRU de 64 canales, 1 día por lote, las horas ausentes no actualizan el estado) y es una variante independiente de `m7 --recurrente`. De I2 e I3 quedan las versiones de `m7` y `datos.py` de Angelo, que son las que ya corrieron. Sus criterios, escritos antes de correr:
+
+### Cola O (29-11) · I2 abrigo dinámico · escrito ANTES de correr
+Feature nueva `abrigo_dinamico` (`datos.py`): Sx de Winstral precalculado en 8 azimuts (dmax 6 px ≈ 18 km, relieve con
+interpolación bilineal) y leído en cada hora y píxel en la dirección de la que viene el viento GFS(t) (barlovento) y en
+la opuesta (sotavento), interpolando entre sectores vecinos. Verificada con relieve sintético: en 90°/270° coincide con
+`dem_abrigo` (dif. máx 0.01°); una cresta expuesta da barlovento < 0; girar el viento 1° cambia la feature ≤ 0.13°.
+Ataca V en valles y crestas del oeste (10 % de los píxeles = 32 % del error de V). `colas/cola_o.sh`:
+`o_t3c_abd` = t3c + abrigo_dinamico, `o_vesp_abd` = especialista U,V + abrigo_dinamico, ambos F2/F3 con semillas 0,1,2.
+**Criterio:** cribado vs `c_t3c` / `f_vesp` con las mismas semillas: Δ media ≥ +0.002 y positiva en F2 y en F3 → finales
+de 5 semillas. Si no llega pero el U o el V mejoran en ambos folds, se prueba como reemplazo del miembro en la mezcla del
+#9 (+0.001 en F2 y en F3).
+
+### Cola P (29-11) · I3 TTA con el GFS desplazado · escrito ANTES de correr
+`m7 --tta 0.25,0.125`: al predecir, el GFS crudo 17×13 se corre ±δ celdas al norte/sur y al este/oeste
+(`datos.desplazado`, interpolación lineal, borde repetido) y se promedian las 5 predicciones. Se rearman todas las
+entradas derivadas del GFS (ventana, viento_relieve, abrigo_dinamico, rama 17×13 y la base GFS), con la
+normalización y la escala `sdr` del GFS original; el ridge precalculado no se desplaza. Un solo entrenamiento sirve para
+todos los δ: el `.npz` guarda `oof_P_sintta` (idéntico a una corrida sin `--tta`, verificado con datos sintéticos),
+`oof_P_tta0.25`, `oof_P_tta0.125` y `oof_P` = el primer δ (igual con `test_P_*`). Hipótesis: el GFS ubica mal frentes
+y chorros por unos km; promediar sobre esa incertidumbre baja el RMSE, sobre todo en U y V.
+**Criterio (por miembro, pareado dentro del mismo `.npz`):** el mejor δ debe dar ≥ +0.001 sobre `oof_P_sintta` en F2 y
+en F3; ese δ se fija para todos los miembros (no se elige por variable ni por fold). Si pasa en t3c, vesp y rht → la
+mezcla del #9 con los OOF con TTA (pesos reajustados fuera de fold) debe ganar ≥ +0.001 en F2 y en F3 → finales con
+`--tta δ` → CSV #10.
+
+### Cola Q (29-11) · I1 U-Net + ConvGRU desde el reinicio del WRF · escrito ANTES de correr
+`m11_convgru.py`: la muestra es un día; la U-Net de t3c (mismos módulos de m7) codifica cada hora, una ConvGRU de 64
+canales recorre 00→23 UTC en el cuello (18×10) y su salida se suma al cuello con una 1×1 que empieza en cero (al
+iniciar = t3c por hora). Estado 0 a las 00 UTC; las horas ausentes no cambian el estado ni entran en la pérdida.
+Verificado (pesos aleatorios, CPU): con la memoria apagada da exactamente la U-Net de m7; es causal (cambiar la hora 3
+no toca las horas 0–2); una hora ausente equivale a que no exista; el `.npz` tiene los mismos `oof_idx`/`test_idx` que
+m7. Hipótesis: el error crece con las horas desde el reinicio (score 0.84 a las 00 UTC → ~0.44 a las 06–12) porque la
+red no sabe cómo evolucionó el día; además, otra arquitectura → error menos correlacionado con t3c.
+`colas/cola_q.sh`: `q_gru_e25` y `q_gru_e40`, F2/F3, semillas 0,1,2.
+**Criterio:** (a) como reemplazo de t3c: Δ media vs `c_t3c` ≥ +0.002 y positiva en F2 y en F3; o (b) como miembro nuevo
+de la mezcla del #9: ≥ +0.001 en F2 y en F3 (pesos fuera de fold). Se elige UNA de las dos épocas por la media F2/F3
+antes de mirar la mezcla. Mirar también el score por hora (lo imprime el log): debería ganar sobre todo de 06 a 21 UTC.
+Si pasa → finales de 5 semillas (`--folds "" --final`) y especialistas con `--vars` si hay tiempo.
