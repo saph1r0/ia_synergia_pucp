@@ -70,3 +70,22 @@ Base: R19 con semillas 0,1,2 en F2 y F3 (`t1_base`). Comparación con `c6_compar
 | T1d | C4: + mapa aprendido 8 | `oof/t1_static.npz` |
 | T1e | C3: pérdida ponderada por recencia (vida media 30 d) | `oof/t1_vm30.npz` |
 | T2a | C3: base sobre ridge con recencia 30 d (`ridge_M1w_24h.npz`) | `oof/t2_ridgew.npz` |
+
+### Resultados T1 (29-11, 00:30) · F2 y F3, semillas 0,1,2, ensamble de 3
+| id | variante | F2 | F3 | dif. pareada F2 / F3 | cribado |
+|----|----------|----|----|----------------------|---------|
+| T1a | base (ridge, como sub #2) | 0.4559 | 0.4529 | — | — |
+| T1b | **C1 sobre GFS + mapa 8 + ridge como entrada** | **0.4761** | **0.4688** | **+0.0143 / +0.0152** (6 de 6 > 0) | **PASA** |
+| T1c | C2 + h/23 | 0.4527 | 0.4521 | −0.0049 / +0.0000 | no pasa |
+| T1d | C4 + mapa 8 (sobre ridge) | 0.4586 | 0.4526 | −0.0016 / +0.0009 | no pasa |
+| T1e | C3 pérdida con recencia (sobre ridge) | — | — | cortada: la base cambió a GFS | — |
+Ridge con recencia 30 d (`ridge_M1w_24h.npz`): CV 0.4332 (F3 0.4187) vs 0.4230.
+Decisión: **C1 es la nueva base**. T2 (sobre ridge) se reemplaza por T3 sobre la base GFS.
+
+### Tanda T3 (reglas escritas antes de correr, 29-11 00:30) · referencia = T1b
+| id | variante | archivo |
+|----|----------|---------|
+| T3a | T1b con el ridge con recencia como entrada | `oof/t3_gfs_rw.npz` |
+| T3b | T1b + pérdida con recencia 30 d | `oof/t3_gfs_vm30.npz` |
+| T3c | T1b sin el ridge como entrada (más simple; base para la versión sin horas futuras) | `oof/t3_gfs_sinridge.npz` |
+Mismas reglas de cribado. T3c pasa si no empeora más de 0.002 (se prefiere por simple).
