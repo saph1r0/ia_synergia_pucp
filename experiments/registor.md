@@ -167,3 +167,9 @@ Nueva referencia: **T3c** (sobre GFS + GFS 17×13, sin ridge, 25 ép.). Colas C 
 Cola E: e_t3c_final (5 semillas, todo el train) → e_t3c_s34 (aceptación) → e_ctx, e_s16, e_sinfut (C7), e_u2g, e_pr05.
 Backlog de Mauricio (`feat/mauricio`, `experiments/mejoras_bibliografia.md`): se toma P1 (análogos, miembro diverso) y P3
 (determinismo del notebook); P2 (Caruana) para la mezcla final.
+
+### P1 análogos (backlog de Mauricio) · 29-11, 03:50 · `experiments/m_analogos.py` → `oof/analogos_24h.npz`
+Análogos residuales (GFS crudo t−1..t+1, PCA 30, misma hora UTC, k = 20, cross-fit 7 días ± 24 h): F2 0.4207, F3 0.4061
+(ridge M1: 0.4146 / 0.4107). **Como miembro directo de la mezcla no suma**: T3c+B3+#3+#2+análogos = 0.4966 vs 0.4977 sin él.
+Queda pendiente (opcional) la variante (b) U-Net sobre análogos sin `--ridge-in`, como dice la ficha actualizada.
+Los scripts de las colas (comandos exactos de cada experimento, incluido T3c) quedan en `experiments/colas/`.
