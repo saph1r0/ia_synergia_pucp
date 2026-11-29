@@ -322,3 +322,11 @@ solo aportan las variables que aprendieron). La mezcla con las predicciones exis
 Corrida completa de punta a punta en curso (29-11 08:25).
 **Bug corregido:** los .json de las mezclas guardaban pesos con 2 decimales (V del #8 sumaba 0.98); ahora 4 decimales y el notebook
 normaliza por variable. Los CSV ya enviados no estaban afectados (m10 usa los pesos sin redondear).
+
+### LB de las submissions #7 y #8 (29-11, ~08:30)
+| # | mezcla | CV F2/F3 | LB | Δ LB |
+|---|---|---|---|---|
+| 7 | #6 + especialista U,V | 0.5005 | **0.50624** | +0.0015 |
+| 8 | #7 + especialista RH,T | 0.5029 | **0.50954** | +0.0033 |
+Historial LB: 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → 0.50479 → 0.50624 → **0.50954**.
+Recomendación de finales (se puede cambiar hasta el 8 dic): **#8** (mejor CV y LB) + **#6** (respaldo sin especialistas).
