@@ -203,6 +203,22 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
         I = _feature("gfs", base)[0]
         lh = (-12, -9, -6, -4, -3, 3)
         A, nm, est = ventana(I, t, lh), [f"gfs_{v}_t{L:+d}" for L in lh for v in VARS], False
+    elif nombre == "forzamiento_dia":                     # 8.2 (backlog de Mauricio): forzamiento térmico del día (4)
+        # Resúmenes del GFS del día UTC completo (el WRF corre de 00 a 23 UTC): amplitud de la T media del dominio,
+        # RH media, velocidad media y contraste de T oeste (Pacífico) − este del GFS crudo 17×13. Solo GFS (entrada).
+        I = _feature("gfs", base)[0]
+        Xc = X                                            # GFS crudo (n, 17, 13, 4), fila 0 = sur, col 0 = oeste
+        t_m = I[..., 1].astype(np.float64).mean((1, 2))
+        rh_m = I[..., 0].astype(np.float64).mean((1, 2))
+        vel_m = np.hypot(I[..., 2].astype(np.float64), I[..., 3].astype(np.float64)).mean((1, 2))
+        contr = Xc[:, :, :3, 1].astype(np.float64).mean((1, 2)) - Xc[:, :, -3:, 1].astype(np.float64).mean((1, 2))
+        df = pd.DataFrame({"dia": [k[:8] for k in t], "t": t_m, "rh": rh_m, "vel": vel_m, "c": contr})
+        g = df.groupby("dia")
+        resumen = np.stack([(g["t"].transform("max") - g["t"].transform("min")).to_numpy(),
+                            g["rh"].transform("mean").to_numpy(), g["vel"].transform("mean").to_numpy(),
+                            g["c"].transform("mean").to_numpy()], -1).astype(np.float32)
+        A = np.broadcast_to(resumen[:, None, None, :], (len(t), *d["dem"].shape, 4))
+        nm, est = ["dia_amp_T", "dia_rh_media", "dia_vel_media", "dia_contraste_T"], False
     elif nombre == "secuencia_dia":                       # GFS desde el reinicio de 00 UTC (12)
         I = _feature("gfs", base)[0]
         A = secuencia_dia(I, t)
@@ -226,7 +242,7 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     return d[key]
 
 
-FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo", "viento_relieve"]
+FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "forzamiento_dia", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo", "viento_relieve"]
 # Features que NO se normalizan (ya están acotadas en [-1, 1]).
 _SIN_NORMALIZAR = {"hora"}
 
