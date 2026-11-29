@@ -33,18 +33,32 @@ SALIDA = os.path.join(AQUI, "oof", "ridge_M1.npz")
 
 
 HORAS = list(D.EVAL_H)          # --todas-horas: las 24 horas (más datos para la U-Net)
+VIDA_MEDIA = None               # --vida-media N: peso 0.5**(días de distancia / N) (el clima cambia con la estación)
 
 
-def _fit(Y, F, h, lam):
-    """Igual que fase2_validacion.fit_mos, pero para las horas de HORAS."""
+def pesos_recencia(t, ref):
+    """Peso de cada hora de `t` según su distancia en días a `ref`. None si no hay vida media."""
+    if VIDA_MEDIA is None:
+        return None
+    ts = pd.to_datetime(np.asarray(t, dtype=str), format="%Y%m%d%H")
+    dist = np.abs(np.asarray((ts - ref) / pd.Timedelta(days=1), dtype=np.float64))
+    return 0.5 ** (dist / VIDA_MEDIA)
+
+
+def _fit(Y, F, h, lam, w=None):
+    """Igual que fase2_validacion.fit_mos, pero para las horas de HORAS y con pesos opcionales por muestra.
+    Con pesos, medias y desviaciones son ponderadas y λ se escala por el peso medio (comparable al ridge sin pesos)."""
     out = {}
     for k in HORAS:
         m = h == k; Fk, Yk = F[m].astype(np.float64), Y[m].astype(np.float64)
-        mu, sd = Fk.mean(0), Fk.std(0) + 1e-6
+        wk = np.ones(int(m.sum())) if w is None else w[m]
+        W = wk[:, None, None, None]
+        mu = (W * Fk).sum(0) / wk.sum()
+        sd = np.sqrt((W * (Fk - mu) ** 2).sum(0) / wk.sum()) + 1e-6
         Z = np.concatenate([np.ones(Fk.shape[:-1] + (1,)), (Fk - mu) / sd], -1)
-        A = np.einsum("nijp,nijq->ijpq", Z, Z)
-        A += lam * np.eye(Z.shape[-1])[None, None] * np.r_[0, np.ones(Z.shape[-1] - 1)][None, None, :, None]
-        out[k] = (np.linalg.solve(A, np.einsum("nijp,nijv->ijpv", Z, Yk)), mu, sd)
+        A = np.einsum("nijp,nijq->ijpq", Z * W, Z)
+        A += lam * wk.mean() * np.eye(Z.shape[-1])[None, None] * np.r_[0, np.ones(Z.shape[-1] - 1)][None, None, :, None]
+        out[k] = (np.linalg.solve(A, np.einsum("nijp,nijv->ijpv", Z * W, Yk)), mu, sd)
     return out
 
 
@@ -59,21 +73,23 @@ def _pred(M, F, h):
     return P
 
 
-def ridge_fit_predict(Ya, Xa, ha, Xb, hb):
-    """Ajusta el ridge M1 (λ por variable) y predice Xb. RH recortada a [0, 100]."""
+def ridge_fit_predict(Ya, Xa, ha, Xb, hb, w=None):
+    """Ajusta el ridge M1 (λ por variable, pesos opcionales) y predice Xb. RH recortada a [0, 100]."""
     P = np.empty(Xb.shape[:3] + (4,), np.float32)
     for lam in sorted(set(LAM.values())):
         cols = [k for k, v in enumerate(D.VARS) if LAM[v] == lam]
-        if HORAS == list(D.EVAL_H):            # camino original (idéntico a la submission #1)
+        if HORAS == list(D.EVAL_H) and w is None:   # camino original (idéntico a la submission #1)
             P[..., cols] = pred_mos(fit_mos(Ya, Xa, ha, lam=lam), Xb, hb)[..., cols]
         else:
-            P[..., cols] = _pred(_fit(Ya, Xa, ha, lam), Xb, hb)[..., cols]
+            P[..., cols] = _pred(_fit(Ya, Xa, ha, lam, w), Xb, hb)[..., cols]
     P[..., 0] = np.clip(P[..., 0], 0, 100)
     return P
 
 
 def cross_fit(X, Y, h, t):
-    """Predicción fuera de bloque sobre (X, Y): bloques de BLOQUE_DIAS días con embargo EMB_H."""
+    """Predicción fuera de bloque sobre (X, Y): bloques de BLOQUE_DIAS días con embargo EMB_H.
+    Con VIDA_MEDIA, el ridge de cada bloque pondera por la distancia en días al centro de ESE bloque
+    (en val/test pesan más los datos cercanos en el tiempo; así el residuo de entrenamiento se parece al real)."""
     ts = pd.to_datetime(t, format="%Y%m%d%H")
     b = np.asarray((ts - ts.min()) / pd.Timedelta(days=BLOQUE_DIAS)).astype(int)
     P = np.empty_like(Y)
@@ -81,16 +97,24 @@ def cross_fit(X, Y, h, t):
         en = b == k
         ini, fin = ts[en].min(), ts[en].max()
         lejos = np.asarray((ts < ini - pd.Timedelta(hours=EMB_H)) | (ts > fin + pd.Timedelta(hours=EMB_H)))
-        P[en] = ridge_fit_predict(Y[lejos], X[lejos], h[lejos], X[en], h[en])
+        w = pesos_recencia(np.asarray(t)[lejos], ini + (fin - ini) / 2)
+        P[en] = ridge_fit_predict(Y[lejos], X[lejos], h[lejos], X[en], h[en], w)
     return P
 
 
 def main():
-    global HORAS, SALIDA
+    global HORAS, SALIDA, VIDA_MEDIA, LAGS
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument("--todas-horas", action="store_true")
-    if ap.parse_args().todas_horas:
-        HORAS = list(range(24)); SALIDA = SALIDA.replace(".npz", "_24h.npz")
+    ap.add_argument("--vida-media", type=float, default=None, help="días; pondera más los datos recientes (C3)")
+    ap.add_argument("--lags", default=None, help="p. ej. -2,-1,0 para un ridge sin horas futuras (C7)")
+    a = ap.parse_args()
+    if a.vida_media:
+        VIDA_MEDIA = a.vida_media; SALIDA = SALIDA.replace("ridge_M1", "ridge_M1w")
+    if a.lags:
+        LAGS = tuple(int(x) for x in a.lags.split(",")); SALIDA = SALIDA.replace(".npz", "_sinfut.npz")
+    if a.todas_horas:
+        HORAS = list(range(24)); SALIDA = SALIDA.replace(".npz", "_24h.npz").replace("_sinfut_24h", "_24h_sinfut")
     d = D.cargar()
     kw = dict(features=("gfs_ventana",), lags=LAGS, normalizar=False, solo_eval=HORAS == list(D.EVAL_H))
     out, filas = {}, []
@@ -99,12 +123,14 @@ def main():
         Xa, Ya, ma = D.pedir("train", fold=f, **kw)
         ha, ta = ma["hora_utc"].to_numpy(), ma["time"].to_numpy()
         Pcf = cross_fit(Xa, Ya, ha, ta)
-        Pin = ridge_fit_predict(Ya, Xa, ha, Xa, ha)               # in-sample, solo para comparar
+        # val/test: pesos según la distancia al final del train del contexto
+        w = pesos_recencia(ta, pd.to_datetime(max(ta), format="%Y%m%d%H"))
+        Pin = ridge_fit_predict(Ya, Xa, ha, Xa, ha, w)            # in-sample, solo para comparar
         if f is not None:
             Xv, Yv, mv = D.pedir("val", fold=f, **kw)
         else:
             Xv, Yv, mv = D.pedir("test", **kw)
-        Pv = ridge_fit_predict(Ya, Xa, ha, Xv, mv["hora_utc"].to_numpy())
+        Pv = ridge_fit_predict(Ya, Xa, ha, Xv, mv["hora_utc"].to_numpy(), w)
         out[f"{nombre}_trn_idx"], out[f"{nombre}_trn_P"] = ma["idx"].to_numpy(), Pcf
         out[f"{nombre}_val_idx"], out[f"{nombre}_val_P"] = mv["idx"].to_numpy(), Pv
         fila = {"contexto": nombre,

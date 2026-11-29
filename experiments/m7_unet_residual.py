@@ -22,6 +22,7 @@ import sys
 import time
 
 import numpy as np
+import pandas as pd
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -48,9 +49,12 @@ class Bloque(nn.Module):
 
 
 class UNet(nn.Module):
-    def __init__(self, cin, base=48, drop=0.1, n_glob=0):
+    def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0):
         super().__init__()
         c1, c2, c3 = base, 2 * base, 4 * base
+        # mapa estático aprendido (C4): n_static canales propios de cada píxel, empiezan en cero
+        self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
+        cin = cin + n_static
         # rama global (opcional): GFS completo 17×13 (con el margen alrededor del dominio) -> FiLM
         self.glob = None
         if n_glob:
@@ -71,6 +75,8 @@ class UNet(nn.Module):
         nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
 
     def forward(self, x, g=None):                           # x: (b, c, 70, 35); g: (b, 20, 17, 13)
+        if self.static is not None:
+            x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
         x = F.pad(x, (0, 5, 0, 2), mode="replicate")        # -> 72 × 40 (divisible por 4)
         a = self.e1(self.ent(x))
         b = self.e2(self.b1(a))
@@ -102,29 +108,53 @@ def gfs_crudo(base, idx, lags=D.LAGS):
     return np.moveaxis(W, -1, 1).astype(np.float32)
 
 
-def preparar(contexto, R, feats, ridge_in, coords, glob=False):
-    """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final')."""
+def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", lead=False, vida_media=None,
+             lags=D.LAGS):
+    """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final').
+    sobre='ridge': la red corrige la predicción del ridge (como en la sub #2).
+    sobre='gfs'  : la red corrige el GFS(t) interpolado (C1); su salida se escala por la desviación del
+                   residuo Y − GFS en el train (calculada en float64)."""
     fold = None if contexto == "final" else contexto
     val_conj = "test" if contexto == "final" else "val"
-    Xa, Ya, ma = D.pedir("train", fold=fold, features=feats, solo_eval=False)
-    Xv, Yv, mv = D.pedir(val_conj, fold=fold, features=feats, solo_eval=True)
+    Xa, Ya, ma = D.pedir("train", fold=fold, features=feats, solo_eval=False, lags=lags)
+    Xv, Yv, mv = D.pedir(val_conj, fold=fold, features=feats, solo_eval=True, lags=lags)
 
     def ridge(clave, m):
         pos = {k: i for i, k in enumerate(R[f"{clave}_idx"])}
         return R[f"{clave}_P"][[pos[k] for k in m["idx"].to_numpy()]]
 
-    ra, rv = ridge(f"{contexto}_trn", ma), ridge(f"{contexto}_val", mv)
     extra_a, extra_v = [], []
+    if sobre == "ridge" or ridge_in:
+        ra, rv = ridge(f"{contexto}_trn", ma), ridge(f"{contexto}_val", mv)
     if ridge_in:                                            # ridge normalizado con el train
         mu, sd = ra.reshape(-1, 4).astype(np.float64).mean(0), ra.reshape(-1, 4).astype(np.float64).std(0)
         extra_a.append((ra - mu) / sd); extra_v.append((rv - mu) / sd)
+    if sobre == "gfs":                                      # base = GFS(t) interpolado
+        G = D._feature("gfs", "train")[0]
+        ba = G[ma["idx"].to_numpy()]
+        bv = (D._feature("gfs", "test")[0] if contexto == "final" else G)[mv["idx"].to_numpy()]
+        sdr = (Ya - ba).reshape(-1, 4).astype(np.float64).std(0)
+    else:
+        ba, bv, sdr = ra, rv, np.ones(4)
     if coords:
         g = np.stack(np.meshgrid(np.linspace(-1, 1, 70), np.linspace(-1, 1, 35), indexing="ij"), -1)
         extra_a.append(np.broadcast_to(g, (len(Xa), 70, 35, 2))); extra_v.append(np.broadcast_to(g, (len(Xv), 70, 35, 2)))
+    if lead:                                                # C2: horas desde el reinicio del WRF, en [-1, 1]
+        for m, ex in ((ma, extra_a), (mv, extra_v)):
+            hl = (m["hora_utc"].to_numpy(np.float32) / 23 * 2 - 1)[:, None, None, None]
+            ex.append(np.broadcast_to(hl, (len(m), 70, 35, 1)))
     Xa = np.concatenate([Xa] + extra_a, -1).astype(np.float32)
     Xv = np.concatenate([Xv] + extra_v, -1).astype(np.float32)
+    # C3: peso por recencia = 0.5 ** (días antes del final del train / vida media), media 1
+    w = np.ones(len(ma))
+    if vida_media:
+        ts = pd.to_datetime(ma["time"], format="%Y%m%d%H")
+        w = 0.5 ** (np.asarray((ts.max() - ts) / pd.Timedelta(days=1), dtype=np.float64) / vida_media)
+        w = w / w.mean()
     t = lambda a: torch.from_numpy(np.ascontiguousarray(np.moveaxis(a, -1, 1))).float()
-    out = {"Xa": t(Xa), "Ra": t(Ya - ra), "Xv": t(Xv), "rv": rv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None,
+    out = {"Xa": t(Xa), "Ra": t(Ya - ba), "Xv": t(Xv), "rv": bv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None,
+           "sdr": torch.tensor(sdr, dtype=torch.float32).view(1, 4, 1, 1),
+           "w_rec": torch.from_numpy(w.astype(np.float32)),
            "eval_a": torch.from_numpy(np.isin(ma["hora_utc"].to_numpy(), D.EVAL_H))}
     if glob:
         Ga = gfs_crudo("train", ma["idx"].to_numpy())
@@ -141,11 +171,13 @@ def entrenar(Dt, args, semilla, evaluar=True):
     torch.backends.cudnn.benchmark = False; torch.backends.cudnn.deterministic = True
     Xa, Ra = Dt["Xa"].to(DEV), Dt["Ra"].to(DEV)
     Xv = Dt["Xv"].to(DEV)
-    Wa = (1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()).to(DEV)
+    sdr = Dt["sdr"].to(DEV)
+    Wa = ((1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()) * Dt["w_rec"]).to(DEV)
+    usar_w = args.peso_eval != 1 or bool(args.vida_media)
     Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
     Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
     n_glob = 0 if Ga is None else int(np.prod(Ga.shape[1:]))
-    net = UNet(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob).to(DEV)
+    net = UNet(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
     pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
@@ -163,7 +195,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
             xb = Xa[b]
             if args.ruido > 0:                        # aumentación: ruido gaussiano en las entradas
                 xb = xb + args.ruido * torch.randn_like(xb)
-            loss = perdida(net(xb, None if Ga is None else Ga[b]), Ra[b], Wa[b] if args.peso_eval != 1 else None)
+            loss = perdida(net(xb, None if Ga is None else Ga[b]) * sdr, Ra[b], Wa[b] if usar_w else None)
             opt.zero_grad(set_to_none=True); loss.backward()
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             opt.step(); sch.step()
@@ -171,15 +203,17 @@ def entrenar(Dt, args, semilla, evaluar=True):
                 ema.update_parameters(net)
         if evaluar and (ep + 1) % args.cada == 0 or ep + 1 == args.epocas:
             if Dt["Yv"] is not None:
-                P = predecir(net if ema is None else ema.module, Xv, Dt["rv"], Gv)
+                P = predecir(net if ema is None else ema.module, Xv, Dt["rv"], Gv, sdr)
                 curva.append((ep + 1, D.score(P, Dt["Yv"])["score_oficial"]))
     return (net if ema is None else ema.module), curva
 
 
 @torch.no_grad()
-def predecir(net, Xv, rv, Gv=None):
+def predecir(net, Xv, rv, Gv=None, sdr=None):
+    """Predicción = base (ridge o GFS) + corrección de la red × sdr, con recorte físico."""
     net.eval()
-    res = torch.cat([net(Xv[i:i + 64], None if Gv is None else Gv[i:i + 64])
+    sdr = torch.ones(1, 4, 1, 1, device=Xv.device) if sdr is None else sdr.to(Xv.device)
+    res = torch.cat([net(Xv[i:i + 64], None if Gv is None else Gv[i:i + 64]) * sdr
                      for i in range(0, len(Xv), 64)]).cpu().numpy()
     return D.recorte_fisico(rv + np.moveaxis(res, 1, -1))
 
@@ -202,6 +236,12 @@ def main():
     ap.add_argument("--peso-eval", type=float, default=1.0, help="peso de las horas evaluadas (00,03,…,21) en la pérdida")
     ap.add_argument("--ruido", type=float, default=0.0, help="σ del ruido gaussiano en entradas (entrenamiento)")
     ap.add_argument("--ema", type=float, default=0.0, help="decaimiento EMA de pesos (p. ej. 0.999); 0 = sin EMA")
+    ap.add_argument("--sobre", default="ridge", choices=["ridge", "gfs"], help="qué corrige la red (C1)")
+    ap.add_argument("--ridge", default=RIDGE24, help="archivo del ridge de 24 h (p. ej. oof/ridge_M1w_24h.npz)")
+    ap.add_argument("--lead", action="store_true", help="canal h/23 de horas desde el reinicio del WRF (C2)")
+    ap.add_argument("--static", type=int, default=0, help="canales del mapa estático aprendido (C4)")
+    ap.add_argument("--vida-media", type=float, default=None, help="días; pondera por recencia la pérdida (C3)")
+    ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
@@ -212,38 +252,45 @@ def main():
     sem = [int(s) for s in a.semillas.split(",")]
     print(f"dispositivo {DEV} | feats {feats} | ridge_in {a.ridge_in} | coords {a.coords} | {vars(a)}", flush=True)
     D.cargar()
-    R = dict(np.load(RIDGE24))
-    oof_idx, oof_P, filas = [], [], []
+    R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge)))
+    lags = tuple(int(x) for x in a.lags.split(","))
+    kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags)
+    oof_idx, oof_P, oof_Ps, filas = [], [], {s: [] for s in sem}, []
     for fo in [x for x in a.folds.split(",") if x]:
         t0 = time.time()
-        Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob)
+        Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob, **kw)
         Ps, curvas = [], []
         for s in sem:
             net, curva = entrenar(Dt, a, s)
-            Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV)))
-            curvas.append(curva)
+            Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
+                               Dt["sdr"]))
+            oof_Ps[s].append(Ps[-1]); curvas.append(curva)
         P = np.mean(Ps, 0)                                   # ensamble de semillas (M9)
         s_r = D.score(D.recorte_fisico(Dt["rv"]), Dt["Yv"])["score_oficial"]
         s_u = D.score(P, Dt["Yv"])
+        s_sem = [round(D.score(p, Dt["Yv"])["score_oficial"], 4) for p in Ps]
         filas.append((fo, s_r, s_u))
         oof_idx.append(Dt["mv"]["idx"].to_numpy()); oof_P.append(P)
-        print(f"{fo}: ridge {s_r:.4f} -> ridge+U-Net {s_u['score_oficial']:.4f} | RMSE "
+        print(f"{fo}: base ({a.sobre}) {s_r:.4f} -> + U-Net {s_u['score_oficial']:.4f} | por semilla {s_sem} | RMSE "
               f"{[round(s_u[f'rmse_{v}'], 3) for v in D.VARS]} | curva {[(e, round(x, 4)) for e, x in curvas[0]]} "
               f"| {time.time() - t0:.0f}s", flush=True)
         del Dt; torch.cuda.empty_cache()
     out = {}
     if filas:
         sc = np.array([f[2]["score_oficial"] for f in filas])
-        print(f"\nCV ridge {np.mean([f[1] for f in filas]):.4f} -> ridge+U-Net {sc.mean():.4f} ± "
+        print(f"\nCV base {np.mean([f[1] for f in filas]):.4f} -> + U-Net {sc.mean():.4f} ± "
               f"{sc.std(ddof=1) if len(sc) > 1 else 0:.4f} | por fold {np.round(sc, 4).tolist()}", flush=True)
-        out = {"oof_idx": np.concatenate(oof_idx), "oof_P": np.concatenate(oof_P)}
+        out = {"oof_idx": np.concatenate(oof_idx), "oof_P": np.concatenate(oof_P),
+               "folds": np.array([f[0] for f in filas]), "semillas": np.array(sem)}
+        out.update({f"oof_P_s{s}": np.concatenate(v) for s, v in oof_Ps.items()})   # para comparar pareado (C6)
     if a.final:
-        Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob)
+        Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob, **kw)
         Ps = []
         os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)
         for s in sem:
             net, _ = entrenar(Dt, a, s, evaluar=False)
-            Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV)))
+            Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
+                               Dt["sdr"]))
             torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_s{s}.pt"))
         out.update(test_idx=Dt["mv"]["idx"].to_numpy(), test_P=np.mean(Ps, 0))
     sufijo = "" if filas else "_test"

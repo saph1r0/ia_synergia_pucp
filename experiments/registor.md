@@ -43,3 +43,30 @@ Regla: una mejora < 0.005 en CV es ruido; a igualdad, gana el más simple. El LB
   por variable elegidas por la CV (CV 0.4287 → 0.4412). Nunca se entrena con el bloque evaluado.
 - Optuna detenido en 10 de 40 pruebas: mejor 0.4366 vs 0.4350 de la configuración inicial (< 0.005 = ruido).
 - Importancia: lo que más usa el LightGBM es el contexto de gran escala de la hora (viento/humedad media del GFS).
+
+## Experimentos de la madrugada del 28-11 (después de la sub #2, LB 0.46977)
+Base común: U-Net EMA 0.999, 25 ép., wd 0.05, drop 0.3, ridge + coords + dem_desc + viento_relieve + abrigo, semillas 5,6,7.
+| id | variante | CV | F1 | F2 | F3 | nota |
+|----|----------|----|----|----|----|------|
+| R13 | base (semillas 5,6,7) | 0.4611 | 0.4823 | 0.4540 | 0.4470 | referencia de la tanda |
+| R14 | + ruido en entradas σ 0.1 | 0.4619 | 0.4873 | 0.4553 | 0.4430 | ruido |
+| R15 | ancho base 64 | 0.4607 | 0.4867 | 0.4504 | 0.4449 | sin mejora |
+| R16 | + GFS t−12, t−9, t−6, t−4, t−3, t+3 | 0.4556 | 0.4890 | 0.4470 | 0.4307 | sobreajusta |
+| R17 | peso ×3 a horas evaluadas | 0.4551 | 0.4836 | 0.4431 | 0.4384 | empeora |
+| R18 | especialista de viento (pérdida U, V) | 0.4435* | 0.4601 | 0.4303 | 0.4400 | en el ensamble +0.0002 |
+| R19 | U-Net EMA 5 semillas (0–4), 30 ép. | 0.4672 | 0.4916 | 0.4566 | 0.4536 | mejor modelo; sub #2 = R19 + LGBM (CV 0.4672, LB 0.46977) |
+\* score total bajo porque no aprende RH ni T.
+
+## Plan v3.1 · Tanda T1/T2 (reglas escritas ANTES de correr, 28-11 23:45)
+Base: R19 con semillas 0,1,2 en F2 y F3 (`t1_base`). Comparación con `c6_comparar.py`.
+- Cribado: media de las diferencias pareadas ≥ +0.002 y positiva en F2 y en F3.
+- Aceptación (5 semillas): ensamble > base en F2 y F3, media ≥ +0.003.
+- Miembro del ensamble: sube la mezcla ≥ +0.001 en F2 y en F3.
+| id | variante | archivo |
+|----|----------|---------|
+| T1a | base | `oof/t1_base.npz` |
+| T1b | C1: corrige el GFS(t), sin ridge de base (sí como entrada), + mapa aprendido 8 | `oof/t1_gfs.npz` |
+| T1c | C2: + canal h/23 | `oof/t1_lead.npz` |
+| T1d | C4: + mapa aprendido 8 | `oof/t1_static.npz` |
+| T1e | C3: pérdida ponderada por recencia (vida media 30 d) | `oof/t1_vm30.npz` |
+| T2a | C3: base sobre ridge con recencia 30 d (`ridge_M1w_24h.npz`) | `oof/t2_ridgew.npz` |
