@@ -291,3 +291,8 @@ RH,T y solo V sobre T3c (miembros de la mezcla, como el de U,V que pasó).
 | `i_s3_veldir` | S3: + pérdida de velocidad y dirección (λ 0.2 / 0.2) | 0.4908 / 0.4905 (T3c 0.4920 / 0.4924) | 0.5003 | descartado |
 | `i_e2_dl025` | E2: DenseLoss α 0.25 | 0.4836 / 0.4885 | 0.5001 (peso 0 en U y V) | descartado |
 Con RMSE, empujar la amplitud del viento no ayuda: la mezcla no les da peso en U ni V.
+
+### Especialista RH,T sobre T3c (cola J, `j_esp_rht`, 3 semillas) · 29-11 07:00
+RMSE (F2 / F3): RH 8.694 / 8.861, T 0.861 / 0.811 (T3c 3 semillas: RH 8.743 / 8.845, T 0.897 / 0.828).
+Como miembro (solo RH y T; U,V = T3c): mezcla del #7 0.5005 → **0.5026 (F2 0.5060 +0.0022, F3 0.4991 +0.0019) → PASA**.
+Pesos: RH rht .37 / b3 .25 / t3c+vesp .36; T rht .60 / u2 .16 / u3 .10. Final con 5 semillas en la cola K.
