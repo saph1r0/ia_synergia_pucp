@@ -296,3 +296,5 @@ Con RMSE, empujar la amplitud del viento no ayuda: la mezcla no les da peso en U
 RMSE (F2 / F3): RH 8.694 / 8.861, T 0.861 / 0.811 (T3c 3 semillas: RH 8.743 / 8.845, T 0.897 / 0.828).
 Como miembro (solo RH y T; U,V = T3c): mezcla del #7 0.5005 → **0.5026 (F2 0.5060 +0.0022, F3 0.4991 +0.0019) → PASA**.
 Pesos: RH rht .37 / b3 .25 / t3c+vesp .36; T rht .60 / u2 .16 / u3 .10. Final con 5 semillas en la cola K.
+- `j_esp_v` (especialista solo V, 3 semillas): V F2 1.412 / F3 1.503; en la mezcla (con rht) 0.5025 vs 0.5026 → **descartado**.
+- Cola L (`experiments/colas/cola_l.sh`): semillas 3–4 del especialista RH,T; especialistas solo T y solo RH.
