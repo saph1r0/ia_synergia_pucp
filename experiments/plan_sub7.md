@@ -40,6 +40,32 @@ y (3) una mezcla más fina. Los números de "ganancia esperada" de abajo son est
 
 ## 2. Paso 0 · Integrar el código de Sophia (prerrequisito de varias ideas)
 
+> **✅ HECHO (29-11): rama `feat/integra-sophia`** (commit `eab92f5`) = `feat/angelo` (`c44d7d1`) + `feat/soph`, con
+> los conflictos resueltos según las reglas de abajo. Para usarla: `git merge origin/feat/integra-sophia` desde
+> `feat/angelo` (no debería haber conflictos si `feat/angelo` no cambió `m5`, `m7` ni `m10` después de `c44d7d1`).
+>
+> **Verificado con data sintética** (mismas formas, coordenadas y fechas que la oficial, no la data real):
+> - `m7` de punta a punta con la configuración de T3c más **todos** los flags nuevos a la vez (`--perdida-viento vel_dir`,
+>   `--peso-viento`, `--peso-regimen`, `--pred-todas`, `--amp`, `--final`).
+> - 11 comprobaciones: con residuo 0, `vel_dir` da exactamente RMSE(|GFS|−|Y|)/C_VEL; con predicción perfecta da ≈ 0;
+>   DenseLoss tiene media 1 y pondera más los vientos raros; RH y T no se ponderan; las formas y el parser están bien.
+> - Sin EMA, las pérdidas nuevas **sí cambian la predicción**, sobre todo en U y V (0.13 y 0.09 m/s frente a la base).
+> - `m10` en 3 modos (clásico, `--grupos vertiente,bloque --recal-viento`, `--metodo caruana --grupos vertiente`).
+>   El JSON clásico conserva el formato por variable que usa el notebook.
+> - `m5` con 2 pruebas de Optuna sobre la configuración de T3c.
+>
+> **Errores encontrados y corregidos en la integración:**
+> 1. `--peso-regimen` quedaba definido dos veces en el parser, así que **m7 no arrancaba**.
+> 2. `m10` usaba `sc[2]` para F3, y con solo F2/F3 **se caía**. Ahora usa `folds_ok.index('F3')`.
+> 3. `m10 --grupos` ignoraba `--metodo caruana` sin avisar. Ahora usa el método elegido.
+> 4. `m5` preparaba el GFS 17×13 solo con `--glob`, y con T3c (`--gfs17 16`) **cada prueba fallaba**
+>    (`conv2d` recibía `None`; reproducido con el m5 original). Ahora usa `glob or gfs17 > 0`, igual que m7.
+>
+> **Ojo con DenseLoss:** con α = 0.5, en la prueba los vientos del p99 pesaron ~10 veces más que los típicos.
+> Probar también **α = 0.25**.
+>
+> Las reglas de abajo quedan como referencia de lo que se hizo.
+
 `feat/soph` tiene 2 commits sobre `32caf87` (tu rama de la noche del 28) que **no están en `feat/angelo`**:
 
 | Pieza | Dónde | Estado | ¿Se integra? |
@@ -98,9 +124,9 @@ debe correr con y sin `--amp`, `--perdida-viento vel_dir` y `--peso-viento 0.5`.
 
 | Id | Idea | Comando base | Ganancia esperada | Por qué |
 |---|---|---|---|---|
-| **G1** | **Búsqueda de hiperparámetros de T3c con Optuna** (m5 de Sophia, con `--amp`) | `python experiments/m5_optuna_unet.py --estudio t3c --pruebas 30 --base-args "--sobre gfs --static 8 --coords --gfs17 16 --feats gfs_ventana,dem,hora,dem_desc,viento_relieve,dem_abrigo --amp"` y luego `--confirmar 3` | **+0.002 a +0.008**: la más alta de las pendientes | T3c hereda `lr 2e-3`, `base 48`, `lote 16` y `wd 0.05 / drop 0.3` de configuraciones viejas (R10). Desde que cambiaron la base (GFS), las entradas (GFS 17×13, sin ridge) y las épocas (25), nunca se volvieron a ajustar. A3 ya mostró que las épocas importan (+0.006) |
+| **G1** | **Búsqueda de hiperparámetros de T3c con Optuna** (m5 de Sophia, con `--amp`) | `python experiments/m5_optuna_unet.py --estudio t3c --pruebas 30` (en `feat/integra-sophia`, el `--base-args` por defecto ya es T3c con `--amp`), luego `--resumen` y `--confirmar 3` | **+0.002 a +0.008**: la más alta de las pendientes | T3c hereda `lr 2e-3`, `base 48`, `lote 16` y `wd 0.05 / drop 0.3` de configuraciones viejas (R10). Desde que cambiaron la base (GFS), las entradas (GFS 17×13, sin ridge) y las épocas (25), nunca se volvieron a ajustar. A3 ya mostró que las épocas importan (+0.006) |
 | **G2** | **Miembro de viento con pérdida de velocidad y dirección** (S3) | T3c + `--perdida-viento vel_dir` (λ_vel, λ_dir chicos: 0.1–0.3) + `--vars U,V` opcional | +0.001 a +0.003 como miembro en U y V | Una pérdida distinta da errores distintos (diversidad). Ataca la contracción de la velocidad (−0.44 m/s de media en la #6). **Solo como miembro**: el modelo principal sigue con Σ RMSE/c |
-| G3 | Miembro con DenseLoss en el viento (E2) | T3c + `--peso-viento 0.5` | +0.000 a +0.002 como miembro | El test tiene 53 % de horas de viento fuerte contra 33 % en el train. Riesgo: aleja la predicción de la media condicional, así que solo entra si suma a la mezcla en F2 **y** F3 |
+| G3 | Miembro con DenseLoss en el viento (E2) | T3c + `--peso-viento 0.25` y `0.5` | +0.000 a +0.002 como miembro | El test tiene 53 % de horas de viento fuerte contra 33 % en el train. Riesgo: aleja la predicción de la media condicional, así que solo entra si suma a la mezcla en F2 **y** F3 |
 | G4 | Más semillas en los miembros finales | 10 semillas para T3c (0–9), con `--amp` | +0.001 a +0.002 | Medir primero cuánto subió de 3 a 5 semillas en `e_t3c_s34`. Si fue ≥ +0.002, ir a 10 |
 | G5 | U-Net "hermana" con hiperparámetros distintos (del top-3 de G1) como miembro | El 2.º y 3.º mejor de Optuna, 5 semillas | +0.001 a +0.003 | Diversidad barata: los buenos de Optuna que no ganan solos suelen sumar en la mezcla |
 
