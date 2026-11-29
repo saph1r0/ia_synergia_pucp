@@ -70,3 +70,16 @@ Base: R19 con semillas 0,1,2 en F2 y F3 (`t1_base`). Comparación con `c6_compar
 | T1d | C4: + mapa aprendido 8 | `oof/t1_static.npz` |
 | T1e | C3: pérdida ponderada por recencia (vida media 30 d) | `oof/t1_vm30.npz` |
 | T2a | C3: base sobre ridge con recencia 30 d (`ridge_M1w_24h.npz`) | `oof/t2_ridgew.npz` |
+
+## Tanda E · optimización explicable basada en papers (reglas escritas ANTES de correr, 29-11)
+Fuentes y justificación: `investigacion_papers.md`. Base: R19 con semillas 0,1,2 en F2 y F3 (`oof/e_base.npz`).
+Mismas reglas de cribado/aceptación que T1/T2 (`c6_comparar.py`). E3/E4 (ensamble) entran si suben la mezcla
+≥ +0.001 en F2 y en F3 (score fuera de fold de `m10`).
+| id | variante | archivo / flag |
+|----|----------|----------------|
+| E0 | base R19 (semillas 0,1,2) | `oof/e_base.npz` |
+| E1 | importance weighting por régimen GFS (humedad × viento × sector E), p_test/p_train | `m7 --peso-regimen` → `oof/e1_regimen.npz` |
+| E2a | peso por rareza de la velocidad real en U, V, α = 0.5 | `m7 --peso-viento 0.5` → `oof/e2_viento05.npz` |
+| E2b | ídem, α = 1 | `m7 --peso-viento 1` → `oof/e2_viento10.npz` |
+| E3 | ensamble con pesos por vertiente × bloque horario | `m10 --grupos vertiente,bloque` |
+| E4 | recalibración a·P + b del viento por (vertiente, hora) | `m10 --recal-viento` |

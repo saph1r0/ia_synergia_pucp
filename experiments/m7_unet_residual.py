@@ -90,9 +90,13 @@ class UNet(nn.Module):
         return self.sal(a)[..., :70, :35]
 
 
-def perdida(pred, obj, w=None):
-    """Σ_v RMSE_v(batch) / c_v (alineada con el score oficial). w: peso por muestra (b,) opcional."""
-    e2 = ((pred - obj) ** 2).mean((2, 3))                   # (b, 4)
+def perdida(pred, obj, w=None, wv=None):
+    """Σ_v RMSE_v(batch) / c_v (alineada con el score oficial). w: peso por muestra (b,) opcional.
+    wv: peso por píxel (b, 1, 70, 35) para los canales U y V (E2, rareza del viento), media ≈ 1."""
+    d2 = (pred - obj) ** 2
+    if wv is not None:
+        d2 = torch.cat([d2[:, :2], d2[:, 2:] * wv], 1)
+    e2 = d2.mean((2, 3))                                    # (b, 4)
     if w is not None:
         e2 = e2 * (w / w.mean())[:, None]
     rmse = torch.sqrt(e2.mean(0) + 1e-8)
@@ -108,8 +112,43 @@ def gfs_crudo(base, idx, lags=D.LAGS):
     return np.moveaxis(W, -1, 1).astype(np.float32)
 
 
+def pesos_regimen(meta):
+    """E1 · importance weighting por régimen (covariate shift, Shimodaira 2000).
+    Régimen de cada hora = (régimen de humedad, régimen de viento, viento del E sí/no) del catálogo, todo
+    calculado con el GFS (entrada), nunca con el WRF. Peso = p_test(régimen) / p_train(régimen), con
+    suavizado de Laplace, recortado a [0.2, 5] y media 1. Devuelve (pesos, tabla legible)."""
+    cat = D.catalogo_horas()
+    reg = (cat["regimen_humedad"] + "|" + cat["regimen_viento"] + "|"
+           + np.where(cat["sector_viento"] == "E", "E", "otro"))
+    cat = cat.assign(regimen=reg)
+    te = cat[cat["conjunto"] == "test"]["regimen"]
+    tr = cat[cat["conjunto"] == "train"].set_index("idx").loc[meta["idx"].to_numpy(), "regimen"]
+    todos = sorted(set(reg))
+    p_te = (te.value_counts().reindex(todos, fill_value=0) + 1) / (len(te) + len(todos))
+    p_tr = (tr.value_counts().reindex(todos, fill_value=0) + 1) / (len(tr) + len(todos))
+    ratio = (p_te / p_tr).clip(0.2, 5.0)
+    w = ratio.loc[tr.to_numpy()].to_numpy(np.float64)
+    w = w / w.mean()
+    tabla = pd.DataFrame({"p_train": p_tr, "p_test": p_te, "peso": ratio / ratio.loc[tr.to_numpy()].mean()})
+    return w, tabla
+
+
+def pesos_viento(Y, alfa, ref=None):
+    """E2 · peso por rareza de la velocidad del viento real (DenseLoss, Steininger et al. 2021):
+    w(s) = (densidad(s) / densidad media)^(−α), histograma con bins de 0.5 m/s, recorte [0.2, 10] y media 1.
+    Se aplica por píxel a la pérdida de U y V. Usa Y del train (el objetivo), nunca del val."""
+    s = np.hypot(Y[..., 2], Y[..., 3]).astype(np.float64)
+    ref = s if ref is None else ref
+    bins = np.arange(0, ref.max() + 1.0, 0.5)
+    dens, _ = np.histogram(ref, bins=bins, density=True)
+    dens = np.maximum(dens, 1e-4)
+    k = np.clip(np.digitize(s, bins) - 1, 0, len(dens) - 1)
+    w = np.clip((dens[k] / dens.mean()) ** (-alfa), 0.2, 10.0)
+    return (w / w.mean()).astype(np.float32)
+
+
 def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", lead=False, vida_media=None,
-             lags=D.LAGS):
+             lags=D.LAGS, peso_regimen=False, peso_viento=0.0):
     """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final').
     sobre='ridge': la red corrige la predicción del ridge (como en la sub #2).
     sobre='gfs'  : la red corrige el GFS(t) interpolado (C1); su salida se escala por la desviación del
@@ -151,10 +190,18 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         ts = pd.to_datetime(ma["time"], format="%Y%m%d%H")
         w = 0.5 ** (np.asarray((ts.max() - ts) / pd.Timedelta(days=1), dtype=np.float64) / vida_media)
         w = w / w.mean()
+    if peso_regimen:                                        # E1: el train "se parece" al test
+        wr, tabla = pesos_regimen(ma)
+        w = w * wr; w = w / w.mean()
+        print(f"[{contexto}] pesos por régimen: min {wr.min():.2f} max {wr.max():.2f} | "
+              f"n efectivo {wr.sum() ** 2 / (wr ** 2).sum():.0f}/{len(wr)}", flush=True)
+        if contexto in ("F3", "final"):
+            print(tabla.sort_values("peso").round(3).to_string(), flush=True)
     t = lambda a: torch.from_numpy(np.ascontiguousarray(np.moveaxis(a, -1, 1))).float()
     out = {"Xa": t(Xa), "Ra": t(Ya - ba), "Xv": t(Xv), "rv": bv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None,
            "sdr": torch.tensor(sdr, dtype=torch.float32).view(1, 4, 1, 1),
            "w_rec": torch.from_numpy(w.astype(np.float32)),
+           "wv": torch.from_numpy(pesos_viento(Ya, peso_viento)[:, None]) if peso_viento else None,
            "eval_a": torch.from_numpy(np.isin(ma["hora_utc"].to_numpy(), D.EVAL_H))}
     if glob:
         Ga = gfs_crudo("train", ma["idx"].to_numpy())
@@ -173,7 +220,8 @@ def entrenar(Dt, args, semilla, evaluar=True):
     Xv = Dt["Xv"].to(DEV)
     sdr = Dt["sdr"].to(DEV)
     Wa = ((1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()) * Dt["w_rec"]).to(DEV)
-    usar_w = args.peso_eval != 1 or bool(args.vida_media)
+    usar_w = args.peso_eval != 1 or bool(args.vida_media) or args.peso_regimen
+    Wv = Dt["wv"].to(DEV) if Dt.get("wv") is not None else None
     Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
     Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
     n_glob = 0 if Ga is None else int(np.prod(Ga.shape[1:]))
@@ -195,7 +243,8 @@ def entrenar(Dt, args, semilla, evaluar=True):
             xb = Xa[b]
             if args.ruido > 0:                        # aumentación: ruido gaussiano en las entradas
                 xb = xb + args.ruido * torch.randn_like(xb)
-            loss = perdida(net(xb, None if Ga is None else Ga[b]) * sdr, Ra[b], Wa[b] if usar_w else None)
+            loss = perdida(net(xb, None if Ga is None else Ga[b]) * sdr, Ra[b], Wa[b] if usar_w else None,
+                           None if Wv is None else Wv[b])
             opt.zero_grad(set_to_none=True); loss.backward()
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             opt.step(); sch.step()
@@ -241,6 +290,10 @@ def main():
     ap.add_argument("--lead", action="store_true", help="canal h/23 de horas desde el reinicio del WRF (C2)")
     ap.add_argument("--static", type=int, default=0, help="canales del mapa estático aprendido (C4)")
     ap.add_argument("--vida-media", type=float, default=None, help="días; pondera por recencia la pérdida (C3)")
+    ap.add_argument("--peso-regimen", action="store_true",
+                    help="E1: pondera cada hora del train por p_test/p_train de su régimen (humedad, viento, sector E)")
+    ap.add_argument("--peso-viento", type=float, default=0.0,
+                    help="E2: α del peso por rareza de la velocidad real en U, V (DenseLoss); 0 = sin peso")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
@@ -254,7 +307,8 @@ def main():
     D.cargar()
     R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge)))
     lags = tuple(int(x) for x in a.lags.split(","))
-    kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags)
+    kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, peso_regimen=a.peso_regimen,
+              peso_viento=a.peso_viento)
     oof_idx, oof_P, oof_Ps, filas = [], [], {s: [] for s in sem}, []
     for fo in [x for x in a.folds.split(",") if x]:
         t0 = time.time()
