@@ -5,24 +5,24 @@
   "u3=oof/t3a_5s.npz:oof/t3a_final_test.npz",
   "u2=oof/unet_ema_5s_full.npz",
   "vesp=oof/f_vesp_uv5.npz:oof/f_vesp_uv5_test.npz",
-  "rht=oof/j_esp_rht_only.npz:oof/j_esp_rht_only_test.npz"
+  "rht=oof/rht_5s_only.npz:oof/j_esp_rht_only_test.npz"
  ],
  "pesos": {
   "RH": {
-   "t3c": 0.18,
-   "b3": 0.25,
+   "t3c": 0.15,
+   "b3": 0.22,
    "u3": 0.0,
-   "u2": 0.02,
-   "vesp": 0.18,
-   "rht": 0.37
+   "u2": 0.01,
+   "vesp": 0.15,
+   "rht": 0.47
   },
   "T": {
-   "t3c": 0.07,
+   "t3c": 0.04,
    "b3": 0.0,
    "u3": 0.1,
-   "u2": 0.16,
-   "vesp": 0.07,
-   "rht": 0.6
+   "u2": 0.14,
+   "vesp": 0.04,
+   "rht": 0.68
   },
   "U": {
    "t3c": 0.11,
@@ -44,10 +44,10 @@
  "metodo": "simplex",
  "grupos": "",
  "recal_viento": false,
- "cv": 0.5025518548504975,
+ "cv": 0.5028763025159566,
  "folds": [
-  0.506041724960046,
-  0.499061984740949
+  0.5061984410368523,
+  0.49955416399506103
  ],
  "recal": null
 }

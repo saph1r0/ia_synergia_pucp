@@ -298,3 +298,8 @@ Como miembro (solo RH y T; U,V = T3c): mezcla del #7 0.5005 → **0.5026 (F2 0.5
 Pesos: RH rht .37 / b3 .25 / t3c+vesp .36; T rht .60 / u2 .16 / u3 .10. Final con 5 semillas en la cola K.
 - `j_esp_v` (especialista solo V, 3 semillas): V F2 1.412 / F3 1.503; en la mezcla (con rht) 0.5025 vs 0.5026 → **descartado**.
 - Cola L (`experiments/colas/cola_l.sh`): semillas 3–4 del especialista RH,T; especialistas solo T y solo RH.
+
+### Submission #8 (29-11, 07:40): `sub_08_mezcla_7_mas_esp_rht.csv` · CV F2/F3 **0.5029** (F2 0.5062, F3 0.4996)
+Mezcla del #7 + especialista RH,T (5 semillas en OOF y en el final; U,V del especialista = T3c).
+Pesos: RH rht .47 / b3 .22 / t3c .15 / vesp .15 · T rht .68 / u2 .14 / u3 .10 · U vesp .52 / u2 .19 · V vesp .41 / u2 .16 / t3c .17.
+(El CSV se regeneró a las 07:40 con los pesos de 5 semillas; la versión de las 07:28 usaba 3 semillas, CV 0.5026.)
