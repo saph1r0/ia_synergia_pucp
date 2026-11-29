@@ -152,7 +152,7 @@ Resumen para buscar papers: [`plan_v5_investigacion.md`](plan_v5_investigacion.m
 |---|---|---|---|
 | I4 | Pesos de la mezcla ponderados hacia el régimen del test (`m10_ensamble.py --iw 1`) | **pasa: F2 +0.0006, F3 +0.0004** | Sugiyama et al. 2007 (JMLR 8) |
 | I3 | TTA: promediar con el GFS desplazado ±⅛ y ±¼ de celda (`m7 --tta`) | **no pasa**: ⅛ → F2 +0.0003 / F3 −0.0028; ¼ → −0.003 / −0.010 | — |
-| I2 | Abrigo a barlovento y sotavento según la dirección del viento de cada hora (`abrigo_dinamico`) | corriendo | Winstral et al. 2002; Dujardin y Lehning 2022; Lian et al. 2024, *TerraWind* (GRL 51, e2024GL112124) |
+| I2 | Abrigo a barlovento y sotavento según la dirección del viento de cada hora (`abrigo_dinamico`) | **no pasa**: F2 −0.0024 / F3 −0.0040 como feature; +0.0001 / −0.0002 como miembro | Winstral et al. 2002; Dujardin y Lehning 2022; Lian et al. 2024, *TerraWind* (GRL 51, e2024GL112124) |
 | I1 | U-Net con ConvGRU que recorre el día desde el reinicio de las 00 UTC | en código | Shi et al. 2015 (ConvLSTM, arXiv 1506.04214); Ballas et al. 2015 (ConvGRU); Afshari et al. 2023 (*Remote Sensing* 15:4447, U-Net espacio-tiempo que emula el WRF por hora); DL4DS (arXiv 2205.08967) |
 | I5 | Dos U-Net con aprendizaje de correlación negativa | pendiente | Liu y Yao 1999; Brown, Wyatt y Tiňo 2005 (JMLR 6); Krogh y Vedelsby 1995 |
 | I7 | Pseudo-etiquetas en el test, solo con simulación honesta y si las bases lo permiten | pendiente | Xie et al. 2020 (Noisy Student); Ruder y Plank 2018 (arXiv 1804.09530) |

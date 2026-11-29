@@ -406,3 +406,9 @@ queda > 0.002 por debajo del #8 en el público; si no, #8 + #6). Notebook: t3c, 
 | 0.25 | 0.4884 (−0.0032) | 0.4808 (−0.0102) |
 **I3 no pasa.** Desplazar el GFS empeora, y más cuanto más se corre: la red usa la posición exacta del GFS, que es
 información y no ruido. Quedan los modelos por fold `models/o_t3c_tta_F{2,3}_s{0,1,2}.pt` para otras pruebas de inferencia.
+
+**Resultado I2 · cola P (`p_t3c_abrdin`, 18:23–18:37):** t3c + `abrigo_dinamico`, 3 semillas, pareado con `o_t3c_tta`
+(misma configuración sin la feature): F2 0.4916 → 0.4892 (**−0.0024**), F3 0.4910 → 0.4870 (**−0.0040**). Como miembro de
+la mezcla del #9 (con I4): F2 +0.0001, F3 −0.0002; correlación del error con t3c 0.97. **I2 no pasa.** La señal medida
+(correlación 0.095 con el residuo en vientos > 6 m/s) no compensa los 2 canales nuevos: con ~2,900 horas, la red ya
+sobreajusta con `dem_abrigo` + `viento_relieve`.
