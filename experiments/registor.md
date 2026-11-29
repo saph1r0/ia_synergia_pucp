@@ -338,3 +338,13 @@ Cola M (`experiments/colas/cola_m.sh`, 3 semillas F2/F3): especialista U,V con 2
 sobre la base del #2. **Regla:** reemplazar (o agregar) en la mezcla del #8 —con los especialistas actuales también en 3
 semillas— debe subirla ≥ +0.001 en F2 y en F3. Lo que pase → finales de 5 semillas → CSV #9. El notebook (corrida del #8)
 se pausó: se correrá una sola vez con la configuración final.
+
+### Cola M (29-11, 08:40–09:30) · resultados (especialistas con 3 semillas dentro de la mezcla del #8; ref. 0.5016: F2 0.5046, F3 0.4987)
+| id | variante | como reemplazo (F2 / F3) | como miembro extra (F2 / F3) | decisión |
+|---|---|---|---|---|
+| `m_vesp_e20` | especialista U,V, 20 ép. | 0.5072 / 0.4977 (+0.0026 / −0.0010) | 0.5057 / 0.4980 | no pasa |
+| `m_vesp_e15` | especialista U,V, 15 ép. | 0.5061 / 0.4964 (+0.0015 / −0.0023) | 0.5056 / 0.4979 | no pasa |
+| `m_rht_e30` | especialista RH,T, 30 ép. | 0.5037 / 0.4987 (RH empeora: 8.69→9.03 en F2) | 0.5047 / 0.4991 | no pasa |
+| `m_u2_vesp` | especialista U,V sobre la base del #2 | — | 0.5049 / 0.4988 (+0.0003 / +0.0001) | no pasa |
+La señal de la curva de 1 semilla (pico en la ép. 20) no se sostuvo con 3 semillas en F3. **No hay #9; el #8 sigue siendo el mejor.**
+Se corre el notebook reproducible una sola vez con la configuración final del #8.
