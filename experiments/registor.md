@@ -396,3 +396,17 @@ y chorros por unos km; promediar sobre esa incertidumbre baja el RMSE, sobre tod
 en F3; ese δ se fija para todos los miembros (no se elige por variable ni por fold). Si pasa en t3c, vesp y rht → la
 mezcla del #9 con los OOF con TTA (pesos reajustados fuera de fold) debe ganar ≥ +0.001 en F2 y en F3 → finales con
 `--tta δ` → CSV #10.
+
+### Cola Q (29-11) · I1 U-Net + ConvGRU desde el reinicio del WRF · escrito ANTES de correr
+`m11_convgru.py`: la muestra es un día; la U-Net de t3c (mismos módulos de m7) codifica cada hora, una ConvGRU de 64
+canales recorre 00→23 UTC en el cuello (18×10) y su salida se suma al cuello con una 1×1 que empieza en cero (al
+iniciar = t3c por hora). Estado 0 a las 00 UTC; las horas ausentes no cambian el estado ni entran en la pérdida.
+Verificado (pesos aleatorios, CPU): con la memoria apagada da exactamente la U-Net de m7; es causal (cambiar la hora 3
+no toca las horas 0–2); una hora ausente equivale a que no exista; el `.npz` tiene los mismos `oof_idx`/`test_idx` que
+m7. Hipótesis: el error crece con las horas desde el reinicio (score 0.84 a las 00 UTC → ~0.44 a las 06–12) porque la
+red no sabe cómo evolucionó el día; además, otra arquitectura → error menos correlacionado con t3c.
+`colas/cola_q.sh`: `q_gru_e25` y `q_gru_e40`, F2/F3, semillas 0,1,2.
+**Criterio:** (a) como reemplazo de t3c: Δ media vs `c_t3c` ≥ +0.002 y positiva en F2 y en F3; o (b) como miembro nuevo
+de la mezcla del #9: ≥ +0.001 en F2 y en F3 (pesos fuera de fold). Se elige UNA de las dos épocas por la media F2/F3
+antes de mirar la mezcla. Mirar también el score por hora (lo imprime el log): debería ganar sobre todo de 06 a 21 UTC.
+Si pasa → finales de 5 semillas (`--folds "" --final`) y especialistas con `--vars` si hay tiempo.

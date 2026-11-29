@@ -219,7 +219,7 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         w = w * D.pesos_iw(ma["idx"].to_numpy(), lam=peso_regimen)   # (E1 de Sophia es la misma idea)
         w = w / w.mean()
     t = lambda a: torch.from_numpy(np.ascontiguousarray(np.moveaxis(a, -1, 1))).float()
-    out = {"Xa": t(Xa), "Ra": t(Ya - ba), "Xv": t(Xv), "rv": bv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None,
+    out = {"Xa": t(Xa), "Ra": t(Ya - ba), "Xv": t(Xv), "rv": bv, "Yv": Yv, "mv": mv, "ma": ma, "Ga": None, "Gv": None,
            "sdr": torch.tensor(sdr, dtype=torch.float32).view(1, 4, 1, 1),
            "w_rec": torch.from_numpy(w.astype(np.float32)),
            "wv": torch.from_numpy(pesos_viento(Ya, peso_viento)[:, None]) if peso_viento else None,
