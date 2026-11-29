@@ -173,3 +173,19 @@ Análogos residuales (GFS crudo t−1..t+1, PCA 30, misma hora UTC, k = 20, cros
 (ridge M1: 0.4146 / 0.4107). **Como miembro directo de la mezcla no suma**: T3c+B3+#3+#2+análogos = 0.4966 vs 0.4977 sin él.
 Queda pendiente (opcional) la variante (b) U-Net sobre análogos sin `--ridge-in`, como dice la ficha actualizada.
 Los scripts de las colas (comandos exactos de cada experimento, incluido T3c) quedan en `experiments/colas/`.
+
+### Submission #6 (29-11, 03:56): `sub_06_mezcla_t3c_b3_u3_u2.csv` (CV F2/F3 0.4977; F2 0.5009, F3 0.4944)
+Pesos: RH t3c .56 / b3 .39 / u2 .05 · T t3c .50 / u3 .26 / u2 .19 / b3 .05 · U t3c .58 / u2 .22 / b3 .11 / u3 .09 · V t3c .64 / b3 .18 / u2 .18.
+
+## Plan v5 (29-11, 04:00) · contraste con el backlog de Mauricio (`feat/mauricio:experiments/mejoras_bibliografia.md`)
+- Cuello de botella: **V** (35 % de la pérdida; casi no se movió con B3/T3c) → todo apunta a V.
+- **8.2 forzamiento térmico del día (idea de Mauricio):** feature `forzamiento_dia` en `datos.py` (amplitud de T, RH media,
+  velocidad media y contraste de T oeste−este del GFS del día UTC; solo GFS). Señal: corr con el error de V del T3c a
+  18–21 UTC = −0.44 (amplitud) y +0.26 (RH del día). En el test los valores caen dentro del rango del train.
+- Cola F (`experiments/colas/cola_f.sh`): f_forz (8.2) → e_u2g (U-Net sobre ridge + GFS 17×13) → f_vesp (especialista U,V
+  sobre T3c, miembro) → e_sinfut (C7) → e_t3c_s34 (aceptación) → e_ctx → e_s16 → e_pr05.
+- P2 (Caruana) en CPU para la mezcla final; P3 (determinismo) al congelar.
+- **Pesos del ensamble:** 4 miembros × 5 semillas ≈ 260 MB > 100 MB → Hugging Face/Drive con link (lo permiten las bases)
+  o podar miembros. Se decide con la mezcla final.
+- Se descartan por evidencia propia: P1(b) U-Net sobre análogos (análogos directos y `b_ridgew` no sumaron), 8.3 GFS 00 UTC
+  (R04 y `rc_sec` no ayudaron), 8.5 pseudo-etiquetas (riesgo; brecha CV→LB ya cerrada).
