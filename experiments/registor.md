@@ -372,3 +372,14 @@ RMS RH 1.80, T 0.186, U 0.315, V 0.276: igual a lo esperado entre dos ensambles 
 59.57 %, p99 del viento 10.23 m/s. Diferencia #9 vs #8 (RMS): RH 0.50, T 0.058, U 0.097, V 0.081, ~0.6× la del notebook
 (otra realización de 5 semillas), como predice la teoría. **Criterio cumplido → #9.** Finales sugeridas: #9 + #6 (si el #9 no
 queda > 0.002 por debajo del #8 en el público; si no, #8 + #6). Notebook: t3c, vesp y rht con 10 semillas.
+
+### Cola O (29-11) · I2 abrigo dinámico · escrito ANTES de correr
+Feature nueva `abrigo_dinamico` (`datos.py`): Sx de Winstral precalculado en 8 azimuts (dmax 6 px ≈ 18 km, relieve con
+interpolación bilineal) y leído en cada hora y píxel en la dirección de la que viene el viento GFS(t) (barlovento) y en
+la opuesta (sotavento), interpolando entre sectores vecinos. Verificada con relieve sintético: en 90°/270° coincide con
+`dem_abrigo` (dif. máx 0.01°); una cresta expuesta da barlovento < 0; girar el viento 1° cambia la feature ≤ 0.13°.
+Ataca V en valles y crestas del oeste (10 % de los píxeles = 32 % del error de V). `colas/cola_o.sh`:
+`o_t3c_abd` = t3c + abrigo_dinamico, `o_vesp_abd` = especialista U,V + abrigo_dinamico, ambos F2/F3 con semillas 0,1,2.
+**Criterio:** cribado vs `c_t3c` / `f_vesp` con las mismas semillas: Δ media ≥ +0.002 y positiva en F2 y en F3 → finales
+de 5 semillas. Si no llega pero el U o el V mejoran en ambos folds, se prueba como reemplazo del miembro en la mezcla del
+#9 (+0.001 en F2 y en F3).

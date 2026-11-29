@@ -234,6 +234,9 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     elif nombre == "viento_relieve":                      # interacción viento GFS(t)–relieve (2), D11
         A = viento_relieve(_feature("gfs", base)[0])
         nm, est = ["flujo_pendiente", "viento_valle"], False
+    elif nombre == "abrigo_dinamico":                     # I2: Sx en la dirección del viento GFS(t) (2)
+        A = abrigo_dinamico(_feature("gfs", base)[0])
+        nm, est = ["abrigo_barlovento", "abrigo_sotavento"], False
     elif nombre == "dem":                                 # altura del terreno en m (1)
         A, nm, est = d["dem"][..., None], ["dem"], True
     else:
@@ -242,7 +245,8 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     return d[key]
 
 
-FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "forzamiento_dia", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo", "viento_relieve"]
+FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "forzamiento_dia", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo", "viento_relieve",
+            "abrigo_dinamico"]
 # Features que NO se normalizan (ya están acotadas en [-1, 1]).
 _SIN_NORMALIZAR = {"hora"}
 
@@ -406,6 +410,65 @@ def _abrigo(z: np.ndarray, sentido: int, dmax: int = 6) -> np.ndarray:
         ang = np.degrees(np.arctan(dz / (k * dx)))
         out = np.where(np.isnan(ang), out, np.maximum(out, ang))
     return np.where(out == -90.0, 0.0, out)
+
+
+def _abrigo_azimut(z: np.ndarray, az: float, dmax: int = 6) -> np.ndarray:
+    """I2 · Sx de Winstral en un azimut cualquiera (grados desde el norte, horario; 90 = mirar al este):
+    ángulo máximo (grados) del terreno visto desde cada píxel a lo largo de ese rayo, hasta dmax pasos de una
+    celda (~18 km). El relieve se lee con interpolación bilineal; los puntos fuera del dominio no cuentan.
+    Con az = 90 / 270 coincide con _abrigo(z, +1 / −1)."""
+    dy, dx = _paso_m()
+    H, W = z.shape
+    z = z.astype(np.float64)
+    paso = min(abs(dy), abs(dx))
+    fi, co = np.meshgrid(np.arange(H, dtype=np.float64), np.arange(W, dtype=np.float64), indexing="ij")
+    out = np.full((H, W), -90.0)
+    for k in range(1, dmax + 1):
+        s = k * paso                                        # distancia recorrida (m)
+        r = fi + s * np.cos(np.radians(az)) / dy            # fila 0 = sur: el norte suma filas
+        c = co + s * np.sin(np.radians(az)) / dx            # col 0 = oeste: el este suma columnas
+        e = 1e-6                                            # cos(270°) ≈ −1.8e-16 no debe sacar la fila 0
+        dentro = (r >= -e) & (r <= H - 1 + e) & (c >= -e) & (c <= W - 1 + e)
+        r0 = np.clip(np.floor(r).astype(int), 0, H - 2); c0 = np.clip(np.floor(c).astype(int), 0, W - 2)
+        a, b = np.clip(r - r0, 0, 1), np.clip(c - c0, 0, 1)
+        zk = ((1 - a) * (1 - b) * z[r0, c0] + (1 - a) * b * z[r0, c0 + 1]
+              + a * (1 - b) * z[r0 + 1, c0] + a * b * z[r0 + 1, c0 + 1])
+        ang = np.degrees(np.arctan((zk - z) / s))
+        out = np.where(dentro, np.maximum(out, ang), out)
+    return np.where(out == -90.0, 0.0, out)
+
+
+SECTORES_ABRIGO = 8
+
+
+def _abrigo_sectores(n: int = SECTORES_ABRIGO) -> np.ndarray:
+    """Sx en n azimuts equiespaciados (0, 360/n, …) -> (n, 70, 35). Se calcula una vez y queda en caché."""
+    d = _datos()
+    if ("_Sx", n) not in d:
+        d[("_Sx", n)] = np.stack([_abrigo_azimut(d["dem"], 360.0 * i / n) for i in range(n)]).astype(np.float32)
+    return d[("_Sx", n)]
+
+
+def abrigo_dinamico(I: np.ndarray, n: int = SECTORES_ABRIGO) -> np.ndarray:
+    """I2 (propuestas_sub10.md): abrigo del relieve según la dirección del viento GFS(t) de cada hora y píxel
+    -> (h,70,35,2):
+        [0] abrigo_barlovento: Sx mirando hacia DONDE VIENE el viento (> 0: el terreno de ese lado es más alto y
+            resguarda el píxel; < 0: expuesto, como una cresta)
+        [1] abrigo_sotavento:  Sx mirando hacia donde VA el viento (> 0: el viento choca contra una subida)
+    Entre los 2 sectores vecinos se interpola linealmente en el ángulo (Winstral et al. 2002; Wind-Topo)."""
+    S = _abrigo_sectores(n)                                         # (n, H, W)
+    U, V = I[..., 2].astype(np.float64), I[..., 3].astype(np.float64)
+    az_de = np.degrees(np.arctan2(-U, -V)) % 360                   # convención meteorológica: de dónde viene
+    H, W = S.shape[1:]
+    ii, jj = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
+
+    def leer(az):
+        x = az / (360.0 / n)
+        k0 = np.floor(x).astype(int) % n
+        f = (x - np.floor(x)).astype(np.float32)
+        return (1 - f) * S[k0, ii, jj] + f * S[(k0 + 1) % n, ii, jj]
+
+    return np.stack([leer(az_de), leer((az_de + 180) % 360)], -1).astype(np.float32)
 
 
 def _celda_gfs() -> np.ndarray:
