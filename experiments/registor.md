@@ -330,3 +330,11 @@ normaliza por variable. Los CSV ya enviados no estaban afectados (m10 usa los pe
 | 8 | #7 + especialista RH,T | 0.5029 | **0.50954** | +0.0033 |
 Historial LB: 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → 0.50479 → 0.50624 → **0.50954**.
 Recomendación de finales (se puede cambiar hasta el 8 dic): **#8** (mejor CV y LB) + **#6** (respaldo sin especialistas).
+
+## Plan "lo que no consideramos" (29-11, 08:45) · reglas escritas ANTES de correr
+Evidencia: curvas (semilla 0) del especialista U,V con pico en la época 20 (F2 .079 vs .067 a la 25; F3 .085 vs .080) y del RH,T
+todavía subiendo a la 25; errores de los miembros muy correlacionados con T3c (0.93–0.97), salvo el #2 (base ridge, 0.81–0.89).
+Cola M (`experiments/colas/cola_m.sh`, 3 semillas F2/F3): especialista U,V con 20 y 15 épocas; RH,T con 30; especialista U,V
+sobre la base del #2. **Regla:** reemplazar (o agregar) en la mezcla del #8 —con los especialistas actuales también en 3
+semillas— debe subirla ≥ +0.001 en F2 y en F3. Lo que pase → finales de 5 semillas → CSV #9. El notebook (corrida del #8)
+se pausó: se correrá una sola vez con la configuración final.
