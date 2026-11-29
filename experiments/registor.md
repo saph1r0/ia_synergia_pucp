@@ -202,3 +202,173 @@ Historial LB: 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → **0.50
   `experiments/m_suavizado.py` (r' = (1−2a)·r + a·(r(t−1)+r(t+1)) sobre la corrección, sin cruzar las 00 UTC; a por variable
   elegido en F2 y medido en F3 y al revés). Cola G (`experiments/colas/cola_g.sh`): tras `e_t3c_s34` corta la cola F
   (ctx, s16, pr05: valor esperado bajo) y corre `g_t3c_todas` + evaluación.
+
+### Cola F (29-11, 04:10–04:40) · miembros diversos sobre el #6 (mezcla de referencia 0.4977: F2 0.5009, F3 0.4944)
+| id | variante | como modelo | en la mezcla | decisión |
+|---|---|---|---|---|
+| `e_u2g` | U-Net sobre ridge + GFS 17×13 | F2 0.4668, F3 0.4636 (vs t1_base +0.0075 pareado) | reemplazando a #2: 0.4981 (F2 +0.0008, F3 +0.0002) | **no entra** (regla +0.001 en F2 y F3) |
+| `f_vesp` | especialista U,V sobre T3c (`--vars U,V`), 3 semillas | U,V: F2 1.577/1.417, F3 1.531/1.471 | solo U,V: 0.4992 (F2 +0.0007, F3 +0.0025) | **casi**: no pasa por F2 |
+**Regla escrita antes de correr (04:45):** se completan las semillas 3 y 4 del especialista (5 en total, como los demás miembros)
+y se reevalúa UNA vez con la misma regla (+0.001 en F2 y en F3). Si no pasa, se descarta sin más intentos.
+
+## Integración del trabajo de Sophia (`feat/soph`, 29-11) · rama `feat/integra-sophia`
+Las dos secciones siguientes vienen de `feat/soph` (escritas sobre la base R19, ANTES de T1–T3c y de las subs #3–#6).
+Tienen las reglas escritas, pero **no hay resultados registrados** (¿se corrieron en la Mac de Sophia?).
+Ya cubierto por otros experimentos: S1 (`secuencia_dia`) ≈ R04/8.2 (descartado); S2 (`--sobre gfs --static 8`) = T1b (adoptado);
+E1/S4 (`--peso-regimen`) = B1 de Angelo (se conserva la versión B1, `--peso-regimen λ`).
+**Pendiente sobre la base T3c:** S3 (`--perdida-viento vel_dir`), E2/S5 (`--peso-viento α`), E3 (`m10 --grupos`),
+E4 (`m10 --recal-viento`) y Optuna (`m5_optuna_unet.py`). Plan y orden en `experiments/plan_sub7.md`.
+
+## Tanda E · optimización explicable basada en papers (reglas escritas ANTES de correr, 29-11)
+Fuentes y justificación: `investigacion_papers.md`. Base: R19 con semillas 0,1,2 en F2 y F3 (`oof/e_base.npz`).
+Mismas reglas de cribado/aceptación que T1/T2 (`c6_comparar.py`). E3/E4 (ensamble) entran si suben la mezcla
+≥ +0.001 en F2 y en F3 (score fuera de fold de `m10`).
+| id | variante | archivo / flag |
+|----|----------|----------------|
+| E0 | base R19 (semillas 0,1,2) | `oof/e_base.npz` |
+| E1 | importance weighting por régimen GFS (humedad × viento × sector E), p_test/p_train | `m7 --peso-regimen` → `oof/e1_regimen.npz` |
+| E2a | peso por rareza de la velocidad real en U, V, α = 0.5 | `m7 --peso-viento 0.5` → `oof/e2_viento05.npz` |
+| E2b | ídem, α = 1 | `m7 --peso-viento 1` → `oof/e2_viento10.npz` |
+| E3 | ensamble con pesos por vertiente × bloque horario | `m10 --grupos vertiente,bloque` |
+| E4 | recalibración a·P + b del viento por (vertiente, hora) | `m10 --recal-viento` |
+
+## Plan v2 · Fase 1, cribado estructural (reglas escritas ANTES de correr, 29-11 01:40)
+Resultados de hoy: ridge M1 CV 0.4230 · LGBM residual CV 0.4400 (F3 0.4215) · U-Net R19 5 sem. sin LGBM LB **0.46384**
+(sub #2 con LGBM 0.46977). Top del LB 0.525; 12 equipos > 0.505. Pérdida/c: RH 0.38, T 0.44, U 0.61, V 0.71.
+Cribado: F3, semillas 0,1, 20 épocas, misma máquina que su base (`s0_base`). Pasa si Δ pareada ≥ +0.003 con
+las 2 semillas > 0. Los que pasan se combinan y se confirman en F2+F3 × semillas 0,1,2 con `c6_comparar.py`.
+Ya no se corren E0–E2 de la tanda E (E1/E2 entran aquí como S4/S5).
+| id | variante | flags |
+|----|----------|-------|
+| S0 | base R19 (20 ép.) | – |
+| S1 | + contexto del día (`secuencia_dia`) | `--feats …,secuencia_dia` |
+| S2 | corrige el GFS + mapa estático aprendido | `--sobre gfs --static 8` |
+| S3 | + pérdida de velocidad y dirección (Dupuy 2023) | `--perdida-viento vel_dir` |
+| S4 | importance weighting por régimen | `--peso-regimen` |
+| S5 | DenseLoss viento α 0.5 | `--peso-viento 0.5` |
+
+### Integración de Sophia (commit 372c1c4) · C1/E3 y C3/E4 sobre la mezcla del #6 (29-11, 05:00)
+Referencia: mezcla del #6 con pesos por variable = 0.4977 (F2 0.5009, F3 0.4944). Todo con pesos elegidos fuera de fold.
+| variante (m10) | F2 | F3 | media | decisión |
+|---|---|---|---|---|
+| `--grupos vertiente` (E3) | 0.4997 | 0.4942 | 0.4970 | no entra |
+| `--grupos bloque` (E3) | 0.4997 | 0.4939 | 0.4968 | no entra |
+| `--grupos vertiente,bloque` (E3) | 0.4985 | 0.4934 | 0.4959 | no entra |
+| `--recal-viento` (E4) | 0.5000 | 0.4927 | 0.4964 | no entra (cierra la idea, como pide el plan) |
+| `--grupos vertiente --recal-viento` | 0.4991 | 0.4926 | 0.4958 | no entra |
+Con ~30 días de validación, multiplicar los pesos de la mezcla sobreajusta (igual que Caruana: sin ganancia).
+Para el #7 quedan: suavizado (8.4, cola G) y el especialista U,V con 5 semillas (cola H).
+
+### Madrugada 29-11 (05:15) · plan autónomo hasta la mañana
+- T3c con 5 semillas (`oof/t3c_5s.npz` = c_t3c semillas 0–2 + e_t3c_s34): F2 0.4958, F3 0.4937. Mezcla del #6 con esos OOF: 0.4984.
+- Cola H: especialista U,V (semillas 3–4, aceptación una vez), final del T3c en todas las horas (si el suavizado gana), final del especialista.
+- **CSV #7** = mezcla del #6 (pesos con T3c 5 semillas) + especialista U,V si pasa + suavizado si gana. No se sube sin Angelo.
+- Cola I (`experiments/colas/cola_i.sh`): Optuna sobre T3c (30 pruebas, F3, 1 semilla, Hyperband; sin --amp) → confirmación top-3
+  en F2/F3 × semillas 0–2 (regla de cribado contra c_t3c) → S3 vel_dir (λ 0.2/0.2) y E2 DenseLoss α 0.25 como candidatos a miembro.
+
+### 8.4 suavizado temporal (cola G, 29-11 05:16) · T3c en todas las horas (`g_t3c_todas`: F2 0.4920, F3 0.4909)
+a por variable elegido en un fold y medido en el otro: F3 +0.0006, F2 +0.0001 (media +0.0004). **No pasa** el cribado
+(≥ +0.002): descartado. Nota: `g_t3c_todas` repite la config de `c_t3c` con las mismas semillas y da F3 0.4909 vs 0.4924 →
+la GPU no es 100 % determinista (~±0.0015 en un ensamble de 3 semillas): refuerza P3 para el notebook.
+
+### Especialista U,V con 5 semillas (regla escrita a las 04:45, evaluada UNA vez) · 29-11 05:27
+Referencia: mezcla del #6 con T3c de 5 semillas = 0.4984 (F2 0.5021, F3 0.4946).
++ especialista (`f_vesp` + `f_vesp_s34`, solo U y V; RH/T = T3c): **0.5005 (F2 0.5038 +0.0017, F3 0.4972 +0.0026) → PASA**.
+RMSE U 1.543→1.529, V 1.420→1.412. Pesos: U t3c .22 / vesp .52 / u2 .19; V t3c .35 / vesp .41 / u2 .16.
+El final del suavizado (`g_t3c_final_todas`) se cortó: 8.4 no pasó. **CSV #7** = esta mezcla, cuando termine `f_vesp_final`.
+
+### Optuna sobre T3c (m5 de Sophia; 29-11 05:39–06:18) · 30 pruebas en F3, 1 semilla, poda Hyperband, sin --amp
+Se encoló la configuración exacta de T3c como referencia (prueba 17): **0.4771**, la MEJOR del estudio (T3c con esa semilla
+en c_t3c: 0.4778 → m5 reproduce a m7). Siguientes: #25 0.4766 (lr 1.8e-3, wd 0.015, drop 0.33), #29 0.4761, #20 0.4755.
+**Conclusión: los hiperparámetros de T3c ya están en el óptimo de la zona explorada; G1 no da ganancia.** Se omite la
+confirmación del top-3 (el 1.º es T3c y los otros están por debajo, dentro del ruido de 1 semilla).
+Siguiente: cola I sigue con S3 (vel_dir) y E2 (DenseLoss α 0.25); cola J (`experiments/colas/cola_j.sh`): especialistas
+RH,T y solo V sobre T3c (miembros de la mezcla, como el de U,V que pasó).
+
+### Miembros de viento de Sophia sobre T3c (cola I, 29-11 06:19–06:46) · referencia: mezcla del #7 = 0.5005 (F2 0.5038, F3 0.4972)
+| id | variante | como modelo (F2 / F3) | en la mezcla | decisión |
+|---|---|---|---|---|
+| `i_s3_veldir` | S3: + pérdida de velocidad y dirección (λ 0.2 / 0.2) | 0.4908 / 0.4905 (T3c 0.4920 / 0.4924) | 0.5003 | descartado |
+| `i_e2_dl025` | E2: DenseLoss α 0.25 | 0.4836 / 0.4885 | 0.5001 (peso 0 en U y V) | descartado |
+Con RMSE, empujar la amplitud del viento no ayuda: la mezcla no les da peso en U ni V.
+
+### Especialista RH,T sobre T3c (cola J, `j_esp_rht`, 3 semillas) · 29-11 07:00
+RMSE (F2 / F3): RH 8.694 / 8.861, T 0.861 / 0.811 (T3c 3 semillas: RH 8.743 / 8.845, T 0.897 / 0.828).
+Como miembro (solo RH y T; U,V = T3c): mezcla del #7 0.5005 → **0.5026 (F2 0.5060 +0.0022, F3 0.4991 +0.0019) → PASA**.
+Pesos: RH rht .37 / b3 .25 / t3c+vesp .36; T rht .60 / u2 .16 / u3 .10. Final con 5 semillas en la cola K.
+- `j_esp_v` (especialista solo V, 3 semillas): V F2 1.412 / F3 1.503; en la mezcla (con rht) 0.5025 vs 0.5026 → **descartado**.
+- Cola L (`experiments/colas/cola_l.sh`): semillas 3–4 del especialista RH,T; especialistas solo T y solo RH.
+
+### Submission #8 (29-11, 07:40): `sub_08_mezcla_7_mas_esp_rht.csv` · CV F2/F3 **0.5029** (F2 0.5062, F3 0.4996)
+Mezcla del #7 + especialista RH,T (5 semillas en OOF y en el final; U,V del especialista = T3c).
+Pesos: RH rht .47 / b3 .22 / t3c .15 / vesp .15 · T rht .68 / u2 .14 / u3 .10 · U vesp .52 / u2 .19 · V vesp .41 / u2 .16 / t3c .17.
+(El CSV se regeneró a las 07:40 con los pesos de 5 semillas; la versión de las 07:28 usaba 3 semillas, CV 0.5026.)
+
+## Resumen de la madrugada del 29-11 (para el equipo)
+**Submissions listas en `submissions/` (los CSV no van a git; los .json sí):**
+| # | Mezcla | CV F2/F3 | LB |
+|---|---|---|---|
+| 6 | T3c + B3 + #3 + #2 | 0.4977 | **0.50479** (subida, puesto 14) |
+| 7 | #6 + especialista U,V | 0.5005 | sin subir |
+| **8** | **#7 + especialista RH,T** | **0.5029** (F2 0.5062, F3 0.4996) | **sin subir — recomendada** |
+**Qué pasó y qué no:** pasaron el especialista U,V (+0.0021) y el RH,T (+0.0024). No pasaron: forzamiento térmico (8.2), Caruana (P2,
+igual), pesos por zona/hora (E3), recalibración (E4), suavizado (8.4, +0.0004), U-Net sobre ridge + GFS 17×13, especialistas solo V,
+solo T y solo RH, S3 vel_dir, E2 DenseLoss, T3c sin horas futuras (−0.006, queda de respaldo C7). Optuna: los hiperparámetros de T3c
+ya eran los mejores de la zona (la configuración exacta de T3c salió 1.ª de 30 pruebas).
+**Poda (para el peso de los archivos):** sin #3 0.5028; T3c + #2 + U,V + RH,T 0.5026; T3c + U,V + RH,T 0.5017. Con 5 semillas por
+miembro, cualquier combinación útil supera los 100 MB → subir los pesos a Hugging Face/Drive con link (lo permiten las bases).
+**Reproducibilidad:** `train/submission_notebook.ipynb` reproduce la mezcla del #8 (6 miembros; pesos equivalentes: los especialistas
+solo aportan las variables que aprendieron). La mezcla con las predicciones existentes coincide con el CSV #8 (dif. máx 0.002).
+Corrida completa de punta a punta en curso (29-11 08:25).
+**Bug corregido:** los .json de las mezclas guardaban pesos con 2 decimales (V del #8 sumaba 0.98); ahora 4 decimales y el notebook
+normaliza por variable. Los CSV ya enviados no estaban afectados (m10 usa los pesos sin redondear).
+
+### LB de las submissions #7 y #8 (29-11, ~08:30)
+| # | mezcla | CV F2/F3 | LB | Δ LB |
+|---|---|---|---|---|
+| 7 | #6 + especialista U,V | 0.5005 | **0.50624** | +0.0015 |
+| 8 | #7 + especialista RH,T | 0.5029 | **0.50954** | +0.0033 |
+Historial LB: 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → 0.50479 → 0.50624 → **0.50954**.
+Recomendación de finales (se puede cambiar hasta el 8 dic): **#8** (mejor CV y LB) + **#6** (respaldo sin especialistas).
+
+## Plan "lo que no consideramos" (29-11, 08:45) · reglas escritas ANTES de correr
+Evidencia: curvas (semilla 0) del especialista U,V con pico en la época 20 (F2 .079 vs .067 a la 25; F3 .085 vs .080) y del RH,T
+todavía subiendo a la 25; errores de los miembros muy correlacionados con T3c (0.93–0.97), salvo el #2 (base ridge, 0.81–0.89).
+Cola M (`experiments/colas/cola_m.sh`, 3 semillas F2/F3): especialista U,V con 20 y 15 épocas; RH,T con 30; especialista U,V
+sobre la base del #2. **Regla:** reemplazar (o agregar) en la mezcla del #8 —con los especialistas actuales también en 3
+semillas— debe subirla ≥ +0.001 en F2 y en F3. Lo que pase → finales de 5 semillas → CSV #9. El notebook (corrida del #8)
+se pausó: se correrá una sola vez con la configuración final.
+
+### Cola M (29-11, 08:40–09:30) · resultados (especialistas con 3 semillas dentro de la mezcla del #8; ref. 0.5016: F2 0.5046, F3 0.4987)
+| id | variante | como reemplazo (F2 / F3) | como miembro extra (F2 / F3) | decisión |
+|---|---|---|---|---|
+| `m_vesp_e20` | especialista U,V, 20 ép. | 0.5072 / 0.4977 (+0.0026 / −0.0010) | 0.5057 / 0.4980 | no pasa |
+| `m_vesp_e15` | especialista U,V, 15 ép. | 0.5061 / 0.4964 (+0.0015 / −0.0023) | 0.5056 / 0.4979 | no pasa |
+| `m_rht_e30` | especialista RH,T, 30 ép. | 0.5037 / 0.4987 (RH empeora: 8.69→9.03 en F2) | 0.5047 / 0.4991 | no pasa |
+| `m_u2_vesp` | especialista U,V sobre la base del #2 | — | 0.5049 / 0.4988 (+0.0003 / +0.0001) | no pasa |
+La señal de la curva de 1 semilla (pico en la ép. 20) no se sostuvo con 3 semillas en F3. **No hay #9; el #8 sigue siendo el mejor.**
+Se corre el notebook reproducible una sola vez con la configuración final del #8.
+
+### Notebook reproducible · corrida completa con la configuración del #8 (29-11, 09:31–10:56)
+- `jupyter nbconvert --execute train/submission_notebook.ipynb`: **0 celdas con error**; D1–D11 OK; los 6 miembros entrenados
+  desde cero (5 semillas c/u) en 1 h 25 min. CSV: 646,800 filas, mismos ids y orden que el #8, sin NaN; RH media jul/ago
+  54.89 / 59.62 %; p99 del viento 10.19 m/s.
+- **Diferencia con el CSV #8** (RMS): RH 0.84, T 0.10, U 0.15, V 0.13 (correlación ≥ 0.9985). Por miembro, la diferencia es
+  menor que la esperada entre dos ensambles de 5 semillas independientes (t3c: RH 1.37 vs 2.00, T 0.14 vs 0.18, U 0.24 vs 0.30,
+  V 0.21 vs 0.27; esperado = desv. entre semillas × √(2/5), medida en el OOF de t3c). Se explica por la aleatoriedad de la GPU
+  con las mismas semillas, no por diferencias de configuración. Score esperado igual al del #8.
+- **Decisión:** el #8 queda como configuración final (congelada). Lo que queda para el score (10 semillas, ~+0.001) duplicaría el
+  tiempo del notebook (~3 h) y el tamaño de los pesos.
+
+### Cola N (29-11, 11:10) · 10 semillas en los 3 miembros principales · escrito ANTES de correr
+Reducción de varianza pura del test, sin tocar pesos ni OOF: semillas 5–9 de los finales de t3c, especialista U,V y
+especialista RH,T (Σw² de la mezcla: ~90 % recae en estos 3). Test de cada uno = promedio de 10 semillas; en vesp/rht los
+canales no entrenados se reemplazan por el t3c de 10 semillas, como en el #8. Ganancia esperada ~+0.001 (de 3→5 semillas
+T3c solo ganó +0.004; la mezcla ya reparte el ruido). **Criterio:** CSV con sanidad OK y pesos idénticos a los del #8;
+la diferencia con el #8 debe ser menor que la del notebook (otra realización de 5 semillas). Si pasa → CSV #9.
+**Resultado cola N (11:36–12:18) → CSV #9 `submissions/sub_09_8_con_10_semillas.csv`:** semillas 5–9 vs 0–4 de t3c difieren
+RMS RH 1.80, T 0.186, U 0.315, V 0.276: igual a lo esperado entre dos ensambles independientes de 5 semillas (2.00 / 0.184 /
+0.303 / 0.265), lo que confirma la calibración. Pesos idénticos al #8; 646,800 filas, ids = #8, sin NaN, RH jul/ago 54.88 /
+59.57 %, p99 del viento 10.23 m/s. Diferencia #9 vs #8 (RMS): RH 0.50, T 0.058, U 0.097, V 0.081, ~0.6× la del notebook
+(otra realización de 5 semillas), como predice la teoría. **Criterio cumplido → #9.** Finales sugeridas: #9 + #6 (si el #9 no
+queda > 0.002 por debajo del #8 en el público; si no, #8 + #6). Notebook: t3c, vesp y rht con 10 semillas.
