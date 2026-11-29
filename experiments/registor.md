@@ -127,3 +127,9 @@ RMSE F3: RH 9.293, T 0.841, U 1.593, V 1.534. OOF combinado en `oof/t3a_5s.npz`.
   `--epocas 25` y `--epocas 20` con semillas 0–2 en F2/F3 (`oof/t4_e25.npz`, `oof/t4_e20.npz`).
 - Fase B preparada en m7: `--gfs17 N` (B3, codificador convolucional del GFS 17×13 → 70×35 con la matriz exacta
   de `gfs_interp`; verificada, dif. máx 6e-5), `--contexto` (B2), `--peso-regimen λ` (B1).
+
+### Submission #4 (29-11, 02:25): `sub_04_mezcla_u3_u2.csv` → **LB 0.48684** (+0.0052 sobre el #3)
+Mezcla por variable #3 (U-Net sobre GFS) + #2 (U-Net sobre ridge); pesos #3/#2: RH .79/.21, T .79/.21, U .65/.35, V .66/.34.
+En CV la mezcla sumaba +0.0037; en el LB sumó +0.0052. Junto con #3 − #2 (CV +0.022, LB +0.012), indica que en julio–agosto
+el modelo sobre ridge es relativamente mejor y que **la diversidad de bases rinde más en el test** que en F2/F3.
+Siguiente prioridad: miembros diversos (U-Net sobre ridge con recencia; T3c sin ridge de entrada; B3 GFS 17×13).
