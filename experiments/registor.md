@@ -410,3 +410,16 @@ red no sabe cómo evolucionó el día; además, otra arquitectura → error meno
 de la mezcla del #9: ≥ +0.001 en F2 y en F3 (pesos fuera de fold). Se elige UNA de las dos épocas por la media F2/F3
 antes de mirar la mezcla. Mirar también el score por hora (lo imprime el log): debería ganar sobre todo de 06 a 21 UTC.
 Si pasa → finales de 5 semillas (`--folds "" --final`) y especialistas con `--vars` si hay tiempo.
+
+### Cola R (29-11) · I4 pesos de la mezcla con el juez ponderado al test · escrito ANTES de correr
+`m10 --iw λ`: al ajustar los pesos (símplex, un juego por variable, como siempre), cada hora pesa
+(p_test / p_ajuste)^λ de su régimen GFS (`datos.pesos_iw`: viento × humedad; la referencia es la distribución de las
+horas con las que se ajusta, así que fuera de fold no ve el fold evaluado). La misma corrida da la mezcla sin IW y con
+IW, ambas medidas con el juez normal y con el juez ponderado al test (λ = 1 siempre), por fold. Sin `--iw` el resultado
+es idéntico al m10 anterior (verificado). Con datos sintéticos (un miembro bueno en viento fuerte, otro en calma; test
+con 68 % de horas fuertes vs 28 % en train) el IW mueve el peso hacia el primero y sube el juez ponderado (+0.02 a +0.05)
+a costa del normal, como se espera. `colas/cola_r.sh`: mezcla del #9 con λ ∈ {0.5, 1}; CPU, minutos.
+**Criterio:** el λ elegido (el de mayor media del juez ponderado) debe dar, fuera de fold, juez ponderado ≥ +0.001 en
+F2 y en F3 **y** juez normal ≥ −0.001 en cada fold (el juez ponderado es más ruidoso: con 30 días, unas pocas horas
+fuertes pesan mucho). Si pasa → CSV #10 con ese λ (comando al final de `cola_r.sh`). Ganancia esperada en el LB: chica
+(0 a +0.001); su valor es que es casi gratis y se puede combinar con I1–I3.
