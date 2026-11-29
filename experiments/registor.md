@@ -89,3 +89,15 @@ Decisión: **C1 es la nueva base**. T2 (sobre ridge) se reemplaza por T3 sobre l
 | T3b | T1b + pérdida con recencia 30 d | `oof/t3_gfs_vm30.npz` |
 | T3c | T1b sin el ridge como entrada (más simple; base para la versión sin horas futuras) | `oof/t3_gfs_sinridge.npz` |
 Mismas reglas de cribado. T3c pasa si no empeora más de 0.002 (se prefiere por simple).
+
+### Resultados T3 (29-11, 01:00) · referencia T1b (F2 0.4761, F3 0.4688)
+| id | variante | F2 | F3 | dif. pareada F2 / F3 | cribado |
+|----|----------|----|----|----------------------|---------|
+| T3a | **T1b + ridge con recencia 30 d como entrada** | **0.4788** | **0.4722** | **+0.0036 / +0.0036** (6 de 6 > 0) | **PASA** |
+| T3b | T1b + pérdida con recencia 30 d | 0.4711 | 0.4655 | negativa | no pasa |
+| T3c | T1b sin ridge como entrada | — | — | pausada para generar la sub #3 | — |
+
+### Submission #3 (29-11, 01:17): `submissions/sub_03_unet_gfs.csv`
+T3a entrenada con todo el train (5 semillas, EMA, 30 ép.). Pesos: `models/t3a_final_s{0..4}.pt`.
+Chequeos: 646,800 filas, ids = sample, sin NaN; RH jul/ago 54.09/59.18 (sub #2: 53.34/57.97); p99 viento 10.53 m/s.
+Pendiente (protocolo): confirmar con 5 semillas en F2/F3 (aceptación) después de subir.
