@@ -210,3 +210,39 @@ Historial LB: 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → **0.50
 | `f_vesp` | especialista U,V sobre T3c (`--vars U,V`), 3 semillas | U,V: F2 1.577/1.417, F3 1.531/1.471 | solo U,V: 0.4992 (F2 +0.0007, F3 +0.0025) | **casi**: no pasa por F2 |
 **Regla escrita antes de correr (04:45):** se completan las semillas 3 y 4 del especialista (5 en total, como los demás miembros)
 y se reevalúa UNA vez con la misma regla (+0.001 en F2 y en F3). Si no pasa, se descarta sin más intentos.
+
+## Integración del trabajo de Sophia (`feat/soph`, 29-11) · rama `feat/integra-sophia`
+Las dos secciones siguientes vienen de `feat/soph` (escritas sobre la base R19, ANTES de T1–T3c y de las subs #3–#6).
+Tienen las reglas escritas, pero **no hay resultados registrados** (¿se corrieron en la Mac de Sophia?).
+Ya cubierto por otros experimentos: S1 (`secuencia_dia`) ≈ R04/8.2 (descartado); S2 (`--sobre gfs --static 8`) = T1b (adoptado);
+E1/S4 (`--peso-regimen`) = B1 de Angelo (se conserva la versión B1, `--peso-regimen λ`).
+**Pendiente sobre la base T3c:** S3 (`--perdida-viento vel_dir`), E2/S5 (`--peso-viento α`), E3 (`m10 --grupos`),
+E4 (`m10 --recal-viento`) y Optuna (`m5_optuna_unet.py`). Plan y orden en `experiments/plan_sub7.md`.
+
+## Tanda E · optimización explicable basada en papers (reglas escritas ANTES de correr, 29-11)
+Fuentes y justificación: `investigacion_papers.md`. Base: R19 con semillas 0,1,2 en F2 y F3 (`oof/e_base.npz`).
+Mismas reglas de cribado/aceptación que T1/T2 (`c6_comparar.py`). E3/E4 (ensamble) entran si suben la mezcla
+≥ +0.001 en F2 y en F3 (score fuera de fold de `m10`).
+| id | variante | archivo / flag |
+|----|----------|----------------|
+| E0 | base R19 (semillas 0,1,2) | `oof/e_base.npz` |
+| E1 | importance weighting por régimen GFS (humedad × viento × sector E), p_test/p_train | `m7 --peso-regimen` → `oof/e1_regimen.npz` |
+| E2a | peso por rareza de la velocidad real en U, V, α = 0.5 | `m7 --peso-viento 0.5` → `oof/e2_viento05.npz` |
+| E2b | ídem, α = 1 | `m7 --peso-viento 1` → `oof/e2_viento10.npz` |
+| E3 | ensamble con pesos por vertiente × bloque horario | `m10 --grupos vertiente,bloque` |
+| E4 | recalibración a·P + b del viento por (vertiente, hora) | `m10 --recal-viento` |
+
+## Plan v2 · Fase 1, cribado estructural (reglas escritas ANTES de correr, 29-11 01:40)
+Resultados de hoy: ridge M1 CV 0.4230 · LGBM residual CV 0.4400 (F3 0.4215) · U-Net R19 5 sem. sin LGBM LB **0.46384**
+(sub #2 con LGBM 0.46977). Top del LB 0.525; 12 equipos > 0.505. Pérdida/c: RH 0.38, T 0.44, U 0.61, V 0.71.
+Cribado: F3, semillas 0,1, 20 épocas, misma máquina que su base (`s0_base`). Pasa si Δ pareada ≥ +0.003 con
+las 2 semillas > 0. Los que pasan se combinan y se confirman en F2+F3 × semillas 0,1,2 con `c6_comparar.py`.
+Ya no se corren E0–E2 de la tanda E (E1/E2 entran aquí como S4/S5).
+| id | variante | flags |
+|----|----------|-------|
+| S0 | base R19 (20 ép.) | – |
+| S1 | + contexto del día (`secuencia_dia`) | `--feats …,secuencia_dia` |
+| S2 | corrige el GFS + mapa estático aprendido | `--sobre gfs --static 8` |
+| S3 | + pérdida de velocidad y dirección (Dupuy 2023) | `--perdida-viento vel_dir` |
+| S4 | importance weighting por régimen | `--peso-regimen` |
+| S5 | DenseLoss viento α 0.5 | `--peso-viento 0.5` |

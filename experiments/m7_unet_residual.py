@@ -102,13 +102,33 @@ class UNet(nn.Module):
         return self.sal(a)[..., :70, :35]
 
 
-def perdida(pred, obj, w=None):
-    """Σ_v RMSE_v(batch) / c_v (alineada con el score oficial). w: peso por muestra (b,) opcional."""
-    e2 = ((pred - obj) ** 2).mean((2, 3))                   # (b, 4)
+def perdida(pred, obj, w=None, wv=None):
+    """Σ_v RMSE_v(batch) / c_v (alineada con el score oficial). w: peso por muestra (b,) opcional.
+    wv: peso por píxel (b, 1, 70, 35) para los canales U y V (E2, rareza del viento), media ≈ 1."""
+    d2 = (pred - obj) ** 2
+    if wv is not None:
+        d2 = torch.cat([d2[:, :2], d2[:, 2:] * wv], 1)
+    e2 = d2.mean((2, 3))                                    # (b, 4)
     if w is not None:
         e2 = e2 * (w / w.mean())[:, None]
     rmse = torch.sqrt(e2.mean(0) + 1e-8)
     return (rmse / CONST.to(pred.device) * MASCARA_VARS.to(pred.device)).sum()
+
+
+C_VEL = float(np.sqrt((D.CONST[2] ** 2 + D.CONST[3] ** 2) / 2))   # escala del viento (≈ c de U y V)
+
+
+def perdida_vel_dir(pred_uv, obj_uv, base_uv, lam_vel, lam_dir):
+    """S3 · términos auxiliares de viento (Dupuy et al. 2023, NPG): además del RMSE de U y V,
+    (a) RMSE de la VELOCIDAD absoluta |base + pred| vs |Y|, que castiga la contracción de la amplitud, y
+    (b) error de DIRECCIÓN: ‖û_pred − û_obs‖² ponderado por la velocidad observada (las calmas no cuentan).
+    pred_uv, obj_uv: residuos (b,2,H,W); base_uv: predicción base (ridge) de U, V."""
+    P = base_uv + pred_uv; Y = base_uv + obj_uv
+    sp = torch.sqrt((P ** 2).sum(1) + 1e-6); so = torch.sqrt((Y ** 2).sum(1) + 1e-6)
+    l_vel = torch.sqrt(((sp - so) ** 2).mean() + 1e-8) / C_VEL
+    du = P / sp[:, None] - Y / so[:, None]
+    l_dir = (so * (du ** 2).sum(1)).mean() / so.mean()
+    return lam_vel * l_vel + lam_dir * l_dir
 
 
 # ----------------------------------------------------------------------------- datos
@@ -127,8 +147,22 @@ def gfs_crudo(base, idx, lags=D.LAGS):
     return np.moveaxis(W, -1, 1).astype(np.float32)
 
 
+def pesos_viento(Y, alfa, ref=None):
+    """E2 · peso por rareza de la velocidad del viento real (DenseLoss, Steininger et al. 2021):
+    w(s) = (densidad(s) / densidad media)^(−α), histograma con bins de 0.5 m/s, recorte [0.2, 10] y media 1.
+    Se aplica por píxel a la pérdida de U y V. Usa Y del train (el objetivo), nunca del val."""
+    s = np.hypot(Y[..., 2], Y[..., 3]).astype(np.float64)
+    ref = s if ref is None else ref
+    bins = np.arange(0, ref.max() + 1.0, 0.5)
+    dens, _ = np.histogram(ref, bins=bins, density=True)
+    dens = np.maximum(dens, 1e-4)
+    k = np.clip(np.digitize(s, bins) - 1, 0, len(dens) - 1)
+    w = np.clip((dens[k] / dens.mean()) ** (-alfa), 0.2, 10.0)
+    return (w / w.mean()).astype(np.float32)
+
+
 def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", lead=False, vida_media=None,
-             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False):
+             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False, peso_viento=0.0):
     """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final').
     sobre='ridge': la red corrige la predicción del ridge (como en la sub #2).
     sobre='gfs'  : la red corrige el GFS(t) interpolado (C1); su salida se escala por la desviación del
@@ -180,12 +214,14 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         w = 0.5 ** (np.asarray((ts.max() - ts) / pd.Timedelta(days=1), dtype=np.float64) / vida_media)
         w = w / w.mean()
     if peso_regimen:                                        # B1: reponderar hacia la mezcla de regímenes del test
-        w = w * D.pesos_iw(ma["idx"].to_numpy(), lam=peso_regimen)
+        w = w * D.pesos_iw(ma["idx"].to_numpy(), lam=peso_regimen)   # (E1 de Sophia es la misma idea)
         w = w / w.mean()
     t = lambda a: torch.from_numpy(np.ascontiguousarray(np.moveaxis(a, -1, 1))).float()
     out = {"Xa": t(Xa), "Ra": t(Ya - ba), "Xv": t(Xv), "rv": bv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None,
            "sdr": torch.tensor(sdr, dtype=torch.float32).view(1, 4, 1, 1),
            "w_rec": torch.from_numpy(w.astype(np.float32)),
+           "wv": torch.from_numpy(pesos_viento(Ya, peso_viento)[:, None]) if peso_viento else None,
+           "Ba": t(ba[..., 2:4]),                                  # base (ridge/GFS) de U, V en train (S3)
            "eval_a": torch.from_numpy(np.isin(ma["hora_utc"].to_numpy(), D.EVAL_H)),
            "ev": np.isin(mv["hora_utc"].to_numpy(), D.EVAL_H)}
     if glob:
@@ -206,6 +242,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
     sdr = Dt["sdr"].to(DEV)
     Wa = ((1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()) * Dt["w_rec"]).to(DEV)
     usar_w = args.peso_eval != 1 or bool(args.vida_media) or bool(args.peso_regimen)
+    Wv = Dt["wv"].to(DEV) if Dt.get("wv") is not None else None
     Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
     Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
     n_glob = int(np.prod(Ga.shape[1:])) if (Ga is not None and args.glob) else 0
@@ -220,6 +257,10 @@ def entrenar(Dt, args, semilla, evaluar=True):
         ema = torch.optim.swa_utils.AveragedModel(
             net, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema))
     curva = []
+    usar_vd = getattr(args, "perdida_viento", "") == "vel_dir"
+    Ba = Dt["Ba"].to(DEV) if usar_vd else None
+    amp = getattr(args, "amp", False) and DEV != "cpu"
+    trial = getattr(args, "trial", None)                     # Optuna (m5): reporte y poda por época
     for ep in range(args.epocas):
         net.train()
         perm = torch.randperm(len(Xa), generator=g).to(DEV)
@@ -228,7 +269,12 @@ def entrenar(Dt, args, semilla, evaluar=True):
             xb = Xa[b]
             if args.ruido > 0:                        # aumentación: ruido gaussiano en las entradas
                 xb = xb + args.ruido * torch.randn_like(xb)
-            loss = perdida(net(xb, None if Ga is None else Ga[b]) * sdr, Ra[b], Wa[b] if usar_w else None)
+            with torch.autocast(DEV, dtype=torch.float16, enabled=amp):
+                out = net(xb, None if Ga is None else Ga[b])
+            out = out.float() * sdr
+            loss = perdida(out, Ra[b], Wa[b] if usar_w else None, None if Wv is None else Wv[b])
+            if usar_vd:
+                loss = loss + perdida_vel_dir(out[:, 2:4], Ra[b][:, 2:4], Ba[b], args.lam_vel, args.lam_dir)
             opt.zero_grad(set_to_none=True); loss.backward()
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             opt.step(); sch.step()
@@ -238,6 +284,11 @@ def entrenar(Dt, args, semilla, evaluar=True):
             if Dt["Yv"] is not None:
                 P = predecir(net if ema is None else ema.module, Xv, Dt["rv"], Gv, sdr)
                 curva.append((ep + 1, D.score(P[Dt["ev"]], Dt["Yv"][Dt["ev"]])["score_oficial"]))
+                if trial is not None:
+                    import optuna
+                    trial.report(curva[-1][1], ep + 1)
+                    if trial.should_prune():
+                        raise optuna.TrialPruned()
     return (net if ema is None else ema.module), curva
 
 
@@ -251,7 +302,7 @@ def predecir(net, Xv, rv, Gv=None, sdr=None):
     return D.recorte_fisico(rv + np.moveaxis(res, 1, -1))
 
 
-def main():
+def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--feats", default="gfs_ventana,dem,hora")
     ap.add_argument("--ridge-in", action="store_true")
@@ -278,11 +329,22 @@ def main():
     ap.add_argument("--peso-regimen", type=float, default=None, help="B1: λ de los pesos de importancia por régimen")
     ap.add_argument("--pred-todas", action="store_true", help="8.4: predecir y guardar todas las horas del val/test")
     ap.add_argument("--vida-media", type=float, default=None, help="días; pondera por recencia la pérdida (C3)")
+    ap.add_argument("--peso-viento", type=float, default=0.0,
+                    help="E2: α del peso por rareza de la velocidad real en U, V (DenseLoss); 0 = sin peso")
+    ap.add_argument("--perdida-viento", default="", choices=["", "vel_dir"],
+                    help="S3: añade RMSE de la velocidad y error de dirección (Dupuy et al. 2023)")
+    ap.add_argument("--lam-vel", type=float, default=0.5, help="peso del término de velocidad (S3)")
+    ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
+    ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
-    a = ap.parse_args()
+    return ap
+
+
+def main():
+    a = parser().parse_args()
     global MASCARA_VARS
     MASCARA_VARS = torch.tensor([float(v in a.vars.split(",")) for v in D.VARS])
     feats = tuple(a.feats.split(","))
@@ -292,7 +354,7 @@ def main():
     R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge)))
     lags = tuple(int(x) for x in a.lags.split(","))
     kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, ctx=a.contexto,
-              peso_regimen=a.peso_regimen, todas=a.pred_todas)
+              peso_regimen=a.peso_regimen, todas=a.pred_todas, peso_viento=a.peso_viento)
     oof_all_idx, oof_all_P = [], []
     oof_idx, oof_P, oof_Ps, filas = [], [], {s: [] for s in sem}, []
     for fo in [x for x in a.folds.split(",") if x]:
