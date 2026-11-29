@@ -192,3 +192,9 @@ Pesos: RH t3c .56 / b3 .39 / u2 .05 · T t3c .50 / u3 .26 / u2 .19 / b3 .05 · U
 
 ### Submission #6 en Kaggle: **LB 0.50479** (+0.0092 sobre el #5; puesto 14). CV +0.0087 → LB +0.0092: juez calibrado.
 Historial LB: 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → **0.50479**.
+
+### Ideas del backlog de Mauricio aplicadas sobre el #6 (29-11, 04:10–04:20)
+| idea | resultado | decisión |
+|---|---|---|
+| 8.2 forzamiento térmico del día (`f_forz`, T3c + `forzamiento_dia`) | F2 0.4753 / F3 0.4915 vs T3c 0.4920 / 0.4924 (peor en ambos; F2 −0.017) | **descartada**: los resúmenes constantes por día dejan que la red memorice días (mismo patrón que R16) |
+| P2 selección de Caruana en m10 (`--metodo caruana`, 40 pasos, 20 bolsas por días) | mezcla del #6: 0.4977 = simplex 0.4977; sin #3: 0.4974; T3c + #2: 0.4961 | **sin ganancia de score**; sirve para podar: el #3 se puede quitar (−0.0003, ruido) y ahorrar 64 MB de pesos |

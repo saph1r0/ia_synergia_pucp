@@ -54,6 +54,29 @@ def mejores_pesos(P, Y, mask, k):
     return w
 
 
+def pesos_caruana(P, Y, mask, k, dias, pasos=40, bolsas=20, frac=0.8, semilla=0):
+    """P2 (backlog de Mauricio; Caruana et al. 2004): selección codiciosa CON reemplazo, empezando por el mejor miembro;
+    los pesos son las frecuencias. Bagging: se repite con el 80 % de los DÍAS de `mask` y se promedian los pesos."""
+    rng = np.random.default_rng(semilla)
+    dias_m = np.unique(dias[mask])
+    W = np.zeros(len(P))
+    for _ in range(bolsas):
+        sel_d = rng.choice(dias_m, max(1, int(frac * len(dias_m))), replace=False)
+        m = mask & np.isin(dias, sel_d)
+        Pm = [p[m, ..., k].astype(np.float64) for p in P]
+        y = Y[m, ..., k].astype(np.float64)
+        cuenta = np.zeros(len(P)); suma = np.zeros_like(y)
+        for paso in range(pasos):
+            mejor, e_mejor = None, np.inf
+            for j in range(len(P)):
+                e = np.mean(((suma + Pm[j]) / (paso + 1) - y) ** 2)
+                if e < e_mejor:
+                    mejor, e_mejor = j, e
+            cuenta[mejor] += 1; suma += Pm[mejor]
+        W += cuenta / cuenta.sum()
+    return W / bolsas
+
+
 def combinar(P, W):
     return np.stack([sum(W[k][j] * P[j][..., k] for j in range(len(P))) for k in range(4)], -1)
 
@@ -62,6 +85,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("modelos", nargs="+", help="nombre=ruta.npz (rutas relativas a experiments/)")
     ap.add_argument("--csv", default=None)
+    ap.add_argument("--metodo", default="simplex", choices=["simplex", "caruana"],
+                    help="simplex: mínimos cuadrados en el símplex; caruana: selección codiciosa con bagging por días (P2)")
     a = ap.parse_args()
     d = D.cargar()
     f = {x["nombre"]: x["val_eval"] for x in D.folds()}
@@ -91,17 +116,20 @@ def main():
         s = [D.score(P[-1][fold == k], Y[fold == k])["score_oficial"] for k in folds_ok]
         print(f"{n:8s} folds {np.round(s, 4).tolist()} CV {np.mean(s):.4f}")
 
+    dias = np.array([k[:8] for k in d["ttr"][idx]])
+    ajustar = (lambda P_, Y_, m_, v_: pesos_caruana(P_, Y_, m_, v_, dias)) if a.metodo == "caruana" else mejores_pesos
+    print("método de pesos:", a.metodo)
     # score honesto: pesos de cada fold elegidos con los demás folds
     sc, filas = [], []
     for k in folds_ok:
         tr, te = fold != k, fold == k
-        W = [mejores_pesos(P, Y, tr, v) for v in range(4)]
+        W = [ajustar(P, Y, tr, v) for v in range(4)]
         E = D.recorte_fisico(combinar([p[te] for p in P], W))
         s = D.score(E, Y[te]); sc.append(s["score_oficial"]); filas.append(s)
     rm = np.mean([[s[f"rmse_{v}"] for v in D.VARS] for s in filas], 0)
     print(f"ENSAMBLE (fuera de fold) folds {np.round(sc, 4).tolist()} CV {np.mean(sc):.4f} ± {np.std(sc, ddof=1):.4f}"
           f" | F3 {sc[folds_ok.index('F3')]:.4f} | RMSE {np.round(rm, 3).tolist()}")
-    W = [mejores_pesos(P, Y, np.ones(len(idx), bool), v) for v in range(4)]
+    W = [ajustar(P, Y, np.ones(len(idx), bool), v) for v in range(4)]
     pesos = {v: dict(zip(nombres, np.round(W[k], 2).tolist())) for k, v in enumerate(D.VARS)}
     print("pesos finales:", json.dumps(pesos))
     if a.csv:
