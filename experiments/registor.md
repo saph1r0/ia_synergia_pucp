@@ -265,3 +265,8 @@ Para el #7 quedan: suavizado (8.4, cola G) y el especialista U,V con 5 semillas 
 - **CSV #7** = mezcla del #6 (pesos con T3c 5 semillas) + especialista U,V si pasa + suavizado si gana. No se sube sin Angelo.
 - Cola I (`experiments/colas/cola_i.sh`): Optuna sobre T3c (30 pruebas, F3, 1 semilla, Hyperband; sin --amp) → confirmación top-3
   en F2/F3 × semillas 0–2 (regla de cribado contra c_t3c) → S3 vel_dir (λ 0.2/0.2) y E2 DenseLoss α 0.25 como candidatos a miembro.
+
+### 8.4 suavizado temporal (cola G, 29-11 05:16) · T3c en todas las horas (`g_t3c_todas`: F2 0.4920, F3 0.4909)
+a por variable elegido en un fold y medido en el otro: F3 +0.0006, F2 +0.0001 (media +0.0004). **No pasa** el cribado
+(≥ +0.002): descartado. Nota: `g_t3c_todas` repite la config de `c_t3c` con las mismas semillas y da F3 0.4909 vs 0.4924 →
+la GPU no es 100 % determinista (~±0.0015 en un ensamble de 3 semillas): refuerza P3 para el notebook.
