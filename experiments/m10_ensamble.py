@@ -31,15 +31,27 @@ def grilla(n):
     return [w + (round(1 - sum(w), 4),) for w in itertools.product(pasos, repeat=n - 1) if sum(w) <= 1 + 1e-9]
 
 
+def _simplex(v):
+    """Proyección euclídea sobre {w >= 0, suma(w) = 1}."""
+    u = np.sort(v)[::-1]; c = np.cumsum(u) - 1
+    r = np.nonzero(u - c / np.arange(1, len(v) + 1) > 0)[0][-1]
+    return np.maximum(v - c[r] / (r + 1), 0)
+
+
 def mejores_pesos(P, Y, mask, k):
-    """Pesos convexos para la variable k que minimizan el RMSE en `mask`."""
-    best = None
-    for w in grilla(len(P)):
-        pr = sum(wi * p[mask, ..., k] for wi, p in zip(w, P))
-        e = np.sqrt(((pr - Y[mask, ..., k]) ** 2).mean())
-        if best is None or e < best[0]:
-            best = (e, w)
-    return np.array(best[1])
+    """Pesos convexos para la variable k que minimizan el MSE en `mask` (mínimos cuadrados en el
+    símplex, resuelto con gradiente proyectado sobre la matriz de Gram m×m: exacto y rápido)."""
+    # como Σw = 1, el error del ensamble es E·w con E = errores de cada modelo: min wᵀ(EᵀE)w
+    y = Y[mask, ..., k].ravel().astype(np.float64)
+    E = np.stack([p[mask, ..., k].ravel().astype(np.float64) - y for p in P], 1)
+    G = E.T @ E / len(y)
+    w = np.full(len(P), 1 / len(P)); paso = 1 / np.linalg.eigvalsh(G).max()
+    for _ in range(200000):
+        w_n = _simplex(w - paso * (G @ w))
+        if np.abs(w_n - w).max() < 1e-12:
+            break
+        w = w_n
+    return w
 
 
 def combinar(P, W):

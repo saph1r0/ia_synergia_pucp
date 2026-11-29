@@ -199,6 +199,10 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
         A = np.broadcast_to(np.stack([np.sin(ang), np.cos(ang)], -1)[:, None, None, :].astype(np.float32),
                             (len(t), *d["dem"].shape, 2))
         nm, est = ["hora_sin", "hora_cos"], False
+    elif nombre == "gfs_hist":                            # historia más larga del GFS (24): t−12..t−3 y t+3
+        I = _feature("gfs", base)[0]
+        lh = (-12, -9, -6, -4, -3, 3)
+        A, nm, est = ventana(I, t, lh), [f"gfs_{v}_t{L:+d}" for L in lh for v in VARS], False
     elif nombre == "secuencia_dia":                       # GFS desde el reinicio de 00 UTC (12)
         I = _feature("gfs", base)[0]
         A = secuencia_dia(I, t)
@@ -222,7 +226,7 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     return d[key]
 
 
-FEATURES = ["gfs", "gfs_ventana", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo", "viento_relieve"]
+FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo", "viento_relieve"]
 # Features que NO se normalizan (ya están acotadas en [-1, 1]).
 _SIN_NORMALIZAR = {"hora"}
 

@@ -33,6 +33,7 @@ import datos as D  # noqa: E402
 RIDGE24 = os.path.join(AQUI, "oof", "ridge_M1_24h.npz")
 DEV = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
 CONST = torch.tensor(D.CONST, dtype=torch.float32)
+MASCARA_VARS = torch.ones(4)          # --vars U,V entrena un especialista (las demás variables no cuentan)
 
 
 # ----------------------------------------------------------------------------- red
@@ -83,10 +84,13 @@ class UNet(nn.Module):
         return self.sal(a)[..., :70, :35]
 
 
-def perdida(pred, obj):
-    """Σ_v RMSE_v(batch) / c_v (alineada con el score oficial)."""
-    rmse = torch.sqrt(((pred - obj) ** 2).mean((0, 2, 3)) + 1e-8)
-    return (rmse / CONST.to(pred.device)).sum()
+def perdida(pred, obj, w=None):
+    """Σ_v RMSE_v(batch) / c_v (alineada con el score oficial). w: peso por muestra (b,) opcional."""
+    e2 = ((pred - obj) ** 2).mean((2, 3))                   # (b, 4)
+    if w is not None:
+        e2 = e2 * (w / w.mean())[:, None]
+    rmse = torch.sqrt(e2.mean(0) + 1e-8)
+    return (rmse / CONST.to(pred.device) * MASCARA_VARS.to(pred.device)).sum()
 
 
 # ----------------------------------------------------------------------------- datos
@@ -120,7 +124,8 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False):
     Xa = np.concatenate([Xa] + extra_a, -1).astype(np.float32)
     Xv = np.concatenate([Xv] + extra_v, -1).astype(np.float32)
     t = lambda a: torch.from_numpy(np.ascontiguousarray(np.moveaxis(a, -1, 1))).float()
-    out = {"Xa": t(Xa), "Ra": t(Ya - ra), "Xv": t(Xv), "rv": rv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None}
+    out = {"Xa": t(Xa), "Ra": t(Ya - ra), "Xv": t(Xv), "rv": rv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None,
+           "eval_a": torch.from_numpy(np.isin(ma["hora_utc"].to_numpy(), D.EVAL_H))}
     if glob:
         Ga = gfs_crudo("train", ma["idx"].to_numpy())
         Gv = gfs_crudo("test" if contexto == "final" else "train", mv["idx"].to_numpy())
@@ -136,6 +141,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
     torch.backends.cudnn.benchmark = False; torch.backends.cudnn.deterministic = True
     Xa, Ra = Dt["Xa"].to(DEV), Dt["Ra"].to(DEV)
     Xv = Dt["Xv"].to(DEV)
+    Wa = (1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()).to(DEV)
     Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
     Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
     n_glob = 0 if Ga is None else int(np.prod(Ga.shape[1:]))
@@ -154,7 +160,10 @@ def entrenar(Dt, args, semilla, evaluar=True):
         perm = torch.randperm(len(Xa), generator=g).to(DEV)
         for i in range(0, len(Xa), args.lote):
             b = perm[i:i + args.lote]
-            loss = perdida(net(Xa[b], None if Ga is None else Ga[b]), Ra[b])
+            xb = Xa[b]
+            if args.ruido > 0:                        # aumentación: ruido gaussiano en las entradas
+                xb = xb + args.ruido * torch.randn_like(xb)
+            loss = perdida(net(xb, None if Ga is None else Ga[b]), Ra[b], Wa[b] if args.peso_eval != 1 else None)
             opt.zero_grad(set_to_none=True); loss.backward()
             nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             opt.step(); sch.step()
@@ -189,18 +198,23 @@ def main():
     ap.add_argument("--drop", type=float, default=0.1)
     ap.add_argument("--cada", type=int, default=5, help="evaluar val cada N épocas (solo para la curva)")
     ap.add_argument("--semillas", default="0")
+    ap.add_argument("--vars", default="RH,T,U,V", help="variables que entran en la pérdida (especialista)")
+    ap.add_argument("--peso-eval", type=float, default=1.0, help="peso de las horas evaluadas (00,03,…,21) en la pérdida")
+    ap.add_argument("--ruido", type=float, default=0.0, help="σ del ruido gaussiano en entradas (entrenamiento)")
     ap.add_argument("--ema", type=float, default=0.0, help="decaimiento EMA de pesos (p. ej. 0.999); 0 = sin EMA")
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
     a = ap.parse_args()
+    global MASCARA_VARS
+    MASCARA_VARS = torch.tensor([float(v in a.vars.split(",")) for v in D.VARS])
     feats = tuple(a.feats.split(","))
     sem = [int(s) for s in a.semillas.split(",")]
     print(f"dispositivo {DEV} | feats {feats} | ridge_in {a.ridge_in} | coords {a.coords} | {vars(a)}", flush=True)
     D.cargar()
     R = dict(np.load(RIDGE24))
     oof_idx, oof_P, filas = [], [], []
-    for fo in a.folds.split(","):
+    for fo in [x for x in a.folds.split(",") if x]:
         t0 = time.time()
         Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob)
         Ps, curvas = [], []
@@ -217,10 +231,12 @@ def main():
               f"{[round(s_u[f'rmse_{v}'], 3) for v in D.VARS]} | curva {[(e, round(x, 4)) for e, x in curvas[0]]} "
               f"| {time.time() - t0:.0f}s", flush=True)
         del Dt; torch.cuda.empty_cache()
-    sc = np.array([f[2]["score_oficial"] for f in filas])
-    print(f"\nCV ridge {np.mean([f[1] for f in filas]):.4f} -> ridge+U-Net {sc.mean():.4f} ± {sc.std(ddof=1) if len(sc) > 1 else 0:.4f}"
-          f" | por fold {np.round(sc, 4).tolist()}", flush=True)
-    out = {"oof_idx": np.concatenate(oof_idx), "oof_P": np.concatenate(oof_P)}
+    out = {}
+    if filas:
+        sc = np.array([f[2]["score_oficial"] for f in filas])
+        print(f"\nCV ridge {np.mean([f[1] for f in filas]):.4f} -> ridge+U-Net {sc.mean():.4f} ± "
+              f"{sc.std(ddof=1) if len(sc) > 1 else 0:.4f} | por fold {np.round(sc, 4).tolist()}", flush=True)
+        out = {"oof_idx": np.concatenate(oof_idx), "oof_P": np.concatenate(oof_P)}
     if a.final:
         Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob)
         Ps = []
@@ -230,8 +246,9 @@ def main():
             Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV)))
             torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_s{s}.pt"))
         out.update(test_idx=Dt["mv"]["idx"].to_numpy(), test_P=np.mean(Ps, 0))
-    np.savez_compressed(os.path.join(AQUI, "oof", f"{a.nombre}.npz"), **out)
-    print(f"Guardado oof/{a.nombre}.npz", flush=True)
+    sufijo = "" if filas else "_test"
+    np.savez_compressed(os.path.join(AQUI, "oof", f"{a.nombre}{sufijo}.npz"), **out)
+    print(f"Guardado oof/{a.nombre}{sufijo}.npz", flush=True)
 
 
 if __name__ == "__main__":
