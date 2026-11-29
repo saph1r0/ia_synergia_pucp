@@ -9,7 +9,8 @@
 >    ficha, corre el experimento indicado y anota el resultado en `experiments/registor.md`.
 > 4. No reportes una mejora que no haya pasado el protocolo. Si una idea no pasa, anótala como descartada.
 >
-> Escrito el 29-11-2026 (Mauricio, con ayuda de Claude), sobre el estado de `feat/angelo` en `1c1136a`.
+> Escrito el 29-11-2026 (Mauricio, con ayuda de Claude). **Actualizado al estado de `feat/angelo` en `6df2e22`
+> (submission #5, LB 0.49564; nueva referencia T3c).**
 
 ---
 
@@ -24,19 +25,51 @@
 - El leaderboard (LB) **no** se usa para elegir hiperparámetros: decide la validación cruzada (CV).
 - Máximo 5 submissions por día, avisadas en el grupo antes de enviar.
 
-## 2. Estado del modelo al 29-11 (ver `registor.md` para lo más reciente)
+## 2. Estado del modelo al 29-11, 03:43 (ver `registor.md` para lo más reciente)
+
+### Historial de submissions
+
+| # | Modelo | CV F2/F3 | LB público |
+|---|---|---|---|
+| 1 | Ridge por (hora, píxel), GFS t−1..t+1 | 0.410 (3 folds) | 0.4294 |
+| 2 | U-Net sobre ridge + LightGBM | 0.4672 (3 folds) | 0.46977 |
+| 3 | `t3a`: U-Net sobre GFS + ridge como entrada, 5 semillas | 0.477 | 0.48164 |
+| 4 | Mezcla #3 + #2 por variable | 0.4809 | 0.48684 |
+| **5** | **Mezcla B3 + #3 + #2 por variable** (`submissions/sub_05_mezcla_b3_u3_u2.json`) | **0.4890** | **0.49564 (puesto 23)** |
+
+### Modelos de referencia
+
+| Id | Qué es | F2 | F3 |
+|---|---|---|---|
+| B3 (`b3_gfs17`) | `t3a` con 25 épocas + **codificador del GFS completo 17×13** (`--gfs17 16`) | 0.4865 | 0.4809 |
+| **T3c (`c_t3c`)** | **B3 sin el ridge como entrada** → **referencia vigente** | **0.4920** | **0.4924** |
+| Mejor mezcla | T3c + B3 + #3 + #2 (pesos cruzados F2↔F3) | 0.5009 | 0.4944 (media 0.4977) |
+
+Comando de T3c **inferido del registro** (t3a → 25 épocas → `--gfs17 16` → sin `--ridge-in`). Confirmar con
+Angelo o con `oof/cola_e.sh`, que no está en el repo:
+```bash
+python experiments/m7_unet_residual.py --sobre gfs --static 8 --gfs17 16 --coords \
+    --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 \
+    --feats gfs_ventana,dem,hora,dem_desc,viento_relieve,dem_abrigo \
+    --folds F2,F3 --semillas 0,1,2 --nombre <id>
+```
 
 | | |
 |---|---|
-| Mejor submission | **#4: LB 0.48684** = mezcla por variable de #3 (U-Net sobre GFS) y #2 (U-Net sobre ridge) |
-| Modelo vigente | `t3a`: U-Net residual **sobre el GFS(t) interpolado**, 5 semillas, EMA 0.999, pesos en `models/t3a_final_s{0..4}.pt` |
-| Referencia de la base GFS | 25 épocas (A3 pasó frente a 30) |
 | Validación | F2 (1–15 jun) y F3 (16–30 jun), ventana expansiva, embargo 24 h, solo horas 00, 03, …, 21 UTC |
 | Score | `datos.score()` con las constantes oficiales `[25.360, 2.0652, 2.6776, 2.0876]` |
 | Pérdida de la red | `m7_unet_residual.perdida()`: Σ_v RMSE_v / c_v (alineada con la métrica) |
+| Pesos en el repo | `models/t3a_final_s{0..4}.pt` (#3). Los de B3 y T3c (`b3_final`, `e_t3c_final`) todavía no están subidos |
 
-**Lección clave de la sub #4:** la mezcla de modelos con **bases distintas** (GFS contra ridge) rindió más en el
-test (+0.0052) que en la CV (+0.0037). **La diversidad de miembros es hoy la palanca más rentable.**
+### Lecciones que guían todo lo demás
+
+1. **Diversidad de bases** (sub #4): la mezcla rindió más en el test (+0.0052) que en la CV (+0.0037).
+2. **Ver el GFS fuera del recorte** (B3): el GFS completo 17×13 capta la humedad que entra al dominio. La RH de
+   F2 bajó de 9.245 a 8.837.
+3. **Anclarse a lo que se entrenó con el pasado frena la extrapolación** (T3c): el ridge como entrada, ajustado con
+   febrero a junio, empeoraba las 4 variables. Quitarlo dio F3 +0.011. Es la misma lección de Doury (2023) y
+   Baño-Medina (2021). **Cualquier entrada nueva calculada con `Y` del train corre el mismo riesgo**; revisa P1.
+4. Con la sub #5, el LB subió lo mismo que la CV (+0.0088 contra +0.0081): **el juez F2/F3 está calibrado**.
 
 ### Archivos y puntos de enganche
 
@@ -85,7 +118,12 @@ La métrica es RMSE. Con RMSE, la predicción óptima es la **media condicional*
 
 **Ya probado y descartado (no repetir sin una razón nueva):** historia larga del GFS t−12..t+3 (R16),
 peso ×3 a horas evaluadas (R17), ancho 64 (R15), ruido en entradas (R14), rama global FiLM (R11),
-especialista de viento (R18), recalibración a·P+b (E4), 20 épocas (A3), early stopping con 5 días (R06).
+especialista de viento (R18), recalibración a·P+b (E4), 20 épocas (A3), early stopping con 5 días (R06),
+U-Net sobre ridge con recencia como miembro (`b_ridgew`, no suma a la mezcla), **ridge como entrada sobre la base
+con GFS 17×13** (T3c lo quitó: +0.011 en F3).
+
+**Ya en marcha en la cola E de Angelo (no duplicar):** `e_ctx` (contexto B2), `e_s16`, `e_sinfut` (sin horas
+futuras, C7), `e_u2g` (U-Net sobre ridge + GFS 17×13, como miembro diverso), `e_pr05` (pesos por régimen B1).
 
 ---
 
@@ -104,6 +142,14 @@ confirmar volumen y páginas antes de ponerla en el reporte.
 - **Hipótesis para nosotros:** un predictor por análogos **no es lineal** y captura patrones espaciales completos,
   algo que pide el D10. Además es distinto del ridge y del GFS, así que como base de una U-Net da un **miembro
   diverso**, que es lo que más rindió en el test (sub #4).
+- **Ajuste después de T3c (importante):** el ridge **como entrada** de la red frenaba la extrapolación porque es un
+  predictor ajustado con el `Y` del train. Los análogos tienen el mismo problema, y peor: solo pueden "copiar"
+  días del train. Por eso:
+  - **No** agregar los análogos como entrada de T3c (la antigua variante (d) queda descartada).
+  - Usarlos solo como **base de un miembro aparte** de la mezcla, en su versión **residual** anclada al GFS actual,
+    y dejar que m10 decida su peso.
+  - Comparar contra `b_ridgew`, que como miembro no sumó. Si los análogos tampoco suman, cerrar la idea.
+- **Estado:** Angelo la tomó (registro, 29-11). Coordinar con él antes de implementarla.
 - **Implementación:**
   1. Crear `experiments/m_analogos.py` copiando la estructura de `m2_ridge_oof.py`: mismos contextos, **mismo
      cross-fit** (bloques de 7 días, embargo 24 h) y mismo formato de salida
@@ -119,17 +165,16 @@ confirmar volumen y páginas antes de ponerla en el reporte.
      En `val`/`test`, solo en el train del contexto.
 - **Experimentos:**
   - (a) Score del predictor por análogos solo (`D.score`) en F2/F3, comparado con el ridge M1w.
-  - (b) U-Net sobre análogos, como miembro diverso:
+  - (b) U-Net sobre análogos, como miembro diverso. Usa la configuración de T3c, pero con los análogos como base
+    y **sin** `--ridge-in`:
     ```bash
-    python experiments/m7_unet_residual.py --sobre ridge --ridge oof/analogos_24h.npz --ridge-in --coords \
-        --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 \
+    python experiments/m7_unet_residual.py --sobre ridge --ridge oof/analogos_24h.npz --static 8 --gfs17 16 \
+        --coords --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 \
         --feats gfs_ventana,dem,hora,dem_desc,viento_relieve,dem_abrigo \
         --folds F2,F3 --semillas 0,1,2 --nombre t5_analogos
     ```
-  - (c) Mezcla con m10 (#3 + #2 + t5) y aplicar el punto 3 del protocolo.
-  - (d) Opcional: análogos como **entrada extra** manteniendo el ridge. Requiere un flag nuevo `--extra-in archivo.npz`
-    en `preparar()`, que repita la función interna `ridge(clave, m)` para el segundo archivo, normalice con el train
-    y lo agregue a `extra_a/extra_v`.
+  - (c) Mezcla con m10 (T3c + B3 + #3 + #2 + t5, referencia 0.4977) y aplicar el punto 3 del protocolo.
+  - ~~(d) análogos como entrada extra~~: **descartado** por la lección de T3c.
 - **Riesgos:** con ~4 meses hay pocos análogos para el régimen seco de julio (el test tiene 58 % de horas
   secas contra 33 % en el train). Por eso se usa la versión residual. k muy chico da ruido; probar k = 10 y 30.
 - **Costo:** bajo (numpy + sklearn PCA, minutos en CPU) más una U-Net de 3 semillas.
@@ -199,6 +244,8 @@ confirmar volumen y páginas antes de ponerla en el reporte.
   el bloque más seco, y (3) el peso por recencia (`--vida-media`). Al probar cualquier modelo nuevo, revisar
   siempre la **RH media predicha para julio y agosto** en el test (referencia: #3 = 54.09 / 59.18 %). Si un modelo
   "vuelve" hacia la humedad del train, desconfiar aunque gane en CV.
+- **Confirmado en nuestros datos:** T3c (quitar el ridge entrenado con el pasado como entrada) ganó +0.011 en F3,
+  el bloque más seco. Es la evidencia propia que conviene citar junto a estos artículos en el reporte.
 
 ### P6 · Respaldo teórico del juez ponderado (ya implementado)
 
@@ -248,9 +295,9 @@ confirmar volumen y páginas antes de ponerla en el reporte.
 
 | Prioridad | Ficha | Tipo | Costo | Ataca | Estado |
 |---|---|---|---|---|---|
-| 1 | P1 Análogos (miembro diverso) | Experimento | Bajo | Diversidad, D10, V1 | Pendiente |
-| 2 | P2 Selección de Caruana en m10 | Experimento | Muy bajo | Sobreajuste de la mezcla | Pendiente |
-| 3 | P3 Determinismo del notebook | Ingeniería | Bajo | V6, reproducibilidad | Pendiente |
+| 1 | P1 Análogos (miembro diverso, **no** como entrada) | Experimento | Bajo | Diversidad, D10, V1 | **Tomado por Angelo** |
+| 2 | P2 Selección de Caruana en m10 | Experimento | Muy bajo | Sobreajuste de la mezcla (ya son 4–5 miembros) | **Tomado por Angelo** (mezcla final) |
+| 3 | P3 Determinismo del notebook | Ingeniería | Bajo | V6, reproducibilidad | **Tomado por Angelo** |
 | 4 | P4 Veldkamp, Schulz y Lerch | Reporte | – | Justificación | Pendiente de citar |
 | 5 | P5 Baño-Medina (extrapolación) | Reporte y chequeo | – | Test más seco | Chequeo de RH siempre |
 | 6 | P6 Sugiyama (IWCV) | Reporte | – | – | Pendiente de citar |
@@ -264,23 +311,30 @@ confirmar volumen y páginas antes de ponerla en el reporte.
 Las filas "b" vienen de la sección 8 (ideas propias). Intercalarlas con las fichas según el costo: 8.4 y P2 son
 casi gratis y van primero.
 
+**Libres para Mauricio o Sophia** (Angelo ya tiene P1–P3 y la cola E): **8.4 suavizado temporal** (solo necesita los
+OOF de todas las horas de T3c), **8.2 forzamiento térmico** (feature nueva en `datos.py`, eje tiempo) y **8.3 GFS
+de las 00 UTC**. Las tres apuntan a V, que es el cuello de botella actual.
+
 Al terminar una ficha, actualiza su **Estado** en esta tabla y deja el detalle en `registor.md`.
 
 ## 8. Ideas propias (no bibliográficas) para cerrar la brecha con el primer puesto
 
 ### 8.1 Presupuesto de error: dónde rinde cada mejora
 
-Score = 1 − ¼ Σ_v RMSE_v / c_v. Con los RMSE de F3 del modelo #3 (RH 9.293, T 0.841, U 1.593, V 1.534):
+Score = 1 − ¼ Σ_v RMSE_v / c_v. Con los RMSE de F3 de **T3c** (RH 8.85, T 0.828, U 1.543, V 1.471), que dan
+1 − 0.5077 = 0.4923, igual al F3 registrado (0.4924):
 
-| Variable | RMSE/c actual | +score por bajar el RMSE en… | +score por bajar el RMSE 5 % |
+| Variable | RMSE/c actual (antes, #3) | +score por bajar el RMSE en… | +score por bajar el RMSE 5 % |
 |---|---|---|---|
-| RH | 0.367 | 1 % de RH → +0.0099 | +0.0046 |
-| T | 0.420 | 0.1 K → +0.0121 | +0.0051 |
-| U | 0.595 | 0.1 m/s → +0.0093 | +0.0074 |
-| **V** | **0.710** | 0.1 m/s → +0.0120 | **+0.0089** |
+| RH | 0.349 (0.367) | 1 % de RH → +0.0099 | +0.0044 |
+| T | 0.401 (0.420) | 0.1 K → +0.0121 | +0.0050 |
+| U | 0.576 (0.595) | 0.1 m/s → +0.0093 | +0.0072 |
+| **V** | **0.705 (0.710)** | 0.1 m/s → +0.0120 | **+0.0088** |
 
-- Para pasar de ~0.487 a ~0.51 hacen falta ~+0.023, por ejemplo un **5 % menos de error en las cuatro
-  variables** (+0.026). Ninguna mejora en una sola variable alcanza.
+- B3 y T3c mejoraron sobre todo RH, T y U. **V casi no se movió (0.710 → 0.705)** y es ahora el 35 % de la
+  pérdida. Es el cuello de botella.
+- Un 5 % menos de error en las cuatro variables suma ~+0.025. No sabemos cuánto falta para el primer puesto:
+  la sub #5 quedó 23.ª con 0.49564. **Pegar el top del leaderboard actual en `registor.md`** para fijar la meta.
 - **V es la variable más rentable.** El Callejón de Huaylas va de NNO a SSE, así que **V es casi la componente a lo
   largo del valle**: son los vientos de valle y montaña, con su peor hora a las 21 UTC (V4).
 
@@ -298,8 +352,11 @@ Score = 1 − ¼ Σ_v RMSE_v / c_v. Con los RMSE de F3 del modelo #3 (RH 9.293, 
   con horas faltantes usando las horas disponibles.
 - **Diferencia con lo ya probado:** R04 (`secuencia_dia`) iba en el ridge por píxel y sobreajustó (~120 muestras
   por ridge), y R16 agregaba 24 canales de historia. Esto son **pocos escalares con sentido físico, dentro de la U-Net**.
-- **Experimento:** T3a con 25 épocas + `--feats …,forzamiento_dia`, semillas 0–2, F2/F3. Mirar en especial V a las
-  18 y 21 UTC.
+- **Experimento:** **T3c** + `--feats …,forzamiento_dia` (comando de la sección 2), semillas 0–2, F2/F3. Mirar en
+  especial V a las 18 y 21 UTC.
+- **Ojo con el solapamiento:** el contraste costa–sierra ya podría estar aprendiéndolo el codificador del GFS 17×13
+  (`--gfs17`) y la cola E prueba `e_ctx` (medias del GFS de la hora). La amplitud térmica y la RH media **del día
+  completo** siguen siendo información nueva, porque la red solo ve t−2..t+2. Empezar por esas dos.
 
 ### 8.3 Idea B · Condición inicial del WRF (GFS de las 00 UTC del día)
 
@@ -329,7 +386,8 @@ Score = 1 − ¼ Σ_v RMSE_v / c_v. Con los RMSE de F3 del modelo #3 (RH 9.293, 
   pseudo-etiquetado, con un peso de 0.3 a 0.5 en las muestras del test; (3) predecir de nuevo.
 - **Validación honesta (obligatoria):** simular con F3 como "test". Pseudo-etiquetar F3 con un modelo entrenado
   sin F3, reentrenar y medir en F3. Aceptar solo si gana en F3 y en F2 (haciendo lo mismo con F2).
-- **Riesgo:** refuerza los sesgos del modelo (V2, V3). Probarlo al final y solo si sobra tiempo de GPU.
+- **Riesgo:** refuerza los sesgos del modelo (V2, V3). Probarlo al final y solo si sobra tiempo de GPU. Después de
+  T3c la brecha CV → LB se cerró (sub #5: +0.0081 contra +0.0088), así que esta idea perdió urgencia.
 - Nota: la U-Net usa `GroupNorm`, no `BatchNorm`, así que la adaptación de estadísticos de normalización
   (AdaBN) **no aplica**.
 

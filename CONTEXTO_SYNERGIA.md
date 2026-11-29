@@ -1,6 +1,6 @@
 # CONTEXTO DEL PROYECTO · Equipo SynergIA · Hackathon IA PUCP 2026
 
-> **Para la IA que lea esto:** este documento resume todo lo que el equipo sabe hasta el **viernes 27 de noviembre de 2026**. Úsalo como contexto base antes de responder. Las reglas de la sección 3 son **obligatorias**: si una sugerencia las rompe, el equipo queda descalificado. Si algo aquí contradice a las bases oficiales, **prevalecen las bases**. Los números de las secciones 7 y 8 son resultados reales medidos por el equipo; no los reemplaces por estimaciones.
+> **Para la IA que lea esto:** este documento resume todo lo que el equipo sabe hasta el **domingo 29 de noviembre de 2026, 03:43** (submission #5). El detalle experimental más reciente está siempre en `experiments/registor.md`, y las mejoras pendientes del modelo en `experiments/mejoras_bibliografia.md`. Úsalo como contexto base antes de responder. Las reglas de la sección 3 son **obligatorias**: si una sugerencia las rompe, el equipo queda descalificado. Si algo aquí contradice a las bases oficiales, **prevalecen las bases**. Los números de las secciones 7 y 8 son resultados reales medidos por el equipo; no los reemplaces por estimaciones.
 
 ---
 
@@ -28,7 +28,7 @@
 |---|---|---|---|---|
 | Sophia | Modelado (tabulares: ridge, LightGBM) | `saph1r0` (dueña del repo) | `saph1r0` (líder del equipo en Kaggle) | Mac M4 (PyTorch con backend MPS) |
 | Angelo | Modelado (red neuronal: U-Net, ensamble) | `Angel-Cs2004` | `angeloquispesuarez` | Arch Linux, Python 3.14 en venv; Kaggle T4 para entrenar |
-| Mauricio | Datos (eje tiempo) | — | `CoralMau` | — |
+| Mauricio | Datos (eje tiempo) | `CoralMau` | `CoralMau` | Windows 11 |
 | Jesús | Datos (eje espacio) | — | — | — |
 
 - **Nombre del equipo:** `SynergIA` (Kaggle y formulario deben coincidir exactamente).
@@ -158,6 +158,8 @@ id,RH,T,U,V
 ### Leaderboard público (25–26 nov)
 Top: 1.º wslm 0.50677 · 2.º NoTeX 0.50556 · 3.º SciTeX 0.50286 · 4.º AAATeX 0.49669 · 5.º ShadowBytes 0.49619 · … · 10.º Deep Thinkers 0.47743 · **SynergIA 0.42943 (puesto 11–12)**. Al 25 nov había ~19 equipos y 137 inscritos.
 
+**29 nov, 03:35:** SynergIA **0.49564 (puesto 23)** con la submission #5. El leaderboard creció mucho; falta registrar el top actual para medir la brecha.
+
 ---
 
 ## 5. La data
@@ -262,22 +264,33 @@ Xw, tw = make_windows(X, times)   # (horas, 3, 17, 13, 4) = [t-2, t-1, t]
 
 ### Repo del equipo: <https://github.com/saph1r0/ia_synergia_pucp>
 - Dueña: `saph1r0` (Sophia). Público. Creado desde la plantilla.
-- **Ramas:**
+- **Ramas (al 29 nov):**
   - `main`: plantilla sin cambios (solo *Initial commit*).
-  - `dev`: rama de integración.
-  - `feat/soph`: trabajo de Sophia (1 commit: *"Organiza experimentos fase 1-2 y submission 1 (LB 0.4294)…"*).
-  - `feat/angelo`: rama de Angelo, creada desde `feat/soph` (local).
-- **Contenido agregado por Sophia en `feat/soph`:**
+  - `dev`: rama de integración, **todavía vacía** (solo *Initial commit*). Nada se ha integrado por PR.
+  - `feat/soph`: submission #1 y un commit posterior *"Plan v2: cribado estructural S1–S5…"*.
+  - `feat/angelo`: **aquí está todo el trabajo del modelo** (D1–D12, M1–M11, submissions #2–#5). Angelo subió también el trabajo de datos de Mauricio y Jesús y el tabular de Sophia.
+  - `feat/mauricio`: `feat/angelo` + documentos de Mauricio (este archivo, `plan_trabajo_synergia.pdf`, `climate_model_emulator.pdf` y `experiments/mejoras_bibliografia.md`). Se mantiene al día con merges desde `feat/angelo`.
+- **Contenido principal de `feat/angelo`:**
 ```
 experiments/
-├── fase1_auditoria.py      ← auditoría y EDA físico (no entrena)
-├── fase2_validacion.py     ← CV temporal + baselines (contiene funciones reutilizables)
-├── sub1_moslin.py          ← submission #1 (importa de fase2_validacion.py)
-├── registor.md             ← registro de experimentos (vacío)
-└── fase1_figs/             ← T_vs_dem.png, ciclo_diurno.png, rmse_mapas_baseline.png
-.gitignore                  ← + data/, *.npz, submissions/*.csv
+├── datos.py                 ← juez único: cargar, gfs_interp, ventana, secuencia_dia, folds, pedir, score, catálogos, descriptores del DEM
+├── fase1_auditoria.py, fase2_validacion.py, sub1_moslin.py   ← trabajo inicial de Sophia
+├── m1_ridge_grid.py, m2_ridge_oof.py      ← ridge afinado y sus predicciones cross-fit (formato .npz por contexto)
+├── m3_lgbm_residual.py, m4_optuna_lgbm.py ← LightGBM residual
+├── m7_unet_residual.py      ← U-Net (flags: --sobre gfs|ridge, --gfs17, --static, --ridge-in, --vida-media, …)
+├── m10_ensamble.py          ← mezcla por variable sobre OOF
+├── c6_comparar.py           ← comparación pareada por semilla (cribado)
+├── a1_analisis_sub3.py      ← análisis de vulnerabilidades V1–V6
+├── d10_errores_viento.py, informe_D10_viento.md, informe_D10_tablas.md
+├── registor.md              ← registro de experimentos y planes v3.1/v4 (FUENTE DE VERDAD)
+├── mejoras_bibliografia.md  ← (solo en feat/mauricio) backlog de mejoras para agentes
+└── figs/dem/, figs/d10/, fase1_figs/
+models/t3a_final_s{0..4}.pt  ← pesos de la sub #3 (los de B3 y T3c aún no están subidos)
+submissions/sub_0{2,2b,3,5}*.json ← configuración de cada submission (miembros y pesos)
+train/submission_notebook.ipynb   ← notebook reproducible del ensamble (hay que pasarlo a la mezcla final)
 ```
-- **Aún no hay nada** en `train/submission_notebook.ipynb`, `models/` ni en el producto. README sigue siendo el de la plantilla.
+- `experiments/oof/` (predicciones fuera de fold) y `data/` están en `.gitignore`: solo existen en la máquina de Angelo.
+- El producto (`app/`) y el `README.md` todavía son los de la plantilla.
 - Funciones reutilizables de `fase2_validacion.py`: `find`, `hour`, `rmse`, `bilinear_weights`, `interp`, `lag_index`, `fit_clim`, `fit_bias`, `fit_mos`, `pred_mos`; constantes `VARS`, `CONST = [25.360, 2.0652, 2.6776, 2.0876]`, `EVAL_H = [0,3,...,21]`, `FOLDS`, `EMBARGO_H = 24`.
 - Angelo corrió `fase2_validacion.py` en su máquina y **reprodujo exactamente** los números de Sophia (sección 8).
 
@@ -332,8 +345,29 @@ Otros intentos medidos: corrección fija de lapse rate 6.5 K/km sobre GFS interp
 - **Chequeos:** 646,800 filas, mismo orden que el sample, sin NaN. Shift medio vs. climatología: RH −19.87, T −0.78, U −0.82, V −0.27.
 - **Calibración:** CV 0.410 (F3 0.404) → LB 0.429. La CV con constantes oficiales **predice bien el leaderboard** (el LB sale ~0.02 por encima, en la dirección esperada por el test más seco).
 
+### Submissions #2 a #5 (Angelo, 27–29 nov; detalle en `experiments/registor.md`)
+
+| # | Modelo | CV | LB público |
+|---|---|---|---|
+| 2 | U-Net residual sobre el ridge (EMA, 5 semillas) + LightGBM | 0.4672 (F1–F3) | 0.46977 |
+| 3 | `t3a`: U-Net sobre el **GFS(t) interpolado**, ridge con recencia como entrada, mapa aprendido de 8 canales, 5 semillas | 0.477 (F2/F3) | 0.48164 |
+| 4 | Mezcla por variable #3 + #2 | 0.4809 | 0.48684 |
+| **5** | **Mezcla por variable B3 + #3 + #2** | **0.4890** | **0.49564 (puesto 23)** |
+
+**Referencia vigente: T3c** = U-Net sobre GFS + **codificador del GFS completo 17×13** (`--gfs17 16`), **sin el ridge como entrada**, 25 épocas: F2 0.4920, F3 0.4924. RMSE en F3: RH 8.85, T 0.828, U 1.543, V 1.471. La mejor mezcla en CV (T3c + B3 + #3 + #2) da **0.4977**; aún no se envió.
+
+**Lecciones clave del modelado:**
+1. **La U-Net le gana al ridge** porque ve el patrón espacial completo (D10). En el ensamble del #2 pesaba ~70 %.
+2. **Base GFS mejor que base ridge** (T1: +0.015): corregir el GFS actual extrapola mejor al test seco.
+3. **Ver el GFS fuera del dominio** (B3) mejora la RH: capta la humedad que entra al dominio.
+4. **Quitar el ridge como entrada** (T3c, +0.011 en F3): un predictor ajustado con el pasado frena la extrapolación. Coincide con Doury et al. (2023).
+5. **La diversidad de bases rinde más en el test que en la CV** (sub #4).
+6. Con la sub #5, el LB subió lo mismo que la CV: **el juez F2/F3 está calibrado**.
+
+**Debilidades medidas (análisis de la sub #3, V1–V6):** más viento fuerte en el test (53 % de las horas contra 33 % en F2/F3); viento fuerte subestimado (−2 a −3.5 m/s), que no se corrige recalibrando; sesgo de RH por episodios; la vertiente oeste y las 21 UTC son lo peor; el notebook debe reproducir la mezcla final. **V es hoy el cuello de botella** (RMSE/c 0.705, 35 % de la pérdida).
+
 ### Brecha
-Primer puesto 0.507 → faltan **~0.078**. El modelo lineal por píxel no ve vecinos ni relieve circundante; ahí está el margen, sobre todo en viento.
+Al 25 nov el primer puesto tenía 0.507. Con 0.49564 estamos en el puesto 23, así que el leaderboard subió: **falta registrar el top actual**. El backlog de mejoras está en `experiments/mejoras_bibliografia.md`.
 
 ---
 
@@ -346,7 +380,8 @@ Primer puesto 0.507 → faltan **~0.078**. El modelo lineal por píxel no ve vec
 5. **Alineación con la métrica:**
    - Modelo separado por variable (ridge, LightGBM por variable): minimizar MSE por variable ya maximiza el score.
    - Modelo único con 4 salidas (red neuronal): usar como pérdida **Σ<sub>v</sub> RMSE<sub>v</sub>(batch)/c<sub>v</sub>**. El gradiente correcto pondera el MSE de cada variable por 1/(c<sub>v</sub>·R<sub>v</sub>), no por 1/c<sub>v</sub>². El starter (MSE sobre anomalías normalizadas) **no** está alineado.
-6. **Predecir residuos:** LightGBM y la U-Net predicen la **corrección sobre el ridge**, no el WRF directo. Motivo: los árboles no extrapolan y el test está fuera del rango de humedad del train; el ridge sí sigue al GFS hacia la estación seca.
+6. **Predecir residuos:** la U-Net predice la **corrección sobre el GFS(t) interpolado** (`--sobre gfs`, desde el T1), no el WRF directo. Al principio la base era el ridge; se cambió porque el GFS sigue mejor la estación seca del test, y en T3c se quitó también el ridge como entrada. Los árboles (LightGBM) ya no entran en la mezcla vigente.
+6b. **Protocolo de aceptación (Plan v3.1):** cribado con 3 semillas (media pareada ≥ +0.002 y positiva en F2 y en F3); aceptación con 5 semillas (≥ +0.003); miembro de la mezcla si suma ≥ +0.001 en F2 y en F3. El juez usa solo F2 y F3.
 7. **Isolation Forest descartado:** es detección de anomalías sin target; los extremos del WRF son física real y pesan mucho en el RMSE. **Random Forest:** no prioritario (mismo problema de extrapolación que el boosting, más lento).
 8. **Hiperparámetros:** grilla para 1–2 parámetros (λ del ridge); **Optuna (TPE)** con 40–80 pruebas para GBDT o la red. Decisiones estructurales (nuevas features) por **ablación**, de a una.
 9. **Ideas de features priorizadas:** hora desde el reinicio (00 UTC) en sen/cos; secuencia del GFS del día desde las 00 UTC; ventana t−2..t+2; DEM y derivadas (pendiente, orientación sen/cos, curvatura, TPI valle/cresta, desnivel sub-celda respecto a la celda GFS de 27 km); interacción viento–relieve (U·∂z/∂x + V·∂z/∂y); la predicción del ridge como input.
@@ -356,7 +391,11 @@ Primer puesto 0.507 → faltan **~0.078**. El modelo lineal por píxel no ve vec
 
 ## 10. Plan de trabajo vigente
 
-Documento completo: `plan_trabajo_synergia.md` / `.tex`. Resumen:
+Documento completo: `plan_trabajo_synergia.pdf` (versión 2, 27 nov). **Está superado** por los planes v3.1 y v4 escritos en `experiments/registor.md` (protocolo pareado, base GFS, juez ponderado, colas de experimentos B, C, D y E).
+
+**Estado de las tareas al 29 nov:** D1–D6 (Mauricio) y D8–D12 (Jesús) hechas; las subió Angelo. **D7 hecha**: análisis de Doury et al. (2023) con el PDF completo (`climate_model_emulator.pdf`), cuyas conclusiones están en `experiments/mejoras_bibliografia.md`. M1–M10 hechas. M11 (congelar) en curso: falta pasar el notebook a la mezcla final y subir los pesos de B3 y T3c.
+
+Resumen del plan v2 original:
 
 - **Meta:** subir de 0.4294 hacia el top 5 (~0.49–0.51) atacando el viento, y **congelar el modelo el domingo 29 nov, 23:59**. Desde el lunes 30: producto y pitch.
 - **Roles:**
@@ -393,8 +432,10 @@ Documento completo: `plan_trabajo_synergia.md` / `.tex`. Resumen:
 | 6 | Dujardin & Lehning, Wind-Topo (EPFL) | CNN multirresolución con descriptores topográficos; sustenta pendiente, orientación, curvatura y TPI. |
 | 7 | Lian et al. (2024), TerraWind, *GRL* | Factores topográficos multiescala mejoran el viento frente a interpolación y otros modelos DL. |
 | 8 | Mardani et al. (2025), CorrDiff, *Communications Earth & Environment* · arXiv:2309.15214 | Dos pasos: U-Net predice la media + difusión corrige el residuo (25→2 km, Taiwán). Sustenta predecir residuos. |
-| 9 | Doury et al. (2023), *Climate Dynamics* 60, 1751–1779 | Emulador de modelo regional con red neuronal: entrenamiento en horas, predicción casi instantánea. Argumento de costo para el pitch. |
+| 9 | Doury et al. (2023), *Climate Dynamics*, doi:10.1007/s00382-022-06343-9 (PDF en `climate_model_emulator.pdf`, CC BY 4.0; código en github.com/antoinedoury/RCM-Emulator) | **Leído completo (D7).** U-Net (~25 M parámetros) que emula un modelo regional a 12 km: error de 0.80–0.86 °C, supera a la regresión lineal por punto y a CDFt. Entrena en ~2 h en una GPU GTX 1080 Ti y predice en < 1 min (contra semanas de supercomputador). Entrenado solo con el pasado capta el 30 % del calentamiento: hay que cubrir el régimen que se va a predecir. Respalda la base GFS y T3c. |
 | 10 | Vandal et al. (2017), DeepSD, arXiv:1703.03126 | Downscaling como super-resolución de imágenes; supera a métodos celda por celda. |
+
+**Bibliografía adicional** (Veldkamp 2021, Delle Monache 2013, Caruana 2004, Sha 2020, Baño-Medina 2020 y 2021, Sugiyama 2007, Quesada-Chacón 2022, Lopez-Gomez 2023 y otros): fichas con la idea aplicable, el comando y el criterio de aceptación en `experiments/mejoras_bibliografia.md`.
 
 Cita obligatoria de la data (si se usa fuera de la competencia): Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Artificial Intelligence in Geosciences*, 6, 100143.
 
@@ -410,6 +451,11 @@ Cita obligatoria de la data (si se usa fuera de la competencia): Carhuancho, C.,
 - [ ] Revisar la *Guía del participante* (mencionada en las bases; no la tenemos) por detalles extra del repo o la rúbrica.
 - [ ] Verificar páginas y volúmenes de las citas antes de ponerlas en el reporte final.
 - [ ] Revocar el token de Kaggle de Angelo que se expuso en un chat y generar uno nuevo.
+- [ ] **Registrar el top actual del leaderboard** (al 29 nov estamos en el puesto 23 con 0.49564) para medir la brecha real.
+- [ ] Congelar el modelo: elegir la mezcla final (candidata: T3c + B3 + #3 + #2, CV 0.4977), subir los pesos de B3 y T3c a `models/`, pasar `train/submission_notebook.ipynb` a esa mezcla y actualizar `models/README.md` (todavía describe la #3).
+- [ ] Integrar el trabajo en `dev` por PR: hoy todo vive en `feat/angelo` y `feat/mauricio`.
+- [ ] Producto: elegir el usuario. La propuesta de Mauricio es una "ventana de cumbre" para andinistas y guías de Huaraz; las alternativas son riesgo de quemas para municipios y heladas para agricultores. Implementar `app/modelo.py` con el `predecir()` real y probar que reproduce el CSV de la submission.
+- [ ] Ojo para el producto: el modelo se entrenó con febrero a junio y en diciembre (época de lluvias) extrapola. Para el demo, mostrar también una fecha de julio con `--desde`.
 
 ---
 
