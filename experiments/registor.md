@@ -70,3 +70,74 @@ Base: R19 con semillas 0,1,2 en F2 y F3 (`t1_base`). Comparación con `c6_compar
 | T1d | C4: + mapa aprendido 8 | `oof/t1_static.npz` |
 | T1e | C3: pérdida ponderada por recencia (vida media 30 d) | `oof/t1_vm30.npz` |
 | T2a | C3: base sobre ridge con recencia 30 d (`ridge_M1w_24h.npz`) | `oof/t2_ridgew.npz` |
+
+### Resultados T1 (29-11, 00:30) · F2 y F3, semillas 0,1,2, ensamble de 3
+| id | variante | F2 | F3 | dif. pareada F2 / F3 | cribado |
+|----|----------|----|----|----------------------|---------|
+| T1a | base (ridge, como sub #2) | 0.4559 | 0.4529 | — | — |
+| T1b | **C1 sobre GFS + mapa 8 + ridge como entrada** | **0.4761** | **0.4688** | **+0.0143 / +0.0152** (6 de 6 > 0) | **PASA** |
+| T1c | C2 + h/23 | 0.4527 | 0.4521 | −0.0049 / +0.0000 | no pasa |
+| T1d | C4 + mapa 8 (sobre ridge) | 0.4586 | 0.4526 | −0.0016 / +0.0009 | no pasa |
+| T1e | C3 pérdida con recencia (sobre ridge) | — | — | cortada: la base cambió a GFS | — |
+Ridge con recencia 30 d (`ridge_M1w_24h.npz`): CV 0.4332 (F3 0.4187) vs 0.4230.
+Decisión: **C1 es la nueva base**. T2 (sobre ridge) se reemplaza por T3 sobre la base GFS.
+
+### Tanda T3 (reglas escritas antes de correr, 29-11 00:30) · referencia = T1b
+| id | variante | archivo |
+|----|----------|---------|
+| T3a | T1b con el ridge con recencia como entrada | `oof/t3_gfs_rw.npz` |
+| T3b | T1b + pérdida con recencia 30 d | `oof/t3_gfs_vm30.npz` |
+| T3c | T1b sin el ridge como entrada (más simple; base para la versión sin horas futuras) | `oof/t3_gfs_sinridge.npz` |
+Mismas reglas de cribado. T3c pasa si no empeora más de 0.002 (se prefiere por simple).
+
+### Resultados T3 (29-11, 01:00) · referencia T1b (F2 0.4761, F3 0.4688)
+| id | variante | F2 | F3 | dif. pareada F2 / F3 | cribado |
+|----|----------|----|----|----------------------|---------|
+| T3a | **T1b + ridge con recencia 30 d como entrada** | **0.4788** | **0.4722** | **+0.0036 / +0.0036** (6 de 6 > 0) | **PASA** |
+| T3b | T1b + pérdida con recencia 30 d | 0.4711 | 0.4655 | negativa | no pasa |
+| T3c | T1b sin ridge como entrada | — | — | pausada para generar la sub #3 | — |
+
+### Submission #3 (29-11, 01:17): `submissions/sub_03_unet_gfs.csv`
+T3a entrenada con todo el train (5 semillas, EMA, 30 ép.). Pesos: `models/t3a_final_s{0..4}.pt`.
+Chequeos: 646,800 filas, ids = sample, sin NaN; RH jul/ago 54.09/59.18 (sub #2: 53.34/57.97); p99 viento 10.53 m/s.
+Pendiente (protocolo): confirmar con 5 semillas en F2/F3 (aceptación) después de subir.
+**Aceptación T3a (5 semillas, 29-11 01:55):** F2 0.4802 vs 0.4566 (+0.0236), F3 0.4742 vs 0.4536 (+0.0206), media +0.0221 → **PASA**.
+RMSE F3: RH 9.293, T 0.841, U 1.593, V 1.534. OOF combinado en `oof/t3a_5s.npz`. La sub #3 queda confirmada.
+
+### Submission #3 en Kaggle: **LB 0.48164** (sub #2: 0.46977 → +0.012; en F2/F3 la mejora fue +0.022)
+
+### Análisis de la sub #3 (`a1_analisis_sub3.py`, 29-11)
+- Mejora en las 4 variables (rmse/c: RH 0.390→0.367, T 0.454→0.420, U 0.609→0.595, V 0.727→0.710), en las 8 horas y en ambas vertientes.
+- **V1 juez vs test:** viento fuerte = 33 % de las horas en F2/F3 pero 53 % en el test; con viento fuerte el modelo saca 0.440 (moderado 0.508). Explica que el LB subiera la mitad que el CV.
+- **V2 viento fuerte:** sesgo −2.0 m/s (8–10 m/s) y −3.5 (>10). Recalibración a·P+b cruzada F2↔F3: ganancia ≤ +0.001 (RH −0.005) → **E4 descartada**.
+- **V3 RH:** sesgo F3 −3.2 % por episodios (16–20 jun −5.5; 21–25 −0.2; 26–30 −3.3): no corregible con constante.
+- **V4 oeste y tarde:** vertiente oeste 0.423 vs este 0.574; 21 UTC 0.405, 09 UTC 0.407; borde oeste RMSE viento 1.73 vs interior 1.51.
+- **V5:** el #3 empeora frente al #2 en el 8.2 % de los píxeles → probar mezcla #2 + #3.
+- **V6 reproducibilidad:** el notebook sigue configurado como el #2; hay que pasarlo a T3a (+ ridge con recencia).
+- Test: 0 % de valores fuera del rango del train antes del recorte.
+
+## Plan v4 · Fase A (29-11, 02:20)
+- **A1 juez ponderado (IWCV, `datos.pesos_iw` + `score(w=)`):** la diferencia #3 − #2 ponderada a la mezcla del
+  test es +0.0217 a +0.0229 (sin pesos +0.0221), lejos del +0.012 del LB. La mezcla de regímenes NO explica la
+  caída en julio → el juez ponderado queda solo como reporte; E1 (reponderar por régimen) baja de prioridad.
+- **A2 mezcla (m10, ahora acepta modelos con solo F2/F3 y test en archivo aparte):** #3 + #2 = 0.4848 / 0.4770
+  (CV 0.4809, +0.0037 sobre el #3). Con LightGBM 0.4807 y con ridge 0.4803 → no suman.
+  Pesos #3/#2: RH 0.79/0.21, T 0.79/0.21, U 0.65/0.35, V 0.66/0.34.
+- **A3 épocas:** en las 4 curvas de T1b/T3a el pico (semilla 0) está en la época 25, no en la 30. Se prueba
+  `--epocas 25` y `--epocas 20` con semillas 0–2 en F2/F3 (`oof/t4_e25.npz`, `oof/t4_e20.npz`).
+- Fase B preparada en m7: `--gfs17 N` (B3, codificador convolucional del GFS 17×13 → 70×35 con la matriz exacta
+  de `gfs_interp`; verificada, dif. máx 6e-5), `--contexto` (B2), `--peso-regimen λ` (B1).
+
+### Submission #4 (29-11, 02:25): `sub_04_mezcla_u3_u2.csv` → **LB 0.48684** (+0.0052 sobre el #3)
+Mezcla por variable #3 (U-Net sobre GFS) + #2 (U-Net sobre ridge); pesos #3/#2: RH .79/.21, T .79/.21, U .65/.35, V .66/.34.
+En CV la mezcla sumaba +0.0037; en el LB sumó +0.0052. Junto con #3 − #2 (CV +0.022, LB +0.012), indica que en julio–agosto
+el modelo sobre ridge es relativamente mejor y que **la diversidad de bases rinde más en el test** que en F2/F3.
+Siguiente prioridad: miembros diversos (U-Net sobre ridge con recencia; T3c sin ridge de entrada; B3 GFS 17×13).
+
+### A3 (29-11, 02:42) · épocas de la U-Net sobre GFS (referencia: T3a, 30 ép.)
+| variante | F2 | F3 | dif. pareada F2 / F3 | cribado |
+|---|---|---|---|---|
+| 25 épocas (`t4_e25`) | 0.4817 | 0.4748 | +0.0066 / +0.0060 (6 de 6 > 0); ensamble +0.0029 / +0.0026 | **PASA** |
+| 20 épocas (`t4_e20`) | 0.4704 | 0.4696 | −0.0002 / +0.0040; ensamble −0.0084 / −0.0026 | no pasa |
+Nueva referencia de la base GFS: **25 épocas**. Cola nocturna (Fase B) en `oof/cola_b.sh`: b3_gfs17, b_ridgew (U-Net sobre ridge
+con recencia), b_t3c (GFS sin ridge de entrada), b2_ctx, b1_pr05, b4_s16 — semillas 0–2, F2/F3.

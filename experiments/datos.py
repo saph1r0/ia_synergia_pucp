@@ -633,11 +633,34 @@ def climatologia(Y: np.ndarray, t) -> dict:
     return {k: Y[h == k].mean(0) for k in np.unique(h)}
 
 
-def score(P: np.ndarray, Y: np.ndarray, P_clim: np.ndarray | None = None) -> dict:
+CELDAS_IW = ("regimen_viento", "regimen_humedad")
+
+
+def pesos_iw(idx_train, lam: float = 1.0, celdas=CELDAS_IW, clip=(0.1, 10.0)) -> np.ndarray:
+    """Pesos de importancia (Sugiyama et al. 2007) para horas del TRAIN (índices en Xtr): cuánto más (o menos)
+    frecuente es su régimen del GFS en las horas evaluadas del TEST que en este conjunto de horas.
+    w = (p_test(celda) / p_conjunto(celda)) ** lam, con suavizado +1 por celda, recorte `clip` y media 1.
+    Solo usa el GFS (entrada oficial); nunca la respuesta del test."""
+    cat = catalogo_horas()
+    tr = cat[cat.conjunto == "train"].set_index("idx").loc[np.asarray(idx_train)]
+    te = cat[(cat.conjunto == "test") & cat.evaluada]
+    clave = lambda df: df[list(celdas)].astype(str).agg("|".join, axis=1)
+    k_tr, k_te = clave(tr), clave(te)
+    todas = sorted(set(k_tr) | set(k_te))
+    n_tr = k_tr.value_counts().reindex(todas, fill_value=0) + 1
+    n_te = k_te.value_counts().reindex(todas, fill_value=0) + 1
+    ratio = (n_te / n_te.sum()) / (n_tr / n_tr.sum())
+    w = np.clip(ratio.loc[k_tr].to_numpy(np.float64) ** lam, *clip)
+    return w / w.mean()
+
+
+def score(P: np.ndarray, Y: np.ndarray, P_clim: np.ndarray | None = None, w: np.ndarray | None = None) -> dict:
     """Métrica oficial sobre arrays alineados (n,70,35,4) (pasar solo horas evaluadas).
     Devuelve RMSE por variable, la pérdida por variable (RMSE/c_v), el score oficial y, si se da
-    P_clim (predicción de la climatología del fold), el score local."""
-    r = np.sqrt(((P.astype(np.float64) - Y) ** 2).mean(axis=(0, 1, 2)))
+    P_clim (predicción de la climatología del fold), el score local.
+    w (n,) opcional: peso por hora (p. ej. pesos_iw) → score ponderado a la mezcla de días del test (IWCV)."""
+    e2 = ((P.astype(np.float64) - Y) ** 2).mean(axis=(1, 2))           # (n, 4)
+    r = np.sqrt(e2.mean(0) if w is None else (e2 * w[:, None]).sum(0) / w.sum())
     out = {f"rmse_{v}": float(x) for v, x in zip(VARS, r)}
     out.update({f"loss_{v}": float(x) for v, x in zip(VARS, r / CONST)})
     out["score_oficial"] = float(1 - (r / CONST).mean())
