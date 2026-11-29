@@ -141,3 +141,29 @@ Siguiente prioridad: miembros diversos (U-Net sobre ridge con recencia; T3c sin 
 | 20 épocas (`t4_e20`) | 0.4704 | 0.4696 | −0.0002 / +0.0040; ensamble −0.0084 / −0.0026 | no pasa |
 Nueva referencia de la base GFS: **25 épocas**. Cola nocturna (Fase B) en `oof/cola_b.sh`: b3_gfs17, b_ridgew (U-Net sobre ridge
 con recencia), b_t3c (GFS sin ridge de entrada), b2_ctx, b1_pr05, b4_s16 — semillas 0–2, F2/F3.
+
+### Fase B (29-11, 02:57–03:13) · referencia t4_e25 (F2 0.4817, F3 0.4748)
+| id | variante | F2 | F3 | dif. pareada F2 / F3 | ensamble F2 / F3 | cribado |
+|---|---|---|---|---|---|---|
+| B3 (`b3_gfs17`) | **+ codificador convolucional del GFS 17×13 (16 canales)** | **0.4865** | **0.4809** | +0.0022 / +0.0032 (6 de 6 > 0) | +0.0048 / +0.0061 | **PASA** |
+| `b_ridgew` | U-Net sobre ridge con recencia (30 ép.; ref. t1_base 0.4559 / 0.4529) | 0.4566 | 0.4462 | — | — | como miembro no suma (mezcla 0.4889 vs 0.4890) |
+B3 mejora sobre todo la RH (RMSE F2 9.245→8.837, F3 9.26→8.911): ver el GFS fuera del recorte capta la humedad que entra al dominio.
+Mezclas (pesos cruzados F2↔F3): B3+#2 0.4873 · B3+#3 0.4877 · **B3+#3+#2 0.4890** (F2 0.4929, F3 0.4852) · +b_ridgew 0.4889.
+Nueva referencia: **B3** (base GFS + GFS 17×13, 25 ép.). Cola `oof/cola_c.sh`: b3_final (5 semillas, todo el train) → c_t3c, c_ctx, c_pr05, c_s16.
+Incidente: la primera versión de la cola perdió el argumento vacío `--folds ""` (expansión sin comillas); corregido con "${@:2}".
+
+### Submission #5 (29-11, 03:35): `sub_05_mezcla_b3_u3_u2.csv` → **LB 0.49564** (+0.0088 sobre el #4; puesto 23)
+CV F2/F3 de la mezcla 0.4890 (+0.0081 sobre el #4): esta vez el LB subió lo mismo que el CV.
+Cola D (después de la C): `d_u2g` (U-Net sobre ridge + GFS 17×13, diversidad) y `d_u3e25_final` (#3 con 25 épocas, 5 semillas).
+
+### Cola C (29-11, 03:28–03:41) · referencia B3 (`b3_gfs17`: F2 0.4865, F3 0.4809)
+| id | variante | F2 | F3 | dif. pareada F2 / F3 | ensamble F2 / F3 | cribado |
+|---|---|---|---|---|---|---|
+| **T3c (`c_t3c`)** | **B3 SIN el ridge como entrada** | **0.4920** | **0.4924** | +0.0025 / **+0.0109** (6 de 6 > 0) | +0.0055 / +0.0115 | **PASA** |
+Con el GFS 17×13, el ridge de entrada (entrenado con feb–jun) frena la extrapolación a junio: quitarlo mejora las 4 variables
+(F3 RMSE: RH 8.91→8.85, T 0.854→0.828, U 1.583→1.543, V 1.503→1.471).
+Mezclas (pesos cruzados F2↔F3): T3c+#2 0.4960 · **T3c+B3+#3+#2 0.4977** (F2 0.5009, F3 0.4944; #5 = 0.4890).
+Nueva referencia: **T3c** (sobre GFS + GFS 17×13, sin ridge, 25 ép.). Colas C y D detenidas (usaban la base con ridge).
+Cola E: e_t3c_final (5 semillas, todo el train) → e_t3c_s34 (aceptación) → e_ctx, e_s16, e_sinfut (C7), e_u2g, e_pr05.
+Backlog de Mauricio (`feat/mauricio`, `experiments/mejoras_bibliografia.md`): se toma P1 (análogos, miembro diverso) y P3
+(determinismo del notebook); P2 (Caruana) para la mezcla final.
