@@ -133,3 +133,11 @@ Mezcla por variable #3 (U-Net sobre GFS) + #2 (U-Net sobre ridge); pesos #3/#2: 
 En CV la mezcla sumaba +0.0037; en el LB sumó +0.0052. Junto con #3 − #2 (CV +0.022, LB +0.012), indica que en julio–agosto
 el modelo sobre ridge es relativamente mejor y que **la diversidad de bases rinde más en el test** que en F2/F3.
 Siguiente prioridad: miembros diversos (U-Net sobre ridge con recencia; T3c sin ridge de entrada; B3 GFS 17×13).
+
+### A3 (29-11, 02:42) · épocas de la U-Net sobre GFS (referencia: T3a, 30 ép.)
+| variante | F2 | F3 | dif. pareada F2 / F3 | cribado |
+|---|---|---|---|---|
+| 25 épocas (`t4_e25`) | 0.4817 | 0.4748 | +0.0066 / +0.0060 (6 de 6 > 0); ensamble +0.0029 / +0.0026 | **PASA** |
+| 20 épocas (`t4_e20`) | 0.4704 | 0.4696 | −0.0002 / +0.0040; ensamble −0.0084 / −0.0026 | no pasa |
+Nueva referencia de la base GFS: **25 épocas**. Cola nocturna (Fase B) en `oof/cola_b.sh`: b3_gfs17, b_ridgew (U-Net sobre ridge
+con recencia), b_t3c (GFS sin ridge de entrada), b2_ctx, b1_pr05, b4_s16 — semillas 0–2, F2/F3.
