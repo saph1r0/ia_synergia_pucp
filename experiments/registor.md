@@ -461,3 +461,20 @@ también da 0.29 a los ~1,800 pasos (ép. 10). En Kaggle sigue `k_angelo_i1_e40`
 solo como referencia.
 **Corrección, escrita antes de correr (cola Q2):** `q_gru_l1` = `--lote-dias 1` (~122 pasos por época) y `--ema 0.9985`
 (la EMA cubre ~5 épocas, como en t3c), 30 épocas, F2/F3, semillas 0–2. Mismo criterio de I1. Después, I5 con λ = 0.3 (`r_ncl03`).
+
+### Revisión de Sophia (29-11, 19:00) · respuesta punto por punto
+1. **GFS t+1/t+2 sin confirmar:** correcto. Angelo pregunta por escrito a la organización. Si el 6-12 no hay respuesta escrita,
+   la 2.ª final será una mezcla **sin horas futuras** (`--lags -2,-1,0`; `e_sinfut` mide −0.006 en t3c), que se entrena
+   en Kaggle el 4–5 dic como seguro.
+2. **I7 (pseudo-etiquetas):** de acuerdo. Queda congelada hasta tener autorización escrita.
+3. **Sobreajuste a junio (F2+F3):** válido. F1 no se usa porque los miembros actuales solo tienen OOF de F2/F3
+   (`oof_idx` de 232 horas). **Acción:** antes de elegir las finales, reentrenar en F1 los miembros de las mezclas
+   candidatas (3 semillas, ~30–40 min en Kaggle) y exigir que el cambio no pierda en F1, que nunca se usó para decidir.
+   Aclaración: el ruido de ~0.003 es de **una** semilla; las comparaciones son pareadas, con 3–5 semillas.
+4. **I4 dentro del ruido:** I4 no reentrena nada (mismas predicciones, solo cambian los pesos), así que el ruido de
+   semilla no aplica. Bootstrap por días (300 réplicas): F2 Δ +0.0006, IC90 [+0.0002, +0.0010], P(Δ>0) 1.00;
+   F3 Δ +0.0005, IC90 [+0.0001, +0.0009], P(Δ>0) 0.97. Es chico pero estable. Igual se confirma en F1 (punto 3).
+5. **CV − LB variable:** de acuerdo. Las finales se eligen por CV (y por F1), nunca por el LB.
+6. **`recorte_fisico` con el rango de todo el train:** cierto en la CV, pero no afecta el resultado: en el test del #9 se
+   recortan **0 de 646,800** valores en T, U y V. El rango del train (U −19.8…26.9, V −17.6…17.5 m/s) está lejos de lo
+   que predice el modelo (U −15.1…17.5, V −16.1…10.3). Se deja como está.
