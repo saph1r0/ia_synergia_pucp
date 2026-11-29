@@ -83,6 +83,10 @@ class UNet(nn.Module):
         nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
 
     def forward(self, x, g=None):                           # x: (b, c, 70, 35); g: (b, 20, 17, 13)
+        a, b, c = self.codificar(x, g)
+        return self.decodificar(a, b, self.e3(c))
+
+    def codificar(self, x, g=None):
         if self.enc17 is not None:
             z = self.enc17(g)                                   # (b, n, 17, 13)
             z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
@@ -96,10 +100,75 @@ class UNet(nn.Module):
         if self.glob is not None:
             gam, bet = self.glob(g).chunk(2, 1)
             c = c * (1 + gam[..., None, None]) + bet[..., None, None]
-        c = self.e3(c)
+        return a, b, c
+
+    def decodificar(self, a, b, c):
         b = self.d2(torch.cat([self.s2(c), b], 1))
         a = self.d1(torch.cat([self.s1(b), a], 1))
         return self.sal(a)[..., :70, :35]
+
+
+class ParNCL(nn.Module):
+    """I5 · par de U-Net entrenadas juntas con aprendizaje de correlación negativa (Liu y Yao 1999). La predicción es
+    el promedio del par; `ambos` devuelve las dos salidas para la pérdida."""
+    def __init__(self, *args, **kw):
+        super().__init__()
+        self.n1, self.n2 = UNet(*args, **kw), UNet(*args, **kw)
+
+    def ambos(self, x, g=None):
+        return self.n1(x, g), self.n2(x, g)
+
+    def forward(self, x, g=None):
+        o1, o2 = self.ambos(x, g)
+        return (o1 + o2) / 2
+
+
+class ConvGRU(nn.Module):
+    """Celda GRU convolucional (Ballas et al. 2015; ConvLSTM de Shi et al. 2015 con compuertas GRU)."""
+    def __init__(self, c, k=3):
+        super().__init__()
+        self.zr = nn.Conv2d(2 * c, 2 * c, k, padding=k // 2)
+        self.h = nn.Conv2d(2 * c, c, k, padding=k // 2)
+
+    def forward(self, x, h):
+        z, r = torch.sigmoid(self.zr(torch.cat([x, h], 1))).chunk(2, 1)
+        return (1 - z) * h + z * torch.tanh(self.h(torch.cat([x, r * h], 1)))
+
+
+class UNetGRU(UNet):
+    """I1 · U-Net que recorre el día desde el reinicio del WRF (00 UTC): codificador por hora (pesos compartidos),
+    ConvGRU en el cuello de botella (18×10) con estado inicial 0 a las 00 UTC, y decodificador por hora.
+    La salida de la GRU entra sumada con una proyección que empieza en cero: al inicio la red es la U-Net normal."""
+    def __init__(self, *args, **kw):
+        super().__init__(*args, **kw)
+        c3 = self.s2.in_channels
+        self.gru = ConvGRU(c3)
+        self.mezcla = nn.Conv2d(c3, c3, 1)
+        nn.init.zeros_(self.mezcla.weight); nn.init.zeros_(self.mezcla.bias)
+
+    def forward(self, x, g=None):                           # x: (B, T, c, 70, 35); g: (B, T, cg, 17, 13)
+        B, T = x.shape[:2]
+        a, b, c = self.codificar(x.flatten(0, 1), None if g is None else g.flatten(0, 1))
+        c = self.e3(c)
+        cs = c.view(B, T, *c.shape[1:])
+        h, hs = torch.zeros_like(cs[:, 0]), []
+        for t in range(T):
+            h = self.gru(cs[:, t], h); hs.append(h)
+        c = c + self.mezcla(torch.stack(hs, 1).flatten(0, 1))
+        return self.decodificar(a, b, c)                    # (B·T, 4, 70, 35)
+
+
+def secuencias(meta):
+    """I1: posiciones (n_días, 24) de cada hora UTC del día en el arreglo de `meta` y máscara de horas reales.
+    Una hora que falta se rellena con la hora real más cercana del mismo día (máscara 0: no cuenta en la pérdida)."""
+    t = pd.to_datetime(meta["time"].to_numpy(), format="%Y%m%d%H")
+    dia = np.asarray(t.floor("D")); hh = t.hour.to_numpy()
+    S, Mk = [], []
+    for dd in np.unique(dia):
+        pos = np.where(dia == dd)[0]; hs = hh[pos]
+        fila = np.array([pos[np.abs(hs - k).argmin()] for k in range(24)])
+        S.append(fila); Mk.append(np.isin(np.arange(24), hs))
+    return np.array(S), np.array(Mk)
 
 
 def perdida(pred, obj, w=None, wv=None):
@@ -217,7 +286,7 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         w = w * D.pesos_iw(ma["idx"].to_numpy(), lam=peso_regimen)   # (E1 de Sophia es la misma idea)
         w = w / w.mean()
     t = lambda a: torch.from_numpy(np.ascontiguousarray(np.moveaxis(a, -1, 1))).float()
-    out = {"Xa": t(Xa), "Ra": t(Ya - ba), "Xv": t(Xv), "rv": bv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None,
+    out = {"Xa": t(Xa), "Ra": t(Ya - ba), "Xv": t(Xv), "rv": bv, "Yv": Yv, "mv": mv, "ma": ma, "Ga": None, "Gv": None,
            "sdr": torch.tensor(sdr, dtype=torch.float32).view(1, 4, 1, 1),
            "w_rec": torch.from_numpy(w.astype(np.float32)),
            "wv": torch.from_numpy(pesos_viento(Ya, peso_viento)[:, None]) if peso_viento else None,
@@ -246,8 +315,9 @@ def entrenar(Dt, args, semilla, evaluar=True):
     Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
     Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
     n_glob = int(np.prod(Ga.shape[1:])) if (Ga is not None and args.glob) else 0
-    net = UNet(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
-               n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1]).to(DEV)
+    ncl = getattr(args, "ncl", 0.0)
+    net = (ParNCL if ncl else UNet)(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
+                                    n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1]).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
     pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
@@ -269,10 +339,18 @@ def entrenar(Dt, args, semilla, evaluar=True):
             xb = Xa[b]
             if args.ruido > 0:                        # aumentación: ruido gaussiano en las entradas
                 xb = xb + args.ruido * torch.randn_like(xb)
-            with torch.autocast(DEV, dtype=torch.float16, enabled=amp):
-                out = net(xb, None if Ga is None else Ga[b])
-            out = out.float() * sdr
-            loss = perdida(out, Ra[b], Wa[b] if usar_w else None, None if Wv is None else Wv[b])
+            if ncl:                                   # I5: Σ pérdidas − λ · desacuerdo del par (MSE / c², vars activas)
+                o1, o2 = net.ambos(xb, None if Ga is None else Ga[b])
+                o1, o2 = o1 * sdr, o2 * sdr
+                div = (((o1 - o2) / 2) ** 2).mean((0, 2, 3)) / CONST.to(DEV) ** 2
+                loss = (perdida(o1, Ra[b], Wa[b] if usar_w else None) + perdida(o2, Ra[b], Wa[b] if usar_w else None)
+                        - ncl * (div * MASCARA_VARS.to(DEV)).sum())
+                out = (o1 + o2) / 2
+            else:
+                with torch.autocast(DEV, dtype=torch.float16, enabled=amp):
+                    out = net(xb, None if Ga is None else Ga[b])
+                out = out.float() * sdr
+                loss = perdida(out, Ra[b], Wa[b] if usar_w else None, None if Wv is None else Wv[b])
             if usar_vd:
                 loss = loss + perdida_vel_dir(out[:, 2:4], Ra[b][:, 2:4], Ba[b], args.lam_vel, args.lam_dir)
             opt.zero_grad(set_to_none=True); loss.backward()
@@ -290,6 +368,62 @@ def entrenar(Dt, args, semilla, evaluar=True):
                     if trial.should_prune():
                         raise optuna.TrialPruned()
     return (net if ema is None else ema.module), curva
+
+
+def entrenar_rec(Dt, args, semilla, evaluar=True):
+    """I1: como entrenar(), pero cada muestra es un día (24 horas en orden desde las 00 UTC); lote = --lote-dias días."""
+    torch.manual_seed(semilla); np.random.seed(semilla)
+    torch.backends.cudnn.benchmark = False; torch.backends.cudnn.deterministic = True
+    Xa, Ra, sdr = Dt["Xa"].to(DEV), Dt["Ra"].to(DEV), Dt["sdr"].to(DEV)
+    Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
+    S, Mk = secuencias(Dt["ma"])
+    S_t, Mk_t = torch.from_numpy(S).to(DEV), torch.from_numpy(Mk.astype(np.float32)).to(DEV)
+    net = UNetGRU(Xa.shape[1], base=args.base, drop=args.drop, n_static=args.static,
+                  n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1]).to(DEV)
+    opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
+    ld = args.lote_dias
+    pasos = args.epocas * int(np.ceil(len(S) / ld))
+    sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
+    g = torch.Generator(device="cpu").manual_seed(semilla)
+    ema = None
+    if args.ema > 0:
+        ema = torch.optim.swa_utils.AveragedModel(
+            net, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema))
+    curva = []
+    for ep in range(args.epocas):
+        net.train()
+        perm = torch.randperm(len(S), generator=g).to(DEV)
+        for i in range(0, len(S), ld):
+            b = perm[i:i + ld]; fil = S_t[b].reshape(-1)
+            xb = Xa[fil].view(len(b), 24, *Xa.shape[1:])
+            gb = None if Ga is None else Ga[fil].view(len(b), 24, *Ga.shape[1:])
+            out = net(xb, gb) * sdr
+            loss = perdida(out, Ra[fil], Mk_t[b].reshape(-1))
+            opt.zero_grad(set_to_none=True); loss.backward()
+            nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            opt.step(); sch.step()
+            if ema is not None:
+                ema.update_parameters(net)
+        if evaluar and ((ep + 1) % args.cada == 0 or ep + 1 == args.epocas) and Dt["Yv"] is not None:
+            P = predecir_rec(net if ema is None else ema.module, Dt)
+            ev = Dt["ev"]
+            curva.append((ep + 1, D.score(P[ev], Dt["Yv"][ev])["score_oficial"]))
+    return (net if ema is None else ema.module), curva
+
+
+@torch.no_grad()
+def predecir_rec(net, Dt):
+    """I1: predice el val/test día por día (las 24 horas en orden) y devuelve las horas reales, en el orden de Dt."""
+    net.eval()
+    Xv = Dt["Xv"].to(DEV); Gv = None if Dt["Gv"] is None else Dt["Gv"].to(DEV)
+    sdr = Dt["sdr"].to(DEV)
+    S, Mk = secuencias(Dt["mv"])
+    res = np.zeros((len(Xv), 4, 70, 35), np.float32)
+    for d_ in range(len(S)):
+        fil = torch.from_numpy(S[d_]).to(DEV)
+        o = (net(Xv[fil][None], None if Gv is None else Gv[fil][None]) * sdr).cpu().numpy()
+        res[S[d_][Mk[d_]]] = o[Mk[d_]]
+    return D.recorte_fisico(Dt["rv"] + np.moveaxis(res, 1, -1))
 
 
 @torch.no_grad()
@@ -367,6 +501,9 @@ def parser():
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
     ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
+    ap.add_argument("--ncl", type=float, default=0.0, help="I5: λ del aprendizaje de correlación negativa (par de U-Net)")
+    ap.add_argument("--recurrente", action="store_true", help="I1: U-Net + ConvGRU que recorre el día desde las 00 UTC")
+    ap.add_argument("--lote-dias", type=int, default=2, help="I1: días por lote (cada día = 24 horas)")
     ap.add_argument("--tta", default="", help="I3: deltas en celdas del GFS para el TTA desplazado, p. ej. 0.125,0.25")
     ap.add_argument("--guardar-folds", action="store_true", help="guarda los pesos de cada fold y semilla en models/")
     ap.add_argument("--folds", default="F1,F2,F3")
@@ -377,6 +514,9 @@ def parser():
 
 def main():
     a = parser().parse_args()
+    if a.recurrente:                                     # I1 necesita las 24 horas de cada día del val/test
+        a.pred_todas = True
+        assert not a.tta, "--tta no está implementado con --recurrente"
     global MASCARA_VARS
     MASCARA_VARS = torch.tensor([float(v in a.vars.split(",")) for v in D.VARS])
     feats = tuple(a.feats.split(","))
@@ -396,9 +536,13 @@ def main():
         Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
         Ps, curvas, nets = [], [], []
         for s in sem:
-            net, curva = entrenar(Dt, a, s)
-            Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
-                               Dt["sdr"]))
+            if a.recurrente:
+                net, curva = entrenar_rec(Dt, a, s)
+                Ps.append(predecir_rec(net, Dt))
+            else:
+                net, curva = entrenar(Dt, a, s)
+                Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
+                                   Dt["sdr"]))
             oof_Ps[s].append(Ps[-1]); curvas.append(curva)
             if a.guardar_folds:
                 torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_{fo}_s{s}.pt"))
@@ -443,9 +587,13 @@ def main():
         Ps, nets = [], []
         os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)
         for s in sem:
-            net, _ = entrenar(Dt, a, s, evaluar=False)
-            Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
-                               Dt["sdr"]))
+            if a.recurrente:
+                net, _ = entrenar_rec(Dt, a, s, evaluar=False)
+                Ps.append(predecir_rec(net, Dt))
+            else:
+                net, _ = entrenar(Dt, a, s, evaluar=False)
+                Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
+                                   Dt["sdr"]))
             torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_s{s}.pt"))
             if deltas:
                 nets.append(net)
