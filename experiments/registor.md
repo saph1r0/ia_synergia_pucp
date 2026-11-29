@@ -270,3 +270,9 @@ Para el #7 quedan: suavizado (8.4, cola G) y el especialista U,V con 5 semillas 
 a por variable elegido en un fold y medido en el otro: F3 +0.0006, F2 +0.0001 (media +0.0004). **No pasa** el cribado
 (≥ +0.002): descartado. Nota: `g_t3c_todas` repite la config de `c_t3c` con las mismas semillas y da F3 0.4909 vs 0.4924 →
 la GPU no es 100 % determinista (~±0.0015 en un ensamble de 3 semillas): refuerza P3 para el notebook.
+
+### Especialista U,V con 5 semillas (regla escrita a las 04:45, evaluada UNA vez) · 29-11 05:27
+Referencia: mezcla del #6 con T3c de 5 semillas = 0.4984 (F2 0.5021, F3 0.4946).
++ especialista (`f_vesp` + `f_vesp_s34`, solo U y V; RH/T = T3c): **0.5005 (F2 0.5038 +0.0017, F3 0.4972 +0.0026) → PASA**.
+RMSE U 1.543→1.529, V 1.420→1.412. Pesos: U t3c .22 / vesp .52 / u2 .19; V t3c .35 / vesp .41 / u2 .16.
+El final del suavizado (`g_t3c_final_todas`) se cortó: 8.4 no pasó. **CSV #7** = esta mezcla, cuando termine `f_vesp_final`.
