@@ -189,3 +189,6 @@ Pesos: RH t3c .56 / b3 .39 / u2 .05 · T t3c .50 / u3 .26 / u2 .19 / b3 .05 · U
   o podar miembros. Se decide con la mezcla final.
 - Se descartan por evidencia propia: P1(b) U-Net sobre análogos (análogos directos y `b_ridgew` no sumaron), 8.3 GFS 00 UTC
   (R04 y `rc_sec` no ayudaron), 8.5 pseudo-etiquetas (riesgo; brecha CV→LB ya cerrada).
+
+### Submission #6 en Kaggle: **LB 0.50479** (+0.0092 sobre el #5; puesto 14). CV +0.0087 → LB +0.0092: juez calibrado.
+Historial LB: 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → **0.50479**.
