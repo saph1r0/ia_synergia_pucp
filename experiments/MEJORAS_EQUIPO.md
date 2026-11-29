@@ -145,7 +145,7 @@ pesados y, promediados, se parecen a una U-Net. Prioridad baja.
 **F. Las 3 ideas que se cortaron** (final de la sección 3).
 
 ### Plan en marcha (29-11): las propuestas de Mauricio + este análisis
-Detalle de cada idea en [`propuestas_sub10.md`](propuestas_sub10.md); reglas y resultados en `registor.md`
+Resumen para buscar papers: [`plan_v5_investigacion.md`](plan_v5_investigacion.md). Detalle de cada idea en [`propuestas_sub10.md`](propuestas_sub10.md); reglas y resultados en `registor.md`
 (sección "Plan v5.1").
 
 | orden | idea | estado | papers |
