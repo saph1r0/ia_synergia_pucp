@@ -200,10 +200,10 @@ def main():
     todo = np.ones(len(idx), bool)
     Wg = ajustar_grupos(P, Y, todo, h, a.grupos, ajustar)
     if not a.grupos:                                         # formato de siempre: {variable: {modelo: peso}}
-        pesos = {v: dict(zip(nombres, np.round(Wg["todas/todos"][k], 2).tolist())) for k, v in enumerate(D.VARS)}
+        pesos = {v: dict(zip(nombres, np.round(Wg["todas/todos"][k], 4).tolist())) for k, v in enumerate(D.VARS)}
         print("pesos finales:", json.dumps(pesos))
     else:                                                    # E3: {grupo: {variable: {modelo: peso}}}
-        pesos = {g: {v: dict(zip(nombres, np.round(W[k], 2).tolist())) for k, v in enumerate(D.VARS)}
+        pesos = {g: {v: dict(zip(nombres, np.round(W[k], 4).tolist())) for k, v in enumerate(D.VARS)}
                  for g, W in Wg.items()}
         print("pesos finales por grupo:")
         for g, pv in pesos.items():
