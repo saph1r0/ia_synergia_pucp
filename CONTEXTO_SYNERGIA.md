@@ -267,7 +267,7 @@ Xw, tw = make_windows(X, times)   # (horas, 3, 17, 13, 4) = [t-2, t-1, t]
 - **Ramas (al 29 nov):**
   - `main`: plantilla sin cambios (solo *Initial commit*).
   - `dev`: rama de integración, **todavía vacía** (solo *Initial commit*). Nada se ha integrado por PR.
-  - `feat/soph`: submission #1 y un commit posterior *"Plan v2: cribado estructural S1–S5…"*.
+  - `feat/soph`: submission #1 y 2 commits del 29 nov hechos sobre una versión vieja de `feat/angelo` (`32caf87`). Traen la Tanda E y el Plan v2 de Sophia: `--amp`, Optuna para la U-Net (`m5_optuna_unet.py`), `--perdida-viento vel_dir`, `--peso-viento` (DenseLoss), `m10 --grupos` y `--recal-viento`, explicabilidad (`x1_explicabilidad.py`) e `investigacion_papers.md`. **No están integrados en `feat/angelo`** (el merge da conflictos en m7, m10 y registro) y sus resultados no están registrados. Ver `experiments/plan_sub7.md`, sección 2.
   - `feat/angelo`: **aquí está todo el trabajo del modelo** (D1–D12, M1–M11, submissions #2–#5). Angelo subió también el trabajo de datos de Mauricio y Jesús y el tabular de Sophia.
   - `feat/mauricio`: `feat/angelo` + documentos de Mauricio (este archivo, `plan_trabajo_synergia.pdf`, `climate_model_emulator.pdf` y `experiments/mejoras_bibliografia.md`). Se mantiene al día con merges desde `feat/angelo`.
 - **Contenido principal de `feat/angelo`:**
@@ -352,7 +352,10 @@ Otros intentos medidos: corrección fija de lapse rate 6.5 K/km sobre GFS interp
 | 2 | U-Net residual sobre el ridge (EMA, 5 semillas) + LightGBM | 0.4672 (F1–F3) | 0.46977 |
 | 3 | `t3a`: U-Net sobre el **GFS(t) interpolado**, ridge con recencia como entrada, mapa aprendido de 8 canales, 5 semillas | 0.477 (F2/F3) | 0.48164 |
 | 4 | Mezcla por variable #3 + #2 | 0.4809 | 0.48684 |
-| **5** | **Mezcla por variable B3 + #3 + #2** | **0.4890** | **0.49564 (puesto 23)** |
+| 5 | Mezcla por variable B3 + #3 + #2 | 0.4890 | 0.49564 (puesto 23) |
+| **6** | **Mezcla por variable T3c + B3 + #3 + #2** | **0.4977** | **0.50479 (puesto 14)** |
+
+**Primer puesto: 0.525** (anotado por Sophia el 29 nov ~01:40; 12 equipos sobre 0.505). **Brecha ≈ +0.020.** El plan para cerrarla está en `experiments/plan_sub7.md`.
 
 **Referencia vigente: T3c** = U-Net sobre GFS + **codificador del GFS completo 17×13** (`--gfs17 16`), **sin el ridge como entrada**, 25 épocas: F2 0.4920, F3 0.4924. RMSE en F3: RH 8.85, T 0.828, U 1.543, V 1.471. La mejor mezcla en CV (T3c + B3 + #3 + #2) da **0.4977**; aún no se envió.
 

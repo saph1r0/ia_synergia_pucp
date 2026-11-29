@@ -295,18 +295,22 @@ confirmar volumen y páginas antes de ponerla en el reporte.
 
 | Prioridad | Ficha | Tipo | Costo | Ataca | Estado |
 |---|---|---|---|---|---|
-| 1 | P1 Análogos (miembro diverso, **no** como entrada) | Experimento | Bajo | Diversidad, D10, V1 | **Tomado por Angelo** |
-| 2 | P2 Selección de Caruana en m10 | Experimento | Muy bajo | Sobreajuste de la mezcla (ya son 4–5 miembros) | **Tomado por Angelo** (mezcla final) |
-| 3 | P3 Determinismo del notebook | Ingeniería | Bajo | V6, reproducibilidad | **Tomado por Angelo** |
+| 1 | P1 Análogos (miembro diverso, **no** como entrada) | Experimento | Bajo | Diversidad, D10, V1 | **Hecho: no suma** (mezcla 0.4966 contra 0.4977). U-Net sobre análogos descartada por Angelo |
+| 2 | P2 Selección de Caruana en m10 | Experimento | Muy bajo | Sobreajuste de la mezcla (ya son 4–5 miembros) | **Hecho: mismo score que el símplex**; sirve para podar el #3 (−64 MB) |
+| 3 | P3 Determinismo del notebook | Ingeniería | Bajo | V6, reproducibilidad | Pendiente, al congelar (Angelo) |
 | 4 | P4 Veldkamp, Schulz y Lerch | Reporte | – | Justificación | Pendiente de citar |
 | 5 | P5 Baño-Medina (extrapolación) | Reporte y chequeo | – | Test más seco | Chequeo de RH siempre |
 | 6 | P6 Sugiyama (IWCV) | Reporte | – | – | Pendiente de citar |
 | 7 | P7 Salida auxiliar (Sha) | Experimento | Medio | Generalización | Solo si sobra tiempo |
 | 8 | P8 Pérdidas de extremos | Producto o miembro | Medio | V2 | Solo producto |
-| 1b | 8.4 Suavizado temporal | Post-proceso | Muy bajo | Varianza | Pendiente |
-| 2b | 8.2 Forzamiento térmico del día | Experimento | Bajo | V, U a las 21 UTC | Pendiente |
-| 3b | 8.3 GFS de las 00 UTC | Experimento | Bajo | Todas | Pendiente |
-| 9 | 8.5 Pseudo-etiquetas | Experimento | Alto | Cambio de distribución | Solo al final |
+| 1b | 8.4 Suavizado temporal | Post-proceso | Muy bajo | Varianza | **En curso** (cola G: `m7 --pred-todas` + `m_suavizado.py`) |
+| 2b | 8.2 Forzamiento térmico del día | Experimento | Bajo | V, U a las 21 UTC | **Descartada**: F2 −0.017. Las entradas constantes por día dejan que la red memorice días |
+| 3b | 8.3 GFS de las 00 UTC | Experimento | Bajo | Todas | **Descartada** por Angelo (R04 y `rc_sec` no ayudaron) |
+| 9 | 8.5 Pseudo-etiquetas | Experimento | Alto | Cambio de distribución | **Descartada** por Angelo (la brecha CV → LB ya se cerró) |
+
+> **Siguiente paso (29-11, después de la sub #6, LB 0.50479):** el plan priorizado para la sub #7 en adelante, que
+> integra el código de Sophia (`feat/soph`: Optuna, pérdida de velocidad y dirección, DenseLoss, mezcla por zona
+> y hora), está en **`experiments/plan_sub7.md`**. Empezar por ahí.
 
 Las filas "b" vienen de la sección 8 (ideas propias). Intercalarlas con las fichas según el costo: 8.4 y P2 son
 casi gratis y van primero.
