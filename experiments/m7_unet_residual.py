@@ -142,7 +142,7 @@ def matriz_interp() -> np.ndarray:
 def gfs_crudo(base, idx, lags=D.LAGS):
     """GFS original 17×13 (fila 0 = sur) en t+lag -> (n, 4·len(lags), 17, 13)."""
     d = D._datos()
-    X, t = (d["Xtr"], d["ttr"]) if base == "train" else (d["Xte"], d["tte"])
+    X, t = D.gfs_bruto(base), (d["ttr"] if base == "train" else d["tte"])    # I3: con el desplazamiento activo
     W = np.concatenate([X[D.indice_lag(t, L)[0]] for L in lags], -1)[idx]
     return np.moveaxis(W, -1, 1).astype(np.float32)
 
@@ -162,7 +162,9 @@ def pesos_viento(Y, alfa, ref=None):
 
 
 def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", lead=False, vida_media=None,
-             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False, peso_viento=0.0):
+             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False, peso_viento=0.0, gnorm=None):
+    # gnorm: (media, desv) del GFS 17×13 a usar en vez de calcularlas (I3: entradas con el GFS desplazado,
+    # normalizadas como las originales).
     """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final').
     sobre='ridge': la red corrige la predicción del ridge (como en la sub #2).
     sobre='gfs'  : la red corrige el GFS(t) interpolado (C1); su salida se escala por la desviación del
@@ -227,7 +229,11 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
     if glob:
         Ga = gfs_crudo("train", ma["idx"].to_numpy(), lags)
         Gv = gfs_crudo("test" if contexto == "final" else "train", mv["idx"].to_numpy(), lags)
-        mu = Ga.astype(np.float64).mean((0, 2, 3), keepdims=True); sd = Ga.astype(np.float64).std((0, 2, 3), keepdims=True) + 1e-6
+        if gnorm is None:
+            mu = Ga.astype(np.float64).mean((0, 2, 3), keepdims=True); sd = Ga.astype(np.float64).std((0, 2, 3), keepdims=True) + 1e-6
+        else:
+            mu, sd = gnorm
+        out["gnorm"] = (mu, sd)
         out["Ga"] = torch.from_numpy(((Ga - mu) / sd).astype(np.float32))
         out["Gv"] = torch.from_numpy(((Gv - mu) / sd).astype(np.float32))
     return out
@@ -302,6 +308,43 @@ def predecir(net, Xv, rv, Gv=None, sdr=None):
     return D.recorte_fisico(rv + np.moveaxis(res, 1, -1))
 
 
+def desplazamientos_tta(delta):
+    """I3: los 4 corrimientos del GFS (filas = N/S, columnas = E/O, en celdas GFS) que se suman al original."""
+    return [(delta, 0.0), (-delta, 0.0), (0.0, delta), (0.0, -delta)]
+
+
+def deltas_tta(texto):
+    """'0.25' o '0.25,0.125' -> [0.25, 0.125] (se ignoran los 0). El primero es el que va a oof_P / test_P."""
+    return [float(x) for x in str(texto).split(",") if x.strip() and float(x) > 0]
+
+
+def entradas_tta(contexto, R, feats, a, kw, Dt):
+    """I3: {δ: [(Xv, rv, Gv) para cada corrimiento]} con el GFS desplazado. Se rearman con preparar() dentro de
+    D.desplazado(); la normalización de las features (pedir) y del GFS 17×13 (gnorm) y la escala sdr son las del
+    GFS original. La base de la predicción también se desplaza si es el GFS (--sobre gfs); el ridge precalculado, no."""
+    extras = {}
+    for delta in deltas_tta(a.tta):
+        extras[delta] = []
+        for dd in desplazamientos_tta(delta):
+            with D.desplazado(*dd):
+                Ds = preparar(contexto, R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, gnorm=Dt.get("gnorm"),
+                              **kw)
+            extras[delta].append((Ds["Xv"], Ds["rv"], Ds["Gv"]))
+            del Ds
+    return extras
+
+
+def predecir_tta(net, Dt, extras):
+    """Devuelve (predicción sin TTA, {δ: predicción con TTA de ese δ}). Sin `extras`, el dict queda vacío."""
+    g = lambda G: None if G is None else G.to(DEV)
+    P0 = predecir(net, Dt["Xv"].to(DEV), Dt["rv"], g(Dt["Gv"]), Dt["sdr"])
+    con = {}
+    for delta, extra in extras.items():
+        Ps = [P0] + [predecir(net, Xv.to(DEV), rv, g(Gv), Dt["sdr"]) for Xv, rv, Gv in extra]
+        con[delta] = np.mean(Ps, 0).astype(np.float32)
+    return P0, con
+
+
 def parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--feats", default="gfs_ventana,dem,hora")
@@ -337,6 +380,10 @@ def parser():
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
     ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
+    ap.add_argument("--tta", default="0",
+                    help="I3: promedia la predicción con el GFS corrido ±δ celdas al N/S y al E/O (5 versiones). "
+                         "Varios δ separados por coma se prueban con el mismo entrenamiento; el 1.º va a oof_P/test_P. "
+                         "0 = no")
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
@@ -357,17 +404,33 @@ def main():
               peso_regimen=a.peso_regimen, todas=a.pred_todas, peso_viento=a.peso_viento)
     oof_all_idx, oof_all_P = [], []
     oof_idx, oof_P, oof_Ps, filas = [], [], {s: [] for s in sem}, []
+    dts = deltas_tta(a.tta)                                  # I3
+    oof_P0, oof_Pd = [], {dl: [] for dl in dts}              # I3: OOF sin TTA y con cada δ (solo con --tta)
     for fo in [x for x in a.folds.split(",") if x]:
         t0 = time.time()
         Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
-        Ps, curvas = [], []
+        extras = entradas_tta(fo, R, feats, a, kw, Dt) if dts else {}
+        Ps, P0s, Pds, curvas = [], [], {dl: [] for dl in dts}, []
         for s in sem:
             net, curva = entrenar(Dt, a, s)
-            Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
-                               Dt["sdr"]))
+            p0, con = predecir_tta(net, Dt, extras)
+            Ps.append(con[dts[0]] if dts else p0); P0s.append(p0)
+            for dl in dts:
+                Pds[dl].append(con[dl])
             oof_Ps[s].append(Ps[-1]); curvas.append(curva)
         P = np.mean(Ps, 0)                                   # ensamble de semillas (M9)
         ev = Dt["ev"]                                        # se puntúa solo en las horas evaluadas
+        if dts:                                              # I3: el mismo entrenamiento sin TTA, para comparar pareado
+            P0 = np.mean(P0s, 0)
+            oof_P0.append(P0[ev])
+            txt = []
+            for dl in dts:
+                Pm = np.mean(Pds[dl], 0)[ev]
+                oof_Pd[dl].append(Pm)
+                txt.append(f"delta {dl:g}: {D.score(Pm, Dt['Yv'][ev])['score_oficial']:.4f}")
+            print(f"{fo}: sin TTA {D.score(P0[ev], Dt['Yv'][ev])['score_oficial']:.4f} | con TTA " + " | ".join(txt),
+                  flush=True)
+        del extras
         if a.pred_todas:                                     # 8.4: predicciones de todas las horas del val
             oof_all_idx.append(Dt["mv"]["idx"].to_numpy()); oof_all_P.append(P)
             for s_ in sem:
@@ -391,17 +454,31 @@ def main():
         out.update({f"oof_P_s{s}": np.concatenate(v) for s, v in oof_Ps.items()})   # para comparar pareado (C6)
         if oof_all_idx:
             out.update(oof_all_idx=np.concatenate(oof_all_idx), oof_all_P=np.concatenate(oof_all_P))
+        if oof_P0:
+            Ytr = D._datos()["Ytr"]
+            out["oof_P_sintta"] = np.concatenate(oof_P0)
+            for nombre_, lst in [("sin TTA", oof_P0)] + [(f"TTA delta {dl:g}", oof_Pd[dl]) for dl in dts]:
+                sc_ = [D.score(p, Ytr[i])["score_oficial"] for p, i in zip(lst, oof_idx)]
+                print(f"CV {nombre_}: {np.mean(sc_):.4f} | por fold {np.round(sc_, 4).tolist()}", flush=True)
+            out.update({f"oof_P_tta{dl:g}": np.concatenate(oof_Pd[dl]) for dl in dts})
+            print(f"(oof_P = TTA con delta {dts[0]:g})", flush=True)
     if a.final:
         Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
-        Ps = []
+        extras = entradas_tta("final", R, feats, a, kw, Dt) if dts else {}
+        Ps, P0s, Pds = [], [], {dl: [] for dl in dts}
         os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)
         for s in sem:
             net, _ = entrenar(Dt, a, s, evaluar=False)
-            Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
-                               Dt["sdr"]))
+            p0, con = predecir_tta(net, Dt, extras)
+            Ps.append(con[dts[0]] if dts else p0); P0s.append(p0)
+            for dl in dts:
+                Pds[dl].append(con[dl])
             torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_s{s}.pt"))
         Pt, ev = np.mean(Ps, 0), Dt["ev"]
         out.update(test_idx=Dt["mv"]["idx"].to_numpy()[ev], test_P=Pt[ev])
+        if dts:
+            out["test_P_sintta"] = np.mean(P0s, 0)[ev]
+            out.update({f"test_P_tta{dl:g}": np.mean(Pds[dl], 0)[ev] for dl in dts})
         if a.pred_todas:
             out.update(test_all_idx=Dt["mv"]["idx"].to_numpy(), test_all_P=Pt)
     sufijo = "" if filas else "_test"

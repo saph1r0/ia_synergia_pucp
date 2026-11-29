@@ -383,3 +383,16 @@ Ataca V en valles y crestas del oeste (10 % de los píxeles = 32 % del error de 
 **Criterio:** cribado vs `c_t3c` / `f_vesp` con las mismas semillas: Δ media ≥ +0.002 y positiva en F2 y en F3 → finales
 de 5 semillas. Si no llega pero el U o el V mejoran en ambos folds, se prueba como reemplazo del miembro en la mezcla del
 #9 (+0.001 en F2 y en F3).
+
+### Cola P (29-11) · I3 TTA con el GFS desplazado · escrito ANTES de correr
+`m7 --tta 0.25,0.125`: al predecir, el GFS crudo 17×13 se corre ±δ celdas al norte/sur y al este/oeste
+(`datos.desplazado`, interpolación lineal, borde repetido) y se promedian las 5 predicciones. Se rearman todas las
+entradas derivadas del GFS (ventana, viento_relieve, abrigo_dinamico, rama 17×13 y la base GFS), con la
+normalización y la escala `sdr` del GFS original; el ridge precalculado no se desplaza. Un solo entrenamiento sirve para
+todos los δ: el `.npz` guarda `oof_P_sintta` (idéntico a una corrida sin `--tta`, verificado con datos sintéticos),
+`oof_P_tta0.25`, `oof_P_tta0.125` y `oof_P` = el primer δ (igual con `test_P_*`). Hipótesis: el GFS ubica mal frentes
+y chorros por unos km; promediar sobre esa incertidumbre baja el RMSE, sobre todo en U y V.
+**Criterio (por miembro, pareado dentro del mismo `.npz`):** el mejor δ debe dar ≥ +0.001 sobre `oof_P_sintta` en F2 y
+en F3; ese δ se fija para todos los miembros (no se elige por variable ni por fold). Si pasa en t3c, vesp y rht → la
+mezcla del #9 con los OOF con TTA (pesos reajustados fuera de fold) debe ganar ≥ +0.001 en F2 y en F3 → finales con
+`--tta δ` → CSV #10.

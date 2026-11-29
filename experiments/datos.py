@@ -81,6 +81,61 @@ def hora(t) -> np.ndarray:
     return np.array([int(k[-2:]) for k in np.asarray(t, dtype=str)])
 
 
+# ----------------------------------------------------------------------------- I3: GFS desplazado (TTA)
+# Desplazamiento activo del GFS crudo, en fracciones de celda GFS (filas hacia el norte, columnas hacia el este).
+# Solo lo cambia `desplazado()`; con (0, 0) todo es idéntico a antes.
+_DESPL: tuple[float, float] = (0.0, 0.0)
+
+
+def _desplazar_eje(X: np.ndarray, d: float, eje: int) -> np.ndarray:
+    """X'(i) = X(i − d) a lo largo de `eje`, con interpolación lineal; en los bordes se repite la última celda."""
+    n = X.shape[eje]
+    pos = np.clip(np.arange(n, dtype=np.float64) - d, 0, n - 1)
+    i0 = np.minimum(np.floor(pos).astype(int), n - 2)
+    f = (pos - i0).astype(np.float32)
+    forma = [1] * X.ndim; forma[eje] = n; f = f.reshape(forma)
+    return (1 - f) * np.take(X, i0, axis=eje) + f * np.take(X, i0 + 1, axis=eje)
+
+
+def desplazar_gfs(X: np.ndarray, di: float, dj: float) -> np.ndarray:
+    """Corre el campo del GFS (n,17,13,c), fila 0 = sur, `di` celdas al norte y `dj` celdas al este."""
+    if di:
+        X = _desplazar_eje(X, di, 1)
+    if dj:
+        X = _desplazar_eje(X, dj, 2)
+    return X.astype(np.float32)
+
+
+def gfs_bruto(base: str) -> np.ndarray:
+    """GFS crudo (n,17,13,4) de 'train' o 'test' con el desplazamiento activo (I3). Sin desplazamiento = cargar()."""
+    d = _datos()
+    X = d["Xtr"] if base == "train" else d["Xte"]
+    return X if _DESPL == (0.0, 0.0) else desplazar_gfs(X, *_DESPL)
+
+
+class desplazado:
+    """I3 · `with D.desplazado(0.25, 0): ...` → todo lo que se derive del GFS (gfs_interp de las features, ventana,
+    viento_relieve, abrigo_dinamico, rama 17×13 de m7) usa el GFS corrido ese tanto. La normalización de pedir()
+    se sigue calculando SIN desplazar. Al salir se borran de la caché las features desplazadas."""
+
+    def __init__(self, di: float, dj: float):
+        self.d = (float(di), float(dj))
+
+    def __enter__(self):
+        global _DESPL
+        self.previo, _DESPL = _DESPL, self.d
+        return self
+
+    def __exit__(self, *exc):
+        global _DESPL
+        _DESPL = self.previo
+        if self.d != (0.0, 0.0) and self.d != self.previo:
+            c = _datos()
+            for k in [k for k in c if isinstance(k, tuple) and k[:1] == ("_F",) and k[-1] == self.d]:
+                del c[k]
+        return False
+
+
 # ----------------------------------------------------------------------------- GFS -> grilla WRF
 def gfs_interp(X: np.ndarray) -> np.ndarray:
     """Interpolación bilineal del GFS (n,17,13,c) a la grilla WRF -> (n,70,35,c) float32.
@@ -185,10 +240,10 @@ def _base(conjunto: str) -> str:
 def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], bool]:
     """Devuelve (array, nombres_de_canales, es_estatica). Dinámicas: (n,70,35,c). Estáticas: (70,35,c)."""
     d = _datos()
-    key = ("_F", nombre, base, tuple(lags))
+    key = ("_F", nombre, base, tuple(lags), _DESPL)       # I3: cada desplazamiento del GFS tiene su caché
     if key in d:
         return d[key]
-    X, t = (d["Xtr"], d["ttr"]) if base == "train" else (d["Xte"], d["tte"])
+    X, t = gfs_bruto(base), (d["ttr"] if base == "train" else d["tte"])
     if nombre == "gfs":                                   # GFS interpolado en t (4)
         A, nm, est = gfs_interp(X), [f"gfs_{v}_t0" for v in VARS], False
     elif nombre == "gfs_ventana":                         # GFS interpolado en t+lag (4·len(lags))
@@ -334,7 +389,8 @@ def pedir(conjunto: str = "train", fold=None, horas=None, pixeles=None,
             fn = None if base == "test" or fold is None else (fold["nombre"] if isinstance(fold, dict) else fold)
             kn = ("_N", nm, fn, tuple(lags))
             if kn not in d:
-                ref = A if est else _feature(nm, "train", lags)[0][idx_norm]
+                with desplazado(0.0, 0.0):                    # I3: la normalización nunca usa el GFS desplazado
+                    ref = A if est else _feature(nm, "train", lags)[0][idx_norm]
                 ref = ref.reshape(-1, ref.shape[-1]).astype(np.float64)
                 d[kn] = (ref.mean(0).astype(np.float32), (ref.std(0) + 1e-6).astype(np.float32))
             mu, sd = d[kn]
