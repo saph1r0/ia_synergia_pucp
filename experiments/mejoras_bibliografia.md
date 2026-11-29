@@ -256,10 +256,90 @@ confirmar volumen y páginas antes de ponerla en el reporte.
 | 6 | P6 Sugiyama (IWCV) | Reporte | – | – | Pendiente de citar |
 | 7 | P7 Salida auxiliar (Sha) | Experimento | Medio | Generalización | Solo si sobra tiempo |
 | 8 | P8 Pérdidas de extremos | Producto o miembro | Medio | V2 | Solo producto |
+| 1b | 8.4 Suavizado temporal | Post-proceso | Muy bajo | Varianza | Pendiente |
+| 2b | 8.2 Forzamiento térmico del día | Experimento | Bajo | V, U a las 21 UTC | Pendiente |
+| 3b | 8.3 GFS de las 00 UTC | Experimento | Bajo | Todas | Pendiente |
+| 9 | 8.5 Pseudo-etiquetas | Experimento | Alto | Cambio de distribución | Solo al final |
+
+Las filas "b" vienen de la sección 8 (ideas propias). Intercalarlas con las fichas según el costo: 8.4 y P2 son
+casi gratis y van primero.
 
 Al terminar una ficha, actualiza su **Estado** en esta tabla y deja el detalle en `registor.md`.
 
-## 8. Fuentes verificadas
+## 8. Ideas propias (no bibliográficas) para cerrar la brecha con el primer puesto
+
+### 8.1 Presupuesto de error: dónde rinde cada mejora
+
+Score = 1 − ¼ Σ_v RMSE_v / c_v. Con los RMSE de F3 del modelo #3 (RH 9.293, T 0.841, U 1.593, V 1.534):
+
+| Variable | RMSE/c actual | +score por bajar el RMSE en… | +score por bajar el RMSE 5 % |
+|---|---|---|---|
+| RH | 0.367 | 1 % de RH → +0.0099 | +0.0046 |
+| T | 0.420 | 0.1 K → +0.0121 | +0.0051 |
+| U | 0.595 | 0.1 m/s → +0.0093 | +0.0074 |
+| **V** | **0.710** | 0.1 m/s → +0.0120 | **+0.0089** |
+
+- Para pasar de ~0.487 a ~0.51 hacen falta ~+0.023, por ejemplo un **5 % menos de error en las cuatro
+  variables** (+0.026). Ninguna mejora en una sola variable alcanza.
+- **V es la variable más rentable.** El Callejón de Huaylas va de NNO a SSE, así que **V es casi la componente a lo
+  largo del valle**: son los vientos de valle y montaña, con su peor hora a las 21 UTC (V4).
+
+### 8.2 Idea A · Indicadores del forzamiento térmico del día (para V y U)
+
+- **Física:** el viento de valle de la tarde depende de cuánto se calienta el terreno (sol y nubes). El GFS de
+  entrada no trae radiación ni nubes, pero hay **indicadores** dentro de la data oficial:
+  - la amplitud térmica del GFS en el día (T máx − T mín de las horas 00–23 UTC de ese día);
+  - la RH media del día (más nubes → menos calentamiento);
+  - el contraste térmico entre las celdas GFS de la costa y las de la sierra o la selva, con el GFS crudo 17×13.
+- **Es legal:** `test.npz` trae las 24 horas de cada día, y usar horas futuras del GFS **no es fuga**
+  (contexto, sección 5).
+- **Implementación:** una feature nueva `forzamiento_dia` en `datos._feature()`. Usa solo el GFS, sin `Y`, así
+  que puede ir ahí. Son 3 a 5 escalares por hora difundidos a 70×35, normalizados por `pedir()`. Manejar los días
+  con horas faltantes usando las horas disponibles.
+- **Diferencia con lo ya probado:** R04 (`secuencia_dia`) iba en el ridge por píxel y sobreajustó (~120 muestras
+  por ridge), y R16 agregaba 24 canales de historia. Esto son **pocos escalares con sentido físico, dentro de la U-Net**.
+- **Experimento:** T3a con 25 épocas + `--feats …,forzamiento_dia`, semillas 0–2, F2/F3. Mirar en especial V a las
+  18 y 21 UTC.
+
+### 8.3 Idea B · Condición inicial del WRF (GFS de las 00 UTC del día)
+
+- **Física:** el WRF se reinicia cada día a las 00 UTC desde el GFS. El WRF de la hora h depende del **estado
+  inicial** (GFS de 00 UTC) más h horas de evolución. Hoy la red ve t−2..t+2 y la hora, pero no el estado inicial.
+- **Implementación:** feature `gfs_00utc` con los 4 canales del GFS interpolado de las 00 UTC de ese día (ya se
+  calcula dentro de `secuencia_dia()` como `sec_00utc_*`; separarlos), junto con `--lead`.
+- **Experimento:** igual que la Idea A, como ablación separada (una feature por vez).
+
+### 8.4 Idea C · Suavizado temporal de la predicción (post-proceso, sin reentrenar)
+
+- **Razón:** cada hora se predice por separado, pero el residuo (WRF − GFS) es suave en el tiempo. Promediar con
+  las horas vecinas reduce varianza. `test.npz` trae todas las horas, así que se pueden predecir t−1 y t+1.
+- **Implementación:** P'(t) = (1 − 2a)·P(t) + a·[P(t−1) + P(t+1)], aplicado **al residuo** (P − GFS_interp) y por
+  variable. Elegir a ∈ {0, 0.05, …, 0.3} en F2 y medir en F3, y al revés. No cruzar las 00 UTC (reinicio del WRF:
+  ahí el residuo salta).
+- **Requisito:** OOF del modelo en **todas** las horas, no solo las evaluadas: `pedir(..., solo_eval=False)` en la
+  validación.
+- **Costo:** muy bajo. Es lo más barato de esta sección.
+
+### 8.5 Idea D · Auto-entrenamiento con el test (pseudo-etiquetas), con cautela
+
+- **Razón:** la brecha principal es el **cambio de distribución** hacia julio (CV +0.022 → LB +0.012 en el #3).
+  Las pseudo-etiquetas son una técnica común en Kaggle para adaptarse al test usando solo sus entradas.
+- **Es legal:** usa solo `X` del test (data oficial) y predicciones propias; es reproducible desde el notebook.
+- **Implementación:** (1) predecir el test con el ensamble final; (2) reentrenar la U-Net con train + test
+  pseudo-etiquetado, con un peso de 0.3 a 0.5 en las muestras del test; (3) predecir de nuevo.
+- **Validación honesta (obligatoria):** simular con F3 como "test". Pseudo-etiquetar F3 con un modelo entrenado
+  sin F3, reentrenar y medir en F3. Aceptar solo si gana en F3 y en F2 (haciendo lo mismo con F2).
+- **Riesgo:** refuerza los sesgos del modelo (V2, V3). Probarlo al final y solo si sobra tiempo de GPU.
+- Nota: la U-Net usa `GroupNorm`, no `BatchNorm`, así que la adaptación de estadísticos de normalización
+  (AdaBN) **no aplica**.
+
+### 8.6 Selección de las 2 submissions finales
+
+- El privado es ~70 % de los días del test. Elegir (a) **la mejor mezcla en CV** y (b) **una distinta** (por ejemplo
+  con otras bases o sin el miembro más arriesgado), no dos casi iguales. La sub #4 mostró que la diversidad rinde
+  más en el test que en la CV.
+
+## 9. Fuentes verificadas
 
 - Veldkamp et al. 2021: <https://arxiv.org/abs/2007.04005> · <https://www.knmi.nl/research/publications/statistical-postprocessing-of-wind-speed-forecasts-using-convolutional-neural-networks>
 - Sha et al. 2020: <https://impacts.ucar.edu/en/publications/deep-learning-based-gridded-downscaling-of-surface-meteorological-4/>
