@@ -348,3 +348,14 @@ se pausó: se correrá una sola vez con la configuración final.
 | `m_u2_vesp` | especialista U,V sobre la base del #2 | — | 0.5049 / 0.4988 (+0.0003 / +0.0001) | no pasa |
 La señal de la curva de 1 semilla (pico en la ép. 20) no se sostuvo con 3 semillas en F3. **No hay #9; el #8 sigue siendo el mejor.**
 Se corre el notebook reproducible una sola vez con la configuración final del #8.
+
+### Notebook reproducible · corrida completa con la configuración del #8 (29-11, 09:31–10:56)
+- `jupyter nbconvert --execute train/submission_notebook.ipynb`: **0 celdas con error**; D1–D11 OK; los 6 miembros entrenados
+  desde cero (5 semillas c/u) en 1 h 25 min. CSV: 646,800 filas, mismos ids y orden que el #8, sin NaN; RH media jul/ago
+  54.89 / 59.62 %; p99 del viento 10.19 m/s.
+- **Diferencia con el CSV #8** (RMS): RH 0.84, T 0.10, U 0.15, V 0.13 (correlación ≥ 0.9985). Por miembro, la diferencia es
+  menor que la esperada entre dos ensambles de 5 semillas independientes (t3c: RH 1.37 vs 2.00, T 0.14 vs 0.18, U 0.24 vs 0.30,
+  V 0.21 vs 0.27; esperado = desv. entre semillas × √(2/5), medida en el OOF de t3c). Se explica por la aleatoriedad de la GPU
+  con las mismas semillas, no por diferencias de configuración. Score esperado igual al del #8.
+- **Decisión:** el #8 queda como configuración final (congelada). Lo que queda para el score (10 semillas, ~+0.001) duplicaría el
+  tiempo del notebook (~3 h) y el tamaño de los pesos.
