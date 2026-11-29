@@ -151,3 +151,7 @@ B3 mejora sobre todo la RH (RMSE F2 9.245→8.837, F3 9.26→8.911): ver el GFS 
 Mezclas (pesos cruzados F2↔F3): B3+#2 0.4873 · B3+#3 0.4877 · **B3+#3+#2 0.4890** (F2 0.4929, F3 0.4852) · +b_ridgew 0.4889.
 Nueva referencia: **B3** (base GFS + GFS 17×13, 25 ép.). Cola `oof/cola_c.sh`: b3_final (5 semillas, todo el train) → c_t3c, c_ctx, c_pr05, c_s16.
 Incidente: la primera versión de la cola perdió el argumento vacío `--folds ""` (expansión sin comillas); corregido con "${@:2}".
+
+### Submission #5 (29-11, 03:35): `sub_05_mezcla_b3_u3_u2.csv` → **LB 0.49564** (+0.0088 sobre el #4; puesto 23)
+CV F2/F3 de la mezcla 0.4890 (+0.0081 sobre el #4): esta vez el LB subió lo mismo que el CV.
+Cola D (después de la C): `d_u2g` (U-Net sobre ridge + GFS 17×13, diversidad) y `d_u3e25_final` (#3 con 25 épocas, 5 semillas).
