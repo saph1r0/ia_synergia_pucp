@@ -115,3 +115,15 @@ RMSE F3: RH 9.293, T 0.841, U 1.593, V 1.534. OOF combinado en `oof/t3a_5s.npz`.
 - **V5:** el #3 empeora frente al #2 en el 8.2 % de los píxeles → probar mezcla #2 + #3.
 - **V6 reproducibilidad:** el notebook sigue configurado como el #2; hay que pasarlo a T3a (+ ridge con recencia).
 - Test: 0 % de valores fuera del rango del train antes del recorte.
+
+## Plan v4 · Fase A (29-11, 02:20)
+- **A1 juez ponderado (IWCV, `datos.pesos_iw` + `score(w=)`):** la diferencia #3 − #2 ponderada a la mezcla del
+  test es +0.0217 a +0.0229 (sin pesos +0.0221), lejos del +0.012 del LB. La mezcla de regímenes NO explica la
+  caída en julio → el juez ponderado queda solo como reporte; E1 (reponderar por régimen) baja de prioridad.
+- **A2 mezcla (m10, ahora acepta modelos con solo F2/F3 y test en archivo aparte):** #3 + #2 = 0.4848 / 0.4770
+  (CV 0.4809, +0.0037 sobre el #3). Con LightGBM 0.4807 y con ridge 0.4803 → no suman.
+  Pesos #3/#2: RH 0.79/0.21, T 0.79/0.21, U 0.65/0.35, V 0.66/0.34.
+- **A3 épocas:** en las 4 curvas de T1b/T3a el pico (semilla 0) está en la época 25, no en la 30. Se prueba
+  `--epocas 25` y `--epocas 20` con semillas 0–2 en F2/F3 (`oof/t4_e25.npz`, `oof/t4_e20.npz`).
+- Fase B preparada en m7: `--gfs17 N` (B3, codificador convolucional del GFS 17×13 → 70×35 con la matriz exacta
+  de `gfs_interp`; verificada, dif. máx 6e-5), `--contexto` (B2), `--peso-regimen λ` (B1).

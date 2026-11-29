@@ -49,12 +49,20 @@ class Bloque(nn.Module):
 
 
 class UNet(nn.Module):
-    def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0):
+    def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0, n_gfs17=0, c_gfs17=20):
         super().__init__()
         c1, c2, c3 = base, 2 * base, 4 * base
         # mapa estático aprendido (C4): n_static canales propios de cada píxel, empiezan en cero
         self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
         cin = cin + n_static
+        # B3: codificador convolucional sobre el GFS completo 17×13 (incluye el margen fuera del dominio WRF);
+        # sus mapas se llevan a 70×35 con la misma interpolación bilineal de datos.gfs_interp (matriz fija)
+        self.enc17 = None
+        if n_gfs17:
+            self.enc17 = nn.Sequential(nn.Conv2d(c_gfs17, 32, 3, padding=1), nn.GELU(),
+                                       nn.Conv2d(32, 32, 3, padding=1), nn.GELU(), nn.Conv2d(32, n_gfs17, 1))
+            self.register_buffer("M17", torch.from_numpy(matriz_interp()))      # (221, 2450)
+            cin = cin + n_gfs17
         # rama global (opcional): GFS completo 17×13 (con el margen alrededor del dominio) -> FiLM
         self.glob = None
         if n_glob:
@@ -75,6 +83,10 @@ class UNet(nn.Module):
         nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
 
     def forward(self, x, g=None):                           # x: (b, c, 70, 35); g: (b, 20, 17, 13)
+        if self.enc17 is not None:
+            z = self.enc17(g)                                   # (b, n, 17, 13)
+            z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
+            x = torch.cat([x, z], 1)
         if self.static is not None:
             x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
         x = F.pad(x, (0, 5, 0, 2), mode="replicate")        # -> 72 × 40 (divisible por 4)
@@ -100,6 +112,13 @@ def perdida(pred, obj, w=None):
 
 
 # ----------------------------------------------------------------------------- datos
+def matriz_interp() -> np.ndarray:
+    """Matriz (221, 2450) de la interpolación bilineal GFS 17×13 → WRF 70×35 de datos.gfs_interp
+    (se obtiene pasando cada celda del GFS como imagen unitaria)."""
+    base = np.eye(17 * 13, dtype=np.float32).reshape(17 * 13, 17, 13, 1)
+    return D.gfs_interp(base).reshape(17 * 13, 70 * 35).astype(np.float32)
+
+
 def gfs_crudo(base, idx, lags=D.LAGS):
     """GFS original 17×13 (fila 0 = sur) en t+lag -> (n, 4·len(lags), 17, 13)."""
     d = D._datos()
@@ -109,7 +128,7 @@ def gfs_crudo(base, idx, lags=D.LAGS):
 
 
 def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", lead=False, vida_media=None,
-             lags=D.LAGS):
+             lags=D.LAGS, ctx=False, peso_regimen=None):
     """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final').
     sobre='ridge': la red corrige la predicción del ridge (como en la sub #2).
     sobre='gfs'  : la red corrige el GFS(t) interpolado (C1); su salida se escala por la desviación del
@@ -143,6 +162,15 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         for m, ex in ((ma, extra_a), (mv, extra_v)):
             hl = (m["hora_utc"].to_numpy(np.float32) / 23 * 2 - 1)[:, None, None, None]
             ex.append(np.broadcast_to(hl, (len(m), 70, 35, 1)))
+    if ctx:                                                 # B2: medias del GFS de la hora en el dominio
+        cat = D.catalogo_horas()
+        cols = ["u_gfs", "v_gfs", "vel_gfs", "rh_gfs", "t_gfs"]
+        ca = cat[cat.conjunto == "train"].set_index("idx").loc[ma["idx"].to_numpy(), cols].to_numpy(np.float64)
+        cv = cat[cat.conjunto == ("test" if contexto == "final" else "train")].set_index("idx") \
+            .loc[mv["idx"].to_numpy(), cols].to_numpy(np.float64)
+        mu, sd = ca.mean(0), ca.std(0) + 1e-6
+        extra_a.append(np.broadcast_to(((ca - mu) / sd)[:, None, None, :].astype(np.float32), (len(ma), 70, 35, 5)))
+        extra_v.append(np.broadcast_to(((cv - mu) / sd)[:, None, None, :].astype(np.float32), (len(mv), 70, 35, 5)))
     Xa = np.concatenate([Xa] + extra_a, -1).astype(np.float32)
     Xv = np.concatenate([Xv] + extra_v, -1).astype(np.float32)
     # C3: peso por recencia = 0.5 ** (días antes del final del train / vida media), media 1
@@ -151,14 +179,17 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         ts = pd.to_datetime(ma["time"], format="%Y%m%d%H")
         w = 0.5 ** (np.asarray((ts.max() - ts) / pd.Timedelta(days=1), dtype=np.float64) / vida_media)
         w = w / w.mean()
+    if peso_regimen:                                        # B1: reponderar hacia la mezcla de regímenes del test
+        w = w * D.pesos_iw(ma["idx"].to_numpy(), lam=peso_regimen)
+        w = w / w.mean()
     t = lambda a: torch.from_numpy(np.ascontiguousarray(np.moveaxis(a, -1, 1))).float()
     out = {"Xa": t(Xa), "Ra": t(Ya - ba), "Xv": t(Xv), "rv": bv, "Yv": Yv, "mv": mv, "Ga": None, "Gv": None,
            "sdr": torch.tensor(sdr, dtype=torch.float32).view(1, 4, 1, 1),
            "w_rec": torch.from_numpy(w.astype(np.float32)),
            "eval_a": torch.from_numpy(np.isin(ma["hora_utc"].to_numpy(), D.EVAL_H))}
     if glob:
-        Ga = gfs_crudo("train", ma["idx"].to_numpy())
-        Gv = gfs_crudo("test" if contexto == "final" else "train", mv["idx"].to_numpy())
+        Ga = gfs_crudo("train", ma["idx"].to_numpy(), lags)
+        Gv = gfs_crudo("test" if contexto == "final" else "train", mv["idx"].to_numpy(), lags)
         mu = Ga.astype(np.float64).mean((0, 2, 3), keepdims=True); sd = Ga.astype(np.float64).std((0, 2, 3), keepdims=True) + 1e-6
         out["Ga"] = torch.from_numpy(((Ga - mu) / sd).astype(np.float32))
         out["Gv"] = torch.from_numpy(((Gv - mu) / sd).astype(np.float32))
@@ -173,11 +204,12 @@ def entrenar(Dt, args, semilla, evaluar=True):
     Xv = Dt["Xv"].to(DEV)
     sdr = Dt["sdr"].to(DEV)
     Wa = ((1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()) * Dt["w_rec"]).to(DEV)
-    usar_w = args.peso_eval != 1 or bool(args.vida_media)
+    usar_w = args.peso_eval != 1 or bool(args.vida_media) or bool(args.peso_regimen)
     Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
     Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
-    n_glob = 0 if Ga is None else int(np.prod(Ga.shape[1:]))
-    net = UNet(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static).to(DEV)
+    n_glob = int(np.prod(Ga.shape[1:])) if (Ga is not None and args.glob) else 0
+    net = UNet(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
+               n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1]).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
     pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
@@ -240,6 +272,9 @@ def main():
     ap.add_argument("--ridge", default=RIDGE24, help="archivo del ridge de 24 h (p. ej. oof/ridge_M1w_24h.npz)")
     ap.add_argument("--lead", action="store_true", help="canal h/23 de horas desde el reinicio del WRF (C2)")
     ap.add_argument("--static", type=int, default=0, help="canales del mapa estático aprendido (C4)")
+    ap.add_argument("--gfs17", type=int, default=0, help="B3: canales del codificador convolucional del GFS 17×13")
+    ap.add_argument("--contexto", action="store_true", help="B2: medias del GFS de la hora como mapas constantes")
+    ap.add_argument("--peso-regimen", type=float, default=None, help="B1: λ de los pesos de importancia por régimen")
     ap.add_argument("--vida-media", type=float, default=None, help="días; pondera por recencia la pérdida (C3)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
     ap.add_argument("--folds", default="F1,F2,F3")
@@ -254,11 +289,12 @@ def main():
     D.cargar()
     R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge)))
     lags = tuple(int(x) for x in a.lags.split(","))
-    kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags)
+    kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, ctx=a.contexto,
+              peso_regimen=a.peso_regimen)
     oof_idx, oof_P, oof_Ps, filas = [], [], {s: [] for s in sem}, []
     for fo in [x for x in a.folds.split(",") if x]:
         t0 = time.time()
-        Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob, **kw)
+        Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
         Ps, curvas = [], []
         for s in sem:
             net, curva = entrenar(Dt, a, s)
@@ -284,7 +320,7 @@ def main():
                "folds": np.array([f[0] for f in filas]), "semillas": np.array(sem)}
         out.update({f"oof_P_s{s}": np.concatenate(v) for s, v in oof_Ps.items()})   # para comparar pareado (C6)
     if a.final:
-        Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob, **kw)
+        Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
         Ps = []
         os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)
         for s in sem:

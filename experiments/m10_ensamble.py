@@ -65,33 +65,42 @@ def main():
     a = ap.parse_args()
     d = D.cargar()
     f = {x["nombre"]: x["val_eval"] for x in D.folds()}
-    idx = np.concatenate([f[k] for k in FOLDS])
-    fold = np.concatenate([[k] * len(f[k]) for k in FOLDS])
+    abrir = lambda r: np.load(r if os.path.isabs(r) else os.path.join(AQUI, r))
+    # cada modelo: nombre=oof.npz  o  nombre=oof.npz:test.npz (test en un archivo aparte)
+    archivos = []
+    for m in a.modelos:
+        n, ruta = m.split("=", 1)
+        r_oof, _, r_test = ruta.partition(":")
+        archivos.append((n, abrir(r_oof), abrir(r_test) if r_test else None))
+    # se usan solo los folds que tienen TODOS los modelos (p. ej. F2 y F3 si alguno no tiene F1)
+    folds_ok = [k for k in FOLDS if all(set(f[k]) <= set(o["oof_idx"].tolist()) for _, o, _ in archivos)]
+    print("folds usados:", folds_ok)
+    idx = np.concatenate([f[k] for k in folds_ok])
+    fold = np.concatenate([[k] * len(f[k]) for k in folds_ok])
     Y = d["Ytr"][idx]
     nombres, P, T = [], [], []
-    for m in a.modelos:
-        n, ruta = m.split("=")
-        o = np.load(ruta if os.path.isabs(ruta) else os.path.join(AQUI, ruta))
+    for n, o, ot in archivos:
         pos = {k: i for i, k in enumerate(o["oof_idx"].tolist())}
         P.append(D.recorte_fisico(o["oof_P"][[pos[i] for i in idx]]))
-        if "test_P" in o:
-            tp = {k: i for i, k in enumerate(o["test_idx"].tolist())}
-            T.append(D.recorte_fisico(o["test_P"][[tp[i] for i in sorted(tp)]]))
+        src = ot if ot is not None else (o if "test_P" in o else None)
+        if src is not None:
+            tp = {k: i for i, k in enumerate(src["test_idx"].tolist())}
+            T.append(D.recorte_fisico(src["test_P"][[tp[i] for i in sorted(tp)]]))
             t_idx = np.array(sorted(tp))
         nombres.append(n)
-        s = [D.score(P[-1][fold == k], Y[fold == k])["score_oficial"] for k in FOLDS]
+        s = [D.score(P[-1][fold == k], Y[fold == k])["score_oficial"] for k in folds_ok]
         print(f"{n:8s} folds {np.round(s, 4).tolist()} CV {np.mean(s):.4f}")
 
-    # score honesto: pesos de cada fold elegidos con los otros dos
+    # score honesto: pesos de cada fold elegidos con los demás folds
     sc, filas = [], []
-    for k in FOLDS:
+    for k in folds_ok:
         tr, te = fold != k, fold == k
         W = [mejores_pesos(P, Y, tr, v) for v in range(4)]
         E = D.recorte_fisico(combinar([p[te] for p in P], W))
         s = D.score(E, Y[te]); sc.append(s["score_oficial"]); filas.append(s)
     rm = np.mean([[s[f"rmse_{v}"] for v in D.VARS] for s in filas], 0)
     print(f"ENSAMBLE (fuera de fold) folds {np.round(sc, 4).tolist()} CV {np.mean(sc):.4f} ± {np.std(sc, ddof=1):.4f}"
-          f" | F3 {sc[2]:.4f} | RMSE {np.round(rm, 3).tolist()}")
+          f" | F3 {sc[folds_ok.index('F3')]:.4f} | RMSE {np.round(rm, 3).tolist()}")
     W = [mejores_pesos(P, Y, np.ones(len(idx), bool), v) for v in range(4)]
     pesos = {v: dict(zip(nombres, np.round(W[k], 2).tolist())) for k, v in enumerate(D.VARS)}
     print("pesos finales:", json.dumps(pesos))
