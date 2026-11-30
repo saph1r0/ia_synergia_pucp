@@ -584,3 +584,7 @@ en el oeste, `vesp` en el este y RH,T de t3c (zona y variables fijadas a priori,
 con la curva aún subiendo (ép. 10: 0.14): le faltan pasos, como a `q_gru_e30` (1 día por lote = ~122 pasos por época y
 EMA 0.999). En la mezcla del #9: F2 +0.0001, F3 −0.0012. **No pasa.** La cadena automática se detuvo sola; se borró su
 copia en Kaggle (duplicada) para liberar el cupo para el seguro sin horas futuras.
+
+**Resultado especialista zona oeste · `w_vesp_oeste` (cola W, 21:38–21:52):** compuesto (`a6_compuesto.py oeste`: U,V del
+especialista en el oeste, vesp en el este, RH,T de t3c): en la mezcla del #9 F2 +0.0001, F3 −0.0000; como reemplazo de
+vesp, −0.0005 / −0.0011. **No pasa.** Concentrar la pérdida en el oeste no le enseña nada que vesp no sepa ya.
