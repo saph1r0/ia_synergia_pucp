@@ -667,3 +667,13 @@ las que predicen el campo directo. Todos nuestros miembros corrigen una base (GF
 otra base. `h_media` = configuración de t3c con `--sobre media` (base = media del train por variable: la red predice el campo
 completo, con el GFS solo como entrada), 4 variables, F2/F3, semillas 0–2. Criterio de miembro (+0.001 en F2 y F3 en la mezcla
 del #12) → F1 ≥ 0 → final con 5 semillas → `sub_13_plan_v6.csv` = mezcla del #12 + H, con subida automática.
+
+**Resultados A y G (cadena noche_v6, 23:19–23:47):**
+| | sola F2 / F3 | t3c mismas semillas | en la mezcla del #9 Δ F2 / Δ F3 |
+|---|---|---|---|
+| A `a6_aux` (t±1 + relieve) | 0.4819 / 0.4871 | 0.4916 / 0.4910 | −0.0004 / −0.0000 |
+| G `g6_estab` (estabilidad GFS) | 0.4844 / 0.4912 | 0.4916 / 0.4910 | −0.0006 / +0.0000 |
+**Ninguna pasa.** A: las tareas auxiliares le quitan capacidad a la tarea principal (Wang et al. 2023 ya advertía ganancias
+marginales). G: igual que F, es información que la red ya podía deducir (T del GFS y relieve) y su rango cambia en el test.
+**Seguro sin horas futuras (Kaggle, 5 semillas):** `sf_t3c` F2 0.4926 / F3 0.4879 (t3c_5s: 0.4958 / 0.4937; −0.0045 de media,
+como `e_sinfut`); `sf_vesp` listo; `sf_rht` corriendo.
