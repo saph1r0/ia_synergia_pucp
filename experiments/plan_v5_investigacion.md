@@ -30,7 +30,7 @@ viento, pérdidas para extremos, recalibrar, historia larga del GFS como canales
 | I3 | TTA con el GFS desplazado | **no pasa** | — |
 | I2 | Abrigo del relieve a barlovento y sotavento según la dirección del viento de cada hora | **no pasa** (F2 −0.0024 / F3 −0.0040) | Winstral 2002, Dujardin y Lehning 2022, Le Toumelin 2023, Lian 2024 |
 | I1 | U-Net con ConvGRU que recorre el día desde el reinicio de las 00 UTC | **no pasa** (versión Angelo): F2 +0.0019 / F3 −0.0134 sola; en la mezcla +0.0013 / −0.0007. Falta la versión de Mauricio | Shi 2015, Ballas 2015, Afshari 2023, DL4DS, Höhlein 2020 |
-| I5 | Par de U-Net con aprendizaje de correlación negativa | en cola | Liu y Yao 1999, Brown 2005, Reeve y Brown 2018, Krogh y Vedelsby 1995 |
+| I5 | Par de U-Net con aprendizaje de correlación negativa | **no pasa**: igual a t3c con 5 redes; en la mezcla +0.0001 / −0.0001 | Liu y Yao 1999, Brown 2005, Reeve y Brown 2018, Krogh y Vedelsby 1995 |
 | I7 | Pseudo-etiquetas en el test (Noisy Student), solo con simulación honesta | pendiente: confirmar las bases | Xie 2020, Ruder y Plank 2018 |
 | I6 | Bagging por semanas | si sobra GPU | — |
 | C1 | Corregir el sesgo medio de cada hora con un modelo chico | **descartada** (medida) | — |

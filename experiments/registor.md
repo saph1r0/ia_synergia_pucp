@@ -530,3 +530,8 @@ Kaggle), que regulariza distinto (estado de 64 canales).
 **LB del #10 (`sub_10_9_con_iw.csv`, #9 con pesos I4): 0.51004** (#9: 0.51014; −0.0001). Dentro del ruido del público
 (~30 % de los días, ±0.01): el cambio en el CSV es mínimo (correlación ≥ 0.9999 con el #9). No se decide por el LB.
 I4 se mantiene si no pierde en F1 (cola S).
+
+**Resultado I5 · `r_ncl03` (cola Q2, λ = 0.3, 3 semillas = 3 pares = 6 redes):** sola F2 0.4954 / F3 0.4936, lo mismo que
+t3c con 5 redes (`t3c_5s`: 0.4958 / 0.4937). Como miembro de la mezcla del #9 + I4: F2 +0.0001, F3 −0.0001; como
+reemplazo de t3c: igual. Correlación del error con t3c 0.98: el par no se equivoca distinto, solo promedia más redes.
+**I5 no pasa.** (λ = 0.1 en Kaggle queda como referencia.)
