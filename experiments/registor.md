@@ -535,3 +535,23 @@ I4 se mantiene si no pierde en F1 (cola S).
 t3c con 5 redes (`t3c_5s`: 0.4958 / 0.4937). Como miembro de la mezcla del #9 + I4: F2 +0.0001, F3 −0.0001; como
 reemplazo de t3c: igual. Correlación del error con t3c 0.98: el par no se equivoca distinto, solo promedia más redes.
 **I5 no pasa.** (λ = 0.1 en Kaggle queda como referencia.)
+
+### Plan v3 de Sophia (29-11, 21:00) · auditoría del código + papers · escrito ANTES de correr
+Auditoría de `m7` (ver `analisis_rama_angelo.md`): sin fugas; tres puntos débiles con mecanismo claro.
+- **B1 pérdida por lote ≠ juez.** `perdida()` divide por el RMSE DEL LOTE: cada hora recibe gradiente ∝ 1/RMSE de su lote,
+  así que los lotes con viento fuerte (más error) empujan menos. `--perdida-global`: Σ_v MSE_v/(2·c_v·r_v) con r_v un
+  RMSE global móvil sin gradiente (el gradiente del juez). Rahaman et al. 2019 (sesgo espectral).
+- **B3 escala de salida única por variable.** `--norm-pixel`: `sdr` por píxel (desv. del residuo Y−GFS en el train del
+  fold, piso p5). Höhlein et al. 2020 (estandarizar por nodo mejora el viento en relieve complejo).
+- **SWA** `--swa 5 --swa-lr 0.3`: OneCycle en las primeras 20 épocas y promedio por época de las 5 últimas con lr
+  constante (Izmailov et al. 2018; Fort et al. 2019: la EMA con lr → 0 no es SWA). Mismo total de 25 épocas.
+- **B2 pasos del final** (solo informa cómo entrenar el final): F3 con 4600 pasos (= los del final) vs 25 épocas (4025).
+- `dem_helbig` **se descarta sin correr**: `dem_desc` ya trae el Laplaciano y TPI a 9/27 km (lo mismo que Helbig 2017).
+- Velocidad (B7): `--rapido` (cudnn.benchmark, AdamW fused, EMA cada 4 pasos con decay⁴) y `paralelo.py` (una semilla
+  por proceso, varios por GPU). Sin flags, `m7` es idéntico bit a bit al de 52a30ec (verificado con datos sintéticos).
+**Corridas (Kaggle GPU, todas con `--rapido`, config t3c, F2/F3, semillas 0,1,2):** `k_base`, `k_pglob`, `k_npix`, `k_swa`.
+**Regla:** pasa si la Δ pareada por semilla vs `k_base` tiene media ≥ +0.002 y es positiva en F2 y en F3
+(`c6_comparar.py`). Para B1, además, el sesgo del viento en 8–10 m/s debe achicarse. Los que pasen se combinan de a uno
+(en orden de Δ) y la combinación debe sumar ≥ +0.001 sobre el mejor solo en F2 y F3. Luego: t3c, vesp y rht con la receta
+ganadora (5 semillas + final) → mezcla #11 con `m10 --iw 1`, que debe ganar ≥ +0.002 en F2 y F3 sobre el #10
+(mismo juez fuera de fold) y no perder en F1 (control débil). Si nada pasa, no hay #11.

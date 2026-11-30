@@ -219,6 +219,22 @@ def perdida(pred, obj, w=None, wv=None):
     return (rmse / CONST.to(pred.device) * MASCARA_VARS.to(pred.device)).sum()
 
 
+def perdida_global(pred, obj, r, w=None, wv=None):
+    """B1 (revisión de Sophia) · pérdida con el gradiente del juez: Σ_v MSE_v(lote) / (2·c_v·r_v), con r_v un RMSE
+    global móvil y SIN gradiente. Con RMSE por lote (`perdida`), cada hora recibe un gradiente ∝ 1/RMSE de SU lote:
+    los lotes con viento fuerte (más error) empujan menos. El juez divide todas las horas por el mismo RMSE global;
+    aquí también. Devuelve (pérdida, rmse del lote sin gradiente) para actualizar r afuera."""
+    d2 = (pred - obj) ** 2
+    if wv is not None:
+        d2 = torch.cat([d2[:, :2], d2[:, 2:] * wv], 1)
+    e2 = d2.mean((2, 3))                                    # (b, 4)
+    if w is not None:
+        e2 = e2 * (w / w.mean())[:, None]
+    mse = e2.mean(0)
+    loss = (mse / (2 * CONST.to(pred.device) * r) * MASCARA_VARS.to(pred.device)).sum()
+    return loss, torch.sqrt(mse.detach() + 1e-8)
+
+
 C_VEL = float(np.sqrt((D.CONST[2] ** 2 + D.CONST[3] ** 2) / 2))   # escala del viento (≈ c de U y V)
 
 
@@ -266,7 +282,7 @@ def pesos_viento(Y, alfa, ref=None):
 
 
 def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", lead=False, vida_media=None,
-             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False, peso_viento=0.0):
+             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False, peso_viento=0.0, norm_pixel=False):
     """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final').
     sobre='ridge': la red corrige la predicción del ridge (como en la sub #2).
     sobre='gfs'  : la red corrige el GFS(t) interpolado (C1); su salida se escala por la desviación del
@@ -291,6 +307,10 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         ba = G[ma["idx"].to_numpy()]
         bv = (D._feature("gfs", "test")[0] if contexto == "final" else G)[mv["idx"].to_numpy()]
         sdr = (Ya - ba).reshape(-1, 4).astype(np.float64).std(0)
+        if norm_pixel:                                      # B3 (Höhlein et al. 2020): escala por píxel (4,70,35)
+            sp = (Ya - ba).astype(np.float64).std(0)        # desv. del residuo en cada píxel, solo train del fold
+            piso = np.percentile(sp.reshape(-1, 4), 5, axis=0)
+            sdr = np.moveaxis(np.maximum(sp, piso), -1, 0)
     else:
         ba, bv, sdr = ra, rv, np.ones(4)
     if coords:
@@ -322,7 +342,8 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         w = w / w.mean()
     t = lambda a: torch.from_numpy(np.ascontiguousarray(np.moveaxis(a, -1, 1))).float()
     out = {"Xa": t(Xa), "Ra": t(Ya - ba), "Xv": t(Xv), "rv": bv, "Yv": Yv, "mv": mv, "ma": ma, "Ga": None, "Gv": None,
-           "sdr": torch.tensor(sdr, dtype=torch.float32).view(1, 4, 1, 1),
+           "sdr": (torch.tensor(sdr, dtype=torch.float32).view(1, 4, 1, 1) if np.ndim(sdr) == 1
+                   else torch.tensor(sdr, dtype=torch.float32)[None]),          # (1,4,1,1) o (1,4,70,35)
            "w_rec": torch.from_numpy(w.astype(np.float32)),
            "wv": torch.from_numpy(pesos_viento(Ya, peso_viento)[:, None]) if peso_viento else None,
            "Ba": t(ba[..., 2:4]),                                  # base (ridge/GFS) de U, V en train (S3)
@@ -340,7 +361,8 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
 # ----------------------------------------------------------------------------- entrenamiento
 def entrenar(Dt, args, semilla, evaluar=True):
     torch.manual_seed(semilla); np.random.seed(semilla)
-    torch.backends.cudnn.benchmark = False; torch.backends.cudnn.deterministic = True
+    rapido = getattr(args, "rapido", False)                  # B7: cuDNN elige kernels (la GPU ya no era determinista)
+    torch.backends.cudnn.benchmark = rapido; torch.backends.cudnn.deterministic = not rapido
     Xa, Ra = Dt["Xa"].to(DEV), Dt["Ra"].to(DEV)
     Xv = Dt["Xv"].to(DEV)
     sdr = Dt["sdr"].to(DEV)
@@ -354,23 +376,43 @@ def entrenar(Dt, args, semilla, evaluar=True):
     net = (ParNCL if ncl else UNet)(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
                                     n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                                     n_atencion=getattr(args, "atencion", 0)).to(DEV)
-    opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
-    pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
-    sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
+    fused = rapido and DEV == "cuda"
+    opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd, **({"fused": True} if fused else {}))
+    por_ep = int(np.ceil(len(Xa) / args.lote))
+    pasos = args.epocas * por_ep
+    if getattr(args, "pasos", 0):                     # B2: número total de pasos fijo (no épocas)
+        pasos = int(args.pasos)
+    n_ep = int(np.ceil(pasos / por_ep))
+    swa_k = getattr(args, "swa", 0)                   # SWA (Izmailov et al. 2018): las últimas swa_k épocas
+    pasos_oc = pasos - swa_k * por_ep if swa_k else pasos
+    sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos_oc, pct_start=0.1)
+    swa_m = swa_sch = None
+    if swa_k:
+        swa_m = torch.optim.swa_utils.AveragedModel(net)
+        swa_sch = torch.optim.swa_utils.SWALR(opt, swa_lr=args.swa_lr * args.lr, anneal_epochs=1,
+                                              anneal_strategy="cos")
     g = torch.Generator(device="cpu").manual_seed(semilla)
     ema = None
+    cada_ema = 4 if rapido else 1                     # B7: EMA cada 4 pasos con decay^4 (mismo horizonte)
     if args.ema > 0:                                  # promedio exponencial de los pesos (M9)
         ema = torch.optim.swa_utils.AveragedModel(
-            net, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema))
+            net, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema ** cada_ema))
     curva = []
     usar_vd = getattr(args, "perdida_viento", "") == "vel_dir"
     Ba = Dt["Ba"].to(DEV) if usar_vd else None
     amp = getattr(args, "amp", False) and DEV != "cpu"
+    escalador = torch.amp.GradScaler("cuda", enabled=amp and DEV == "cuda")   # B6: fp16 necesita GradScaler
+    pglob = getattr(args, "perdida_global", False)
+    r_glob = None                                     # B1: RMSE global móvil por variable (sin gradiente)
     trial = getattr(args, "trial", None)                     # Optuna (m5): reporte y poda por época
-    for ep in range(args.epocas):
+    paso = 0
+    for ep in range(n_ep):
         net.train()
         perm = torch.randperm(len(Xa), generator=g).to(DEV)
         for i in range(0, len(Xa), args.lote):
+            if paso >= pasos:
+                break
+            paso += 1
             b = perm[i:i + args.lote]
             xb = Xa[b]
             if args.ruido > 0:                        # aumentación: ruido gaussiano en las entradas
@@ -386,24 +428,44 @@ def entrenar(Dt, args, semilla, evaluar=True):
                 with torch.autocast(DEV, dtype=torch.float16, enabled=amp):
                     out = net(xb, None if Ga is None else Ga[b])
                 out = out.float() * sdr
-                loss = perdida(out, Ra[b], Wa[b] if usar_w else None, None if Wv is None else Wv[b])
+                if pglob:                             # B1: gradiente como el del juez (RMSE global, no del lote)
+                    if r_glob is None:
+                        r_glob = torch.sqrt(((out.detach() - Ra[b]) ** 2).mean((0, 2, 3)) + 1e-8)
+                    loss, r_lote = perdida_global(out, Ra[b], r_glob, Wa[b] if usar_w else None,
+                                                  None if Wv is None else Wv[b])
+                    r_glob = 0.99 * r_glob + 0.01 * r_lote
+                else:
+                    loss = perdida(out, Ra[b], Wa[b] if usar_w else None, None if Wv is None else Wv[b])
             if usar_vd:
                 loss = loss + perdida_vel_dir(out[:, 2:4], Ra[b][:, 2:4], Ba[b], args.lam_vel, args.lam_dir)
-            opt.zero_grad(set_to_none=True); loss.backward()
-            nn.utils.clip_grad_norm_(net.parameters(), 1.0)
-            opt.step(); sch.step()
-            if ema is not None:
+            opt.zero_grad(set_to_none=True)
+            if escalador.is_enabled():
+                escalador.scale(loss).backward(); escalador.unscale_(opt)
+                nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+                escalador.step(opt); escalador.update()
+            else:
+                loss.backward()
+                nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+                opt.step()
+            if swa_k and paso > pasos_oc:
+                swa_sch.step() if paso % por_ep == 0 else None
+            else:
+                sch.step()
+            if ema is not None and paso % cada_ema == 0:
                 ema.update_parameters(net)
-        if evaluar and (ep + 1) % args.cada == 0 or ep + 1 == args.epocas:
+        if swa_k and paso > pasos_oc:                 # SWA: un promedio por época en la fase final
+            swa_m.update_parameters(net)
+        modelo = swa_m.module if (swa_k and swa_m.n_averaged.item() > 0) else (net if ema is None else ema.module)
+        if evaluar and ((ep + 1) % args.cada == 0 or ep + 1 == n_ep):
             if Dt["Yv"] is not None:
-                P = predecir(net if ema is None else ema.module, Xv, Dt["rv"], Gv, sdr)
+                P = predecir(modelo, Xv, Dt["rv"], Gv, sdr)
                 curva.append((ep + 1, D.score(P[Dt["ev"]], Dt["Yv"][Dt["ev"]])["score_oficial"]))
                 if trial is not None:
                     import optuna
                     trial.report(curva[-1][1], ep + 1)
                     if trial.should_prune():
                         raise optuna.TrialPruned()
-    return (net if ema is None else ema.module), curva
+    return modelo, curva
 
 
 def entrenar_rec(Dt, args, semilla, evaluar=True):
@@ -535,7 +597,15 @@ def parser():
                     help="S3: añade RMSE de la velocidad y error de dirección (Dupuy et al. 2023)")
     ap.add_argument("--lam-vel", type=float, default=0.5, help="peso del término de velocidad (S3)")
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
-    ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
+    ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA; GradScaler en CUDA)")
+    ap.add_argument("--rapido", action="store_true",
+                    help="B7: cudnn.benchmark, AdamW fused (CUDA) y EMA cada 4 pasos con decay^4; no determinista")
+    ap.add_argument("--perdida-global", action="store_true",
+                    help="B1: Σ MSE_v/(2·c_v·RMSE global móvil): gradiente como el del juez, no RMSE por lote")
+    ap.add_argument("--norm-pixel", action="store_true", help="B3: escala de la salida por píxel (Höhlein 2020)")
+    ap.add_argument("--swa", type=int, default=0, help="SWA: promedia las últimas K épocas con lr constante")
+    ap.add_argument("--swa-lr", type=float, default=0.3, help="SWA: lr constante = swa_lr · lr")
+    ap.add_argument("--pasos", type=int, default=0, help="B2: número total de pasos (0 = épocas × pasos por época)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
     ap.add_argument("--atencion", type=int, default=0, help="A1: bloques de autoatención en el cuello de la U-Net")
     ap.add_argument("--bolsas", type=int, default=0,
@@ -562,10 +632,12 @@ def main():
     sem = [int(s) for s in a.semillas.split(",")]
     print(f"dispositivo {DEV} | feats {feats} | ridge_in {a.ridge_in} | coords {a.coords} | {vars(a)}", flush=True)
     D.cargar()
-    R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge)))
+    usa_ridge = a.sobre == "ridge" or a.ridge_in       # con --sobre gfs y sin --ridge-in el ridge no se usa
+    R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge))) if usa_ridge else {}
     lags = tuple(int(x) for x in a.lags.split(","))
     kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, ctx=a.contexto,
-              peso_regimen=a.peso_regimen, todas=a.pred_todas, peso_viento=a.peso_viento)
+              peso_regimen=a.peso_regimen, todas=a.pred_todas, peso_viento=a.peso_viento,
+              norm_pixel=a.norm_pixel)
     oof_all_idx, oof_all_P = [], []
     oof_idx, oof_P, oof_Ps, filas = [], [], {s: [] for s in sem}, []
     deltas = [float(x) for x in a.tta.split(",") if x]
