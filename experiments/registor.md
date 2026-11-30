@@ -557,3 +557,8 @@ reemplazo de t3c: igual. Correlación del error con t3c 0.98: el par no se equiv
   fuera el último bloque (lo más reciente, cercano a la validación) es la peor (F2 0.418; F3 0.445): los datos recientes pesan.
   **Variante para cribar (regla escrita ahora, antes de correr):** `A2b` = bolsas que dejan fuera solo los bloques 0–3
   (nunca el más reciente), 2 semillas por bloque (8 redes), F2/F3. Mismo criterio de miembro (+0.001 en F2 y F3) y F1 ≥ 0.
+
+**Resultado A2b · `a_bag2` (cola U, 20:50–21:19; 8 redes, nunca deja fuera el bloque más reciente):** solo F2 0.4869 /
+F3 0.4914; en la mezcla del #9: F2 +0.0001, F3 +0.0006 (corr. del error con t3c 0.96–0.98). **No pasa.** La ganancia en F2
+del primer bagging venía justo de la bolsa débil (más distinta), no de un patrón estable. No se combinan A2 y A2b: sería
+elegir mirando el resultado. **Sin #11 esta noche; el #9 sigue como referencia.**
