@@ -677,3 +677,28 @@ del #12) → F1 ≥ 0 → final con 5 semillas → `sub_13_plan_v6.csv` = mezcla
 marginales). G: igual que F, es información que la red ya podía deducir (T del GFS y relieve) y su rango cambia en el test.
 **Seguro sin horas futuras (Kaggle, 5 semillas):** `sf_t3c` F2 0.4926 / F3 0.4879 (t3c_5s: 0.4958 / 0.4937; −0.0045 de media,
 como `e_sinfut`); `sf_vesp` listo; `sf_rht` corriendo.
+
+### Análisis estadístico del #9 (30-11, 00:20) · diagnósticos sin GPU
+- **D4 · calibración por escala** (regresión de la corrección real sobre la predicha, por bandas DCT de grande a fina):
+  ganancias 0.92–1.04 en las 4 variables → la mezcla ya está calibrada en todas las escalas. Recalibrar por escalas fuera de
+  muestra: α = 1 → F2 −0.0058 / F3 −0.0013 / F1 −0.0008; α = 0.5 → ≈ 0. **Descartada.**
+- **D1 · escala del error** (sin el sesgo medio de la hora): en escalas > 27 km, RH 47 %, T 34 %, U 27 %, V 30 %. El error del
+  viento es sobre todo de detalle fino (relieve que el GFS no ve).
+- **D2 · deriva del sesgo por semana:** RH +0.95, +3.16, −0.19, +0.12, −3.72, −4.17, −1.19 % (may → jun): episodios, no
+  tendencia. **No se corrige deriva.**
+- **D3 · sesgo fijo por píxel:** 4.5–18 % del MSE, pero los mapas no se repiten entre folds (corr. −0.37 a +0.53). **No hay
+  corrección por píxel estable.**
+- **Pesos por bootstrap de días:** Δ ≈ 0. **Descartada.**
+**Conclusión:** sin estructura sistemática que corregir después del modelo; el error que queda es detalle fino que las
+entradas no explican. Lo que queda: varianza (semillas) y miembros que casi pasaron.
+
+### Cola de cierre (30-11) · escrito ANTES de correr
+- **Regla combinada de 46 días** (`a7_regla_combinada.py`): Δ de la mezcla del #9 con el miembro nuevo en F1 + F2 + F3 (pesos
+  fuera de muestra: F2←F3, F3←F2, F1←F2+F3), bootstrap por días (400 réplicas). Pasa si el límite inferior del IC90 > 0 y el
+  Δ no es negativo en más de un fold. Control verificado: otra realización de t3c → Δ −0.0000, IC90 [−0.0001, +0.0001], no pasa.
+  Se aplica SOLO a los dos candidatos que quedaron cerca: `a_bag` (bagging, +0.0012 / +0.0006) e `y_plana16` (+0.0005 / −0.0005).
+  Para eso se corren en F1 (`a_bag_f1`, `y_plana16_f1`). Los que pasen → final con 5 semillas.
+- **E+:** semillas 10–19 de los finales de t3c, vesp y rht (20 por miembro); control: correlación ≥ 0.99 entre las semillas
+  0–9 y 10–19.
+- **`sub_14_plan_v6.csv`** = la última mezcla subida (#13 o #12) + E+ + los miembros que pasen; subida automática si la
+  sanidad es correcta.
