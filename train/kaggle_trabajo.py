@@ -25,6 +25,16 @@ TRABAJOS = {
     "k_humo":  f"{G0} --folds F3 --semillas 0,1 --epocas 2 --cada 1",
     # B2 (proxy en F3): pasos del final (184/época × 25) frente a los de F3 (161 × 25)
     "k_pasos_final": f"{G0} --folds F3 --semillas 0,1,2 --pasos 4600",
+    # extensión declarada de pglob (quedó en +0.0017 con 3 semillas): semillas 3 y 4 de la base y de pglob
+    "k_base_34":  f"{G0} --folds F2,F3 --semillas 3,4",
+    "k_pglob_34": f"{G0} --perdida-global --folds F2,F3 --semillas 3,4",
+    # miembros de la mezcla con el final corregido (B2: 4025 pasos = 161 × 25, los de F3)
+    "f_t3c":  f"{G0} --folds F2,F3 --final --semillas 0,1,2,3,4 --pasos-final 4025",
+    "f_vesp": f"{G0} --vars U,V --folds F2,F3 --final --semillas 0,1,2,3,4 --pasos-final 4025",
+    "f_rht":  f"{G0} --vars RH,T --folds F2,F3 --final --semillas 0,1,2,3,4 --pasos-final 4025",
+    "f_t3c_pg":  f"{G0} --perdida-global --folds F2,F3 --final --semillas 0,1,2,3,4 --pasos-final 4025",
+    "f_vesp_pg": f"{G0} --perdida-global --vars U,V --folds F2,F3 --final --semillas 0,1,2,3,4 --pasos-final 4025",
+    "f_rht_pg":  f"{G0} --perdida-global --vars RH,T --folds F2,F3 --final --semillas 0,1,2,3,4 --pasos-final 4025",
 }
 for k in [k for k in os.environ.get("TRABAJOS_EXTRA", "").split(";") if "=" in k]:   # nombre=flags
     TRABAJOS[k.split("=", 1)[0]] = k.split("=", 1)[1]

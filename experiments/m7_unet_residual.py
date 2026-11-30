@@ -606,6 +606,8 @@ def parser():
     ap.add_argument("--swa", type=int, default=0, help="SWA: promedia las últimas K épocas con lr constante")
     ap.add_argument("--swa-lr", type=float, default=0.3, help="SWA: lr constante = swa_lr · lr")
     ap.add_argument("--pasos", type=int, default=0, help="B2: número total de pasos (0 = épocas × pasos por época)")
+    ap.add_argument("--pasos-final", type=int, default=0,
+                    help="B2: pasos totales SOLO del modelo final (p. ej. 4025 = los de F3 con 25 épocas); 0 = épocas")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
     ap.add_argument("--atencion", type=int, default=0, help="A1: bloques de autoatención en el cuello de la U-Net")
     ap.add_argument("--bolsas", type=int, default=0,
@@ -694,6 +696,8 @@ def main():
         if oof_all_idx:
             out.update(oof_all_idx=np.concatenate(oof_all_idx), oof_all_P=np.concatenate(oof_all_P))
     if a.final:
+        if a.pasos_final:                                # B2: el final con los mismos pasos que se validaron
+            a.pasos = a.pasos_final
         Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
         Ps, nets = [], []
         os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)

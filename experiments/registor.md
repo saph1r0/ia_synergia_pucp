@@ -555,3 +555,21 @@ Auditoría de `m7` (ver `analisis_rama_angelo.md`): sin fugas; tres puntos débi
 (en orden de Δ) y la combinación debe sumar ≥ +0.001 sobre el mejor solo en F2 y F3. Luego: t3c, vesp y rht con la receta
 ganadora (5 semillas + final) → mezcla #11 con `m10 --iw 1`, que debe ganar ≥ +0.002 en F2 y F3 sobre el #10
 (mismo juez fuera de fold) y no perder en F1 (control débil). Si nada pasa, no hay #11.
+
+**Resultado del cribado (Kaggle T4×2, 29-11 20:15–20:55; `c6_comparar.py` vs `k_base`, semillas 0,1,2):**
+| variante | F2 pareada | F3 pareada | media | ensamble F2 / F3 | decisión |
+|---|---|---|---|---|---|
+| `k_base` (t3c, --rapido) | — | — | — | 0.4898 / 0.4886 | referencia |
+| `k_pglob` B1 | +0.0008 [−0.0010, +0.0005, +0.0029] | +0.0027 [+0.0051, +0.0054, −0.0024] | +0.0017 | +0.0005 / +0.0034 | **no pasa (límite)** |
+| `k_npix` B3 | −0.0026 | +0.0009 | −0.0009 | −0.0006 / +0.0017 | no pasa |
+| `k_swa` SWA | −0.0265 | −0.0115 | −0.0190 | −0.0147 / −0.0049 | no pasa (claro) |
+B1 gana sobre todo en RH y T (RMSE 8.83→8.79, 0.871→0.858); en el viento casi nada (sesgo a 8–10 m/s −2.01→−1.95):
+el mecanismo esperado (viento fuerte) **no se confirma**. Nota: `k_base` (0.4898/0.4886) queda ~0.002 bajo el `c_t3c` de
+Angelo (0.4916/0.4910); puede ser `--rapido` o la máquina: se compara siempre dentro de la misma máquina y flags.
+**B2 (proxy en F3):** con 4600 pasos (los del final) vs 4025 (25 épocas de F3): 0.4729/0.4690/0.4710 vs 0.4745/0.4731/0.4765
+→ **−0.0037, las 3 semillas negativas**. El final de 25 épocas sobre-entrena respecto de lo validado. Flag nueva
+`--pasos-final 4025`: el final con los mismos pasos que F3 (solo cambia el test; no se puede medir en CV).
+**Extensión declarada ANTES de correr (pglob en el límite):** semillas 3 y 4 de `k_base` y `k_pglob`. Regla con las 5:
+media pareada ≥ +0.002 y positiva en F2 y F3 → la receta de los miembros lleva `--perdida-global`; si no, se queda sin ella.
+En paralelo: miembros t3c, vesp, rht con 5 semillas, CV F2/F3 y final con `--pasos-final 4025` (receta base). Mezcla #11a =
+esos 3 con `m10 --iw 1`. Si pglob pasa, #11b = la misma mezcla con los miembros `*_pg`.
