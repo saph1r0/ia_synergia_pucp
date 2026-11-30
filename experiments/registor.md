@@ -736,3 +736,15 @@ Cada uno: F2/F3, semillas 0–2, como miembro compuesto (sus variables + las dem
 la mezcla del #12 → F1 (Δ ≥ 0, con t3c en F1 para las otras variables) → final con 5 semillas. Al final, la mezcla del #12 +
 los que pasen debe ganar ≥ +0.001 en F2 y F3 frente al #12; si es así → `sub_13_plan_v6.csv` con subida automática.
 Después, si hay tiempo, E+ reducido (semillas 10–14 de t3c, vesp y rht). La cola de cierre se detiene al empezar su E+.
+
+### Pista 2 · "un paso atrás para dar varios adelante": familia nueva FNO (30-11, 01:10) · escrito ANTES de correr
+Misma estrategia con la que se construyó la U-Net (base → mejores configuraciones → especialistas → mezcla), con otra familia:
+Fourier Neural Operator con núcleo local (Li et al. 2021; Liu-Schiaffini et al. 2024): `m7 --fno ancho,m1,m2,capas`. Mezcla
+global por modos de Fourier más núcleos 1×1 y 3×3 en profundidad; mismas entradas que t3c; base GFS; salida en cero al inicio.
+1. **Base:** `fno_v1` (32,12,10,4; 2.0 M parámetros), `fno_v2` (48,16,12,4; 7.1 M) y `fno_v3` (32,24,16,4; 6.3 M); F2/F3,
+   semillas 0–2. Se elige la de mejor score solo (media F2/F3), sin mirar la mezcla.
+2. **Especialistas de la mejor:** `fno_uv` (U,V) y `fno_rht` (RH,T).
+3. **Candidatos:** la base y los 2 especialistas (compuestos con t3c), cada uno con el criterio de miembro (+0.001 en F2 y F3
+   sobre la última mezcla subida) → F1 (Δ ≥ 0) → final con 5 semillas.
+4. **`sub_14_plan_v6.csv`** = última mezcla + los que pasen, solo si la mezcla gana ≥ +0.001 en F2 y F3; subida automática.
+Se espera que la FNO rinda menos sola (paso atrás); su valor está en equivocarse distinto (como u2: 0.455 solo, peso 14–19 %).

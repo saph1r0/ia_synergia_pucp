@@ -175,6 +175,63 @@ class RedPlana(nn.Module):
         return self.sal(self.cuerpo(self.ent(x)))
 
 
+class EspectralConv2d(nn.Module):
+    """Capa espectral de la FNO (Li et al. 2021): mezcla global de los modos de Fourier más bajos (m1 × m2), con pesos
+    complejos guardados como reales (para AdamW y EMA)."""
+    def __init__(self, cin, cout, m1, m2):
+        super().__init__()
+        self.m1, self.m2, self.cout = m1, m2, cout
+        esc = 1 / (cin * cout)
+        self.w1 = nn.Parameter(esc * torch.rand(cin, cout, m1, m2, 2))
+        self.w2 = nn.Parameter(esc * torch.rand(cin, cout, m1, m2, 2))
+
+    def forward(self, x):
+        B, C, H, W = x.shape
+        xf = torch.fft.rfft2(x.float())
+        out = torch.zeros(B, self.cout, H, W // 2 + 1, dtype=torch.cfloat, device=x.device)
+        m1, m2 = min(self.m1, H // 2), min(self.m2, W // 2 + 1)
+        w1, w2 = torch.view_as_complex(self.w1), torch.view_as_complex(self.w2)
+        out[:, :, :m1, :m2] = torch.einsum("bixy,ioxy->boxy", xf[:, :, :m1, :m2], w1[:, :, :m1, :m2])
+        out[:, :, -m1:, :m2] = torch.einsum("bixy,ioxy->boxy", xf[:, :, -m1:, :m2], w2[:, :, :m1, :m2])
+        return torch.fft.irfft2(out, s=(H, W))
+
+
+class FNO2d(nn.Module):
+    """Pista 2 (paso atrás): Fourier Neural Operator con núcleo local (Li et al. 2021; Liu-Schiaffini et al. 2024).
+    Cada capa: x + drop(GELU(espectral(x) + 1×1(x) + 3×3 en profundidad(x))). Ve todo el dominio por frecuencias en vez
+    de vecindarios y escalas como la U-Net. Mismas entradas extra (mapa estático, codificador GFS 17×13); salida en cero."""
+    def __init__(self, cin, ancho=32, m1=12, m2=10, capas=4, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, pad=8, **_):
+        super().__init__()
+        self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
+        cin = cin + n_static
+        self.enc17 = None
+        if n_gfs17:
+            self.enc17 = nn.Sequential(nn.Conv2d(c_gfs17, 32, 3, padding=1), nn.GELU(),
+                                       nn.Conv2d(32, 32, 3, padding=1), nn.GELU(), nn.Conv2d(32, n_gfs17, 1))
+            self.register_buffer("M17", torch.from_numpy(matriz_interp()))
+            cin = cin + n_gfs17
+        self.pad = pad
+        self.lift = nn.Conv2d(cin, ancho, 1)
+        self.esp = nn.ModuleList([EspectralConv2d(ancho, ancho, m1, m2) for _ in range(capas)])
+        self.pw = nn.ModuleList([nn.Conv2d(ancho, ancho, 1) for _ in range(capas)])
+        self.loc = nn.ModuleList([nn.Conv2d(ancho, ancho, 3, padding=1, groups=ancho) for _ in range(capas)])
+        self.drop = nn.Dropout2d(drop)
+        self.proj = nn.Sequential(nn.Conv2d(ancho, 128, 1), nn.GELU(), nn.Conv2d(128, 4, 1))
+        nn.init.zeros_(self.proj[-1].weight); nn.init.zeros_(self.proj[-1].bias)
+
+    def forward(self, x, g=None):
+        if self.enc17 is not None:
+            z = self.enc17(g)
+            z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
+            x = torch.cat([x, z], 1)
+        if self.static is not None:
+            x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
+        x = F.pad(self.lift(x), (0, self.pad, 0, self.pad))          # relleno contra la periodicidad de la FFT
+        for e, p, l in zip(self.esp, self.pw, self.loc):
+            x = x + self.drop(F.gelu(e(x) + p(x) + l(x)))
+        return self.proj(x[..., :70, :35])
+
+
 class ConvGRU(nn.Module):
     """Celda GRU convolucional (Ballas et al. 2015; ConvLSTM de Shi et al. 2015 con compuertas GRU)."""
     def __init__(self, c, k=3):
@@ -441,7 +498,12 @@ def entrenar(Dt, args, semilla, evaluar=True):
     n_glob = int(np.prod(Ga.shape[1:])) if (Ga is not None and args.glob) else 0
     ncl = getattr(args, "ncl", 0.0)
     plana = getattr(args, "plana", 0)
-    net = (ParNCL if ncl else (lambda *a_, **k_: RedPlana(*a_, n_bloques=plana, **k_)) if plana else UNet)(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
+    fno = [int(v) for v in getattr(args, "fno", "").split(",") if v]
+    if fno:
+        net = FNO2d(Xa.shape[1], ancho=fno[0], m1=fno[1], m2=fno[2], capas=fno[3], drop=args.drop, n_static=args.static,
+                    n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1]).to(DEV)
+    else:
+        net = (ParNCL if ncl else (lambda *a_, **k_: RedPlana(*a_, n_bloques=plana, **k_)) if plana else UNet)(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
                                     n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                                     n_atencion=getattr(args, "atencion", 0),
                                     **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
@@ -638,6 +700,7 @@ def parser():
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
     ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
+    ap.add_argument("--fno", default="", help="pista 2: FNO 'ancho,m1,m2,capas' (p. ej. 32,12,10,4) en vez de la U-Net")
     ap.add_argument("--aux-t", type=float, default=0.0, help="A (plan v6): peso de la tarea auxiliar t−1 y t+1")
     ap.add_argument("--aux-relieve", type=float, default=0.0, help="A (plan v6): peso de la tarea auxiliar de relieve")
     ap.add_argument("--plana", type=int, default=0, help="red plana de alta resolución con N bloques (en vez de la U-Net)")
