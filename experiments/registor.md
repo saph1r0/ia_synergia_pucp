@@ -606,3 +606,7 @@ régimen GFS fuerte, vesp en las demás): en la mezcla del #9 Δ F2 −0.0000 / 
 **No pasa.** Pesar más el viento fuerte no cambia lo que aprende la red sobre esas horas.
 **Seguro sin horas futuras:** la 1.ª tanda en Kaggle falló en 5 min por `--lags -2,-1,0` (argparse lo lee como opción); se
 corrigió a `--lags=-2,-1,0` y se relanzó (22:15).
+
+**Resultado red plana · `y_plana16` (cola Y, 22:12–22:35):** sola F2 0.4879 / F3 0.4813 (t3c 3 sem. 0.4916 / 0.4910); en la
+mezcla del #9 Δ F2 +0.0005, F3 −0.0005; corr. del error con t3c 0.93–0.95 (algo más diversa que las variantes de U-Net, pero
+peor sola). **No pasa.**
