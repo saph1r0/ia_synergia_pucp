@@ -562,3 +562,11 @@ reemplazo de t3c: igual. Correlación del error con t3c 0.98: el par no se equiv
 F3 0.4914; en la mezcla del #9: F2 +0.0001, F3 +0.0006 (corr. del error con t3c 0.96–0.98). **No pasa.** La ganancia en F2
 del primer bagging venía justo de la bolsa débil (más distinta), no de un patrón estable. No se combinan A2 y A2b: sería
 elegir mirando el resultado. **Sin #11 esta noche; el #9 sigue como referencia.**
+
+### Especialista por zona (29-11, 21:40) · escrito ANTES de correr
+Lo único que sumó a la mezcla en los últimos días fue **especializar** (U,V +0.002; RH,T +0.002). Se prueba otro eje: la
+**vertiente oeste** (61 % de los píxeles), que concentra el peor error del viento (U 0.635 / V 0.753 frente a 0.447 / 0.533 en
+el este). `w_vesp_oeste` = especialista U,V con la pérdida solo en los píxeles de la vertiente oeste (`m7 --zona oeste
+--vars U,V`), configuración de t3c, F2/F3, semillas 0–2. En la mezcla entra como miembro compuesto: U,V del especialista
+en el oeste, `vesp` en el este y RH,T de t3c (zona y variables fijadas a priori, sin ajustar nada por zona).
+**Criterio:** miembro +0.001 en F2 y en F3; después F1 ≥ 0.

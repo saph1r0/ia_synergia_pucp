@@ -35,6 +35,7 @@ RIDGE24 = os.path.join(AQUI, "oof", "ridge_M1_24h.npz")
 DEV = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
 CONST = torch.tensor(D.CONST, dtype=torch.float32)
 MASCARA_VARS = torch.ones(4)          # --vars U,V entrena un especialista (las demás variables no cuentan)
+MASCARA_PX = None                     # --zona oeste: especialista por zona (la pérdida solo cuenta esos píxeles)
 
 
 # ----------------------------------------------------------------------------- red
@@ -212,7 +213,11 @@ def perdida(pred, obj, w=None, wv=None):
     d2 = (pred - obj) ** 2
     if wv is not None:
         d2 = torch.cat([d2[:, :2], d2[:, 2:] * wv], 1)
-    e2 = d2.mean((2, 3))                                    # (b, 4)
+    if MASCARA_PX is None:
+        e2 = d2.mean((2, 3))                                # (b, 4)
+    else:                                                   # especialista por zona: solo los píxeles de la zona
+        mp = MASCARA_PX.to(pred.device)
+        e2 = (d2 * mp).sum((2, 3)) / mp.sum()
     if w is not None:
         e2 = e2 * (w / w.mean())[:, None]
     rmse = torch.sqrt(e2.mean(0) + 1e-8)
@@ -537,6 +542,7 @@ def parser():
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
     ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
+    ap.add_argument("--zona", default="", help="especialista por zona: 'oeste' o 'este' (la pérdida solo cuenta esa vertiente)")
     ap.add_argument("--atencion", type=int, default=0, help="A1: bloques de autoatención en el cuello de la U-Net")
     ap.add_argument("--bolsas", type=int, default=0,
                     help="A2: bagging por bloques de tiempo; la semilla s deja fuera el bloque s %% n (n = --bolsas)")
@@ -558,8 +564,12 @@ def main():
     if a.recurrente:                                     # I1 necesita las 24 horas de cada día del val/test
         a.pred_todas = True
         assert not a.tta, "--tta no está implementado con --recurrente"
-    global MASCARA_VARS
+    global MASCARA_VARS, MASCARA_PX
     MASCARA_VARS = torch.tensor([float(v in a.vars.split(",")) for v in D.VARS])
+    if a.zona:                                       # especialista por zona (vertiente del catálogo de píxeles)
+        cp = D.catalogo_pixeles()
+        MASCARA_PX = torch.from_numpy((cp.sort_values("pixel").vertiente.to_numpy() == a.zona)
+                                      .reshape(70, 35).astype(np.float32))[None, None]
     feats = tuple(a.feats.split(","))
     sem = [int(s) for s in a.semillas.split(",")]
     print(f"dispositivo {DEV} | feats {feats} | ridge_in {a.ridge_in} | coords {a.coords} | {vars(a)}", flush=True)
