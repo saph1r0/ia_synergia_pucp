@@ -632,3 +632,11 @@ Features nuevas en `datos.py`:
 **Cribado `f_t3c_sol`:** configuración de t3c + `sol,cielo_visible`, F2/F3, semillas 0–2, pareado con `o_t3c_tta`.
 **Criterio:** Δ ≥ +0.002 pareado y positivo en F2 y F3 → vía 2 (se reentrenan t3c, vesp y rht con F); si no llega pero suma
 como miembro (+0.001 en F2 y F3 dentro de la mezcla del #9) → vía 1. En ambos casos, F1 ≥ 0 antes de una submission.
+
+**Resultado F · `f_t3c_sol` (cola F6, 22:59–23:13):** sola F2 0.4884 / F3 0.4902, pareado con `o_t3c_tta` (0.4916 / 0.4910):
+−0.0032 / −0.0008. En la mezcla del #9 como miembro: −0.0004 / −0.0002. **F no pasa** (la cadena se detuvo y no se subió
+nada). Lectura: la insolación es una función fija de la hora, el día del año y el relieve, y la red ya veía la hora, la
+pendiente, la orientación y el mapa estático por píxel. Lo único nuevo era el día del año, que dentro del train cambia poco.
+Los 3 canales nuevos agregan más sobreajuste que información (mismo patrón que I2).
+**Submissions de esta noche:** Sophia subió `sub_11_t3c_vesp_rht_pasos.csv` (plan v3, B2): **LB 0.50390**. Cupo del día UTC
+30-11: 2 de 5 usados.
