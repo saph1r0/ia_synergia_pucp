@@ -494,3 +494,16 @@ a costa del normal, como se espera. `colas/cola_r.sh`: mezcla del #9 con λ ∈ 
 F2 y en F3 **y** juez normal ≥ −0.001 en cada fold (el juez ponderado es más ruidoso: con 30 días, unas pocas horas
 fuertes pesan mucho). Si pasa → CSV #10 con ese λ (comando al final de `cola_r.sh`). Ganancia esperada en el LB: chica
 (0 a +0.001); su valor es que es casi gratis y se puede combinar con I1–I3.
+
+### Recomendaciones de Sophia en marcha (29-11, 19:15) · escrito ANTES de correr
+**A. F1 como control nunca visto** (17–30 may, 111 horas evaluadas; ventana creciente, entrena hasta el 16 may).
+- Cola S (laptop): los miembros de la mezcla del #9 en F1 con 3 semillas: `s_t3c_f1`, `s_b3_f1`, `s_u3_f1`, `s_vesp_f1`,
+  `s_rht_f1` (`u2` ya tiene F1 en `unet_ema_5s_full`). En los especialistas, los canales que no aprenden se reemplazan
+  por los de `t3c`, como en la mezcla.
+- Juez `a5_control_f1.py`: pesos ajustados en F2+F3 (como en la submission) y evaluados en F1.
+- **Regla para las finales:** un cambio (I4, miembro nuevo, mezcla nueva) entra solo si cumple su criterio en F2/F3
+  **y no pierde en F1** (Δ F1 ≥ 0). Si pierde en F1, queda fuera aunque haya pasado en junio.
+**B. Seguro sin horas futuras (GFS t+1, t+2 sin confirmar).** En Kaggle: `sf_t3c`, `sf_vesp` y `sf_rht` = misma
+configuración con `--lags -2,-1,0`, CV F2/F3 y final con 5 semillas. Mezcla sin futuro = esos 3 (pesos m10 en F2/F3).
+Si el **6-12** no hay autorización escrita de la organización, la 2.ª final es la mezcla sin futuro.
+**C. I7 (pseudo-etiquetas del test):** congelada hasta tener autorización escrita.
