@@ -1,6 +1,6 @@
 # Papers · optimización explicable (ver `experiments/investigacion_papers.md`)
 
-Los PDF no se suben a GitHub (pesan ~117 MB y algunos no permiten redistribución): están en `.gitignore`.
+Los PDF se descargan desde sus fuentes. El PDF de Li et al. (2020) se incluye con atribución y licencia CC BY 4.0.
 Para regenerar la carpeta, descargar desde los enlaces.
 
 | archivo | paper | enlace |
@@ -26,3 +26,10 @@ Para regenerar la carpeta, descargar desde los enlaces.
 | 14_Rosales2022_WRF_Santa_basin.pdf | Rosales et al. 2022 · WRF en la cuenca del Santa (Atmosphere, acceso abierto) | https://www.mdpi.com/2073-4433/13/2/344 |
 | — | Shimodaira 2000 · covariate shift (J. Stat. Plan. Inference, de pago) | https://doi.org/10.1016/S0378-3758(00)00115-4 |
 | — | Llanganuco, WRF en valle (AGU 2015, solo resumen, sin PDF) | https://agu.confex.com/agu/fm15/webprogram/Paper64126.html |
+
+## Referencias adicionales
+
+| PDF local | Artículo | Aplicación al reto |
+|---|---|---|
+| [PDF en arXiv](https://arxiv.org/pdf/1201.2612) | Schuhen, Thorarinsdottir y Gneiting (2012), *Ensemble Model Output Statistics for Wind Vectors*. [Artículo](https://arxiv.org/abs/1201.2612) | El modelo calibra conjuntamente U y V y representa su dependencia según la dirección prevista. Para el reto, evaluar una adaptación determinista: aprender una corrección lineal regularizada de ambas componentes que permita que U contribuya a corregir V y viceversa. Compararla con la recalibración E4 del ensamble usando predicciones fuera de muestra y RMSE de cada componente por bloque. |
+| [PDF incluido](Li2020_robust_importance_weighting.pdf) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Li, Lam y Prusty (2020), *Robust Importance Weighting for Covariate Shift*. [Artículo](https://proceedings.mlr.press/v108/li20b.html) | Combina una regresión con una corrección reponderada de sus residuos para estimar cantidades en la distribución objetivo. Para el reto, permite evaluar si un candidato que gana en validación general también gana bajo una mezcla de regímenes similar al test. Aplicar la idea al MSE fuera de muestra por variable, con descriptores GFS por hora y validación por bloques. Comparar con la estimación simple ponderada de E1 y comprobar el solapamiento de regímenes. |
