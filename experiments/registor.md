@@ -514,3 +514,15 @@ y T (0.868 vs 0.828). Como miembro de la mezcla del #9 (con I4): F2 +0.0013, **F
 t3c es la más baja medida en una red GFS (0.92–0.95): es más diversa, pero en F3 generaliza peor (la memoria del día se
 ajusta a los episodios de entrenamiento). **I1 (versión Angelo) no pasa.** Queda por ver la versión de Mauricio (`m11`,
 Kaggle), que regulariza distinto (estado de 64 canales).
+
+### Apuesta paralela (29-11, 19:30) · modelos de otra familia · escrito ANTES de correr
+- **A1 · U-Net + atención en el cuello** (`m7 --atencion N`): N bloques de autoatención (4 cabezas) sobre los 18×10 tokens
+  del cuello (192 canales), entre `e3` y el decodificador. La salida de cada bloque entra multiplicada por una escala que
+  empieza en 0 (al inicio la red = t3c). Ve todo el dominio a la vez (sesgo distinto de la convolución); N = 2 para no
+  sobreajustar con ~2,900 horas. Respaldo: SwinIR (Liang et al. 2021), TerraWind (Lian et al. 2024).
+  Cribado `a_att2`: configuración t3c, F2/F3, semillas 0–2.
+- **A2 · bagging por semanas** (`m7 --bolsa k`, I6 de Mauricio): cada modelo deja fuera del entrenamiento la semana k
+  (de 5 bloques del train de cada fold). `a_bag`: k = 0…4, una semilla por bolsa (0–4), F2/F3; se compara con 5 semillas
+  de t3c (`t3c_5s`), con el mismo cómputo.
+- **Criterio (igual que todo):** como miembro de la mezcla del #9 + I4, ≥ +0.001 en F2 y en F3; como reemplazo de t3c,
+  ≥ +0.002 pareado. Además, **no perder en F1** (control de Sophia). Si pasa: final con 5–10 semillas → CSV #10.

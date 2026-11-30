@@ -48,8 +48,26 @@ class Bloque(nn.Module):
         return F.gelu(x + self.f(x))
 
 
+class AtencionCuello(nn.Module):
+    """A1 (apuesta): n bloques de autoatención sobre los tokens del cuello (18×10). Entra con una escala que empieza en 0:
+    al inicio la red es la U-Net normal. Ve todo el dominio a la vez (SwinIR, Liang et al. 2021; TerraWind, Lian 2024)."""
+    def __init__(self, c, n=2, cabezas=4, drop=0.1, tokens=18 * 10):
+        super().__init__()
+        self.pos = nn.Parameter(torch.zeros(1, tokens, c))
+        self.capas = nn.ModuleList([nn.TransformerEncoderLayer(c, cabezas, 2 * c, drop, activation="gelu",
+                                                               batch_first=True, norm_first=True) for _ in range(n)])
+        self.escala = nn.Parameter(torch.zeros(1))
+
+    def forward(self, c):
+        B, C, H, W = c.shape
+        t = c.flatten(2).transpose(1, 2) + self.pos[:, :H * W]
+        for capa in self.capas:
+            t = capa(t)
+        return c + self.escala * (t.transpose(1, 2).reshape(B, C, H, W) - c)
+
+
 class UNet(nn.Module):
-    def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0, n_gfs17=0, c_gfs17=20):
+    def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0, n_gfs17=0, c_gfs17=20, n_atencion=0):
         super().__init__()
         c1, c2, c3 = base, 2 * base, 4 * base
         # mapa estático aprendido (C4): n_static canales propios de cada píxel, empiezan en cero
@@ -81,10 +99,14 @@ class UNet(nn.Module):
         self.d1 = nn.Sequential(nn.Conv2d(2 * c1, c1, 1), Bloque(c1), Bloque(c1))
         self.sal = nn.Conv2d(c1, 4, 1)
         nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
+        self.att = AtencionCuello(c3, n_atencion) if n_atencion else None
 
     def forward(self, x, g=None):                           # x: (b, c, 70, 35); g: (b, 20, 17, 13)
         a, b, c = self.codificar(x, g)
-        return self.decodificar(a, b, self.e3(c))
+        c = self.e3(c)
+        if self.att is not None:
+            c = self.att(c)
+        return self.decodificar(a, b, c)
 
     def codificar(self, x, g=None):
         if self.enc17 is not None:
@@ -156,6 +178,19 @@ class UNetGRU(UNet):
             h = self.gru(cs[:, t], h); hs.append(h)
         c = c + self.mezcla(torch.stack(hs, 1).flatten(0, 1))
         return self.decodificar(a, b, c)                    # (B·T, 4, 70, 35)
+
+
+def bolsa(Dt, k, n=5):
+    """A2 (apuesta, I6): copia de Dt sin el bloque k de n bloques de tiempo contiguos del entrenamiento."""
+    t = pd.to_datetime(Dt["ma"]["time"].to_numpy(), format="%Y%m%d%H")
+    bloque = np.minimum((np.argsort(np.argsort(t)) * n) // len(t), n - 1)
+    keep = torch.from_numpy(bloque != k)
+    out = dict(Dt)
+    for c in ("Xa", "Ra", "Ga", "eval_a", "w_rec", "Ba", "wv"):
+        if out.get(c) is not None:
+            out[c] = Dt[c][keep]
+    out["ma"] = Dt["ma"][keep.numpy()].reset_index(drop=True)
+    return out
 
 
 def secuencias(meta):
@@ -317,7 +352,8 @@ def entrenar(Dt, args, semilla, evaluar=True):
     n_glob = int(np.prod(Ga.shape[1:])) if (Ga is not None and args.glob) else 0
     ncl = getattr(args, "ncl", 0.0)
     net = (ParNCL if ncl else UNet)(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
-                                    n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1]).to(DEV)
+                                    n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
+                                    n_atencion=getattr(args, "atencion", 0)).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
     pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
@@ -501,6 +537,9 @@ def parser():
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
     ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
+    ap.add_argument("--atencion", type=int, default=0, help="A1: bloques de autoatención en el cuello de la U-Net")
+    ap.add_argument("--bolsas", type=int, default=0,
+                    help="A2: bagging por bloques de tiempo; la semilla s deja fuera el bloque s %% n (n = --bolsas)")
     ap.add_argument("--ncl", type=float, default=0.0, help="I5: λ del aprendizaje de correlación negativa (par de U-Net)")
     ap.add_argument("--recurrente", action="store_true", help="I1: U-Net + ConvGRU que recorre el día desde las 00 UTC")
     ap.add_argument("--lote-dias", type=int, default=2, help="I1: días por lote (cada día = 24 horas)")
@@ -540,7 +579,7 @@ def main():
                 net, curva = entrenar_rec(Dt, a, s)
                 Ps.append(predecir_rec(net, Dt))
             else:
-                net, curva = entrenar(Dt, a, s)
+                net, curva = entrenar(bolsa(Dt, s % a.bolsas, a.bolsas) if a.bolsas else Dt, a, s)
                 Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
                                    Dt["sdr"]))
             oof_Ps[s].append(Ps[-1]); curvas.append(curva)
@@ -591,7 +630,7 @@ def main():
                 net, _ = entrenar_rec(Dt, a, s, evaluar=False)
                 Ps.append(predecir_rec(net, Dt))
             else:
-                net, _ = entrenar(Dt, a, s, evaluar=False)
+                net, _ = entrenar(bolsa(Dt, s % a.bolsas, a.bolsas) if a.bolsas else Dt, a, s, evaluar=False)
                 Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
                                    Dt["sdr"]))
             torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_s{s}.pt"))
