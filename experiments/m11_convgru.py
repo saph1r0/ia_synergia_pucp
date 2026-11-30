@@ -196,7 +196,8 @@ def main():
     no_soportado = {"tta": a.tta not in ("0", "0.0", ""), "ridge-in/--sobre ridge": a.ridge_in or a.sobre == "ridge",
                     "peso-eval": a.peso_eval != 1, "vida-media": bool(a.vida_media), "peso-regimen": bool(a.peso_regimen),
                     "peso-viento": bool(a.peso_viento), "perdida-viento": bool(a.perdida_viento), "ruido": a.ruido > 0,
-                    "pred-todas": a.pred_todas}
+                    "pred-todas": a.pred_todas, "ncl": a.ncl > 0, "bolsas-semanas": a.bolsas_semanas > 1,
+                    "pseudo": bool(a.pseudo)}
     if any(no_soportado.values()):
         sys.exit(f"m11 no soporta: {[k for k, v in no_soportado.items() if v]} (usar m7 para esas variantes)")
     M7.MASCARA_VARS = torch.tensor([float(v in a.vars.split(",")) for v in D.VARS])

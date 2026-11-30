@@ -102,6 +102,68 @@ class UNet(nn.Module):
         return self.sal(a)[..., :70, :35]
 
 
+class Par(nn.Module):
+    """I5 (propuestas_sub10.md): dos U-Nets que se entrenan juntas con aprendizaje de correlación negativa.
+    forward() = promedio del par (lo que se predice y se guarda); ambos() = las dos salidas apiladas (2, b, 4, H, W)."""
+
+    def __init__(self, *args, **kw):
+        super().__init__()
+        self.redes = nn.ModuleList([UNet(*args, **kw), UNet(*args, **kw)])
+
+    def ambos(self, x, g=None):
+        return torch.stack([r(x, g) for r in self.redes])
+
+    def forward(self, x, g=None):
+        return self.ambos(x, g).mean(0)
+
+
+def perdida_ncl(outs, obj, lam, w=None, wv=None):
+    """I5 · NCL en su forma equivalente (Brown, Wyatt y Tiňo 2005): (1 − λ)·media_i L(p_i) + λ·L(p̄), con L = perdida.
+    λ = 0: dos redes independientes; λ = 1: solo importa el promedio (cada red se especializa en lo que la otra
+    erra). Con λ intermedio cada red es buena sola pero se equivoca distinto de la otra."""
+    ind = sum(perdida(o, obj, w, wv) for o in outs) / len(outs)
+    return (1 - lam) * ind + lam * perdida(outs.mean(0), obj, w, wv)
+
+
+def bolsa_semanas(ma, n_bolsas, semilla):
+    """I6: máscara de las horas de train que entran en la bolsa de esta semilla. Las semanas (bloques de 7 días
+    desde el primer día del train) se reparten en n_bolsas grupos intercalados; la semilla s deja afuera el grupo
+    s mod n_bolsas (~1/n del train, repartido en todo el período para no perder ninguna época del año)."""
+    dias = pd.to_datetime(ma["time"].astype(str).str[:8], format="%Y%m%d")
+    semana = ((dias - dias.min()).dt.days // 7).to_numpy()
+    return (semana % n_bolsas) != (semilla % n_bolsas)
+
+
+def agregar_pseudo(Dt, ruta, peso, contexto):
+    """I7: agrega al train las horas del val (CV) o del test (final) con la predicción de un "profesor" como objetivo.
+    El profesor (`ruta`, un .npz con oof_idx/oof_P y test_idx/test_P, p. ej. la mezcla guardada por
+    m10 --guardar-npz) nunca vio la respuesta de esas horas: en CV, su OOF del fold salió de modelos entrenados antes
+    del fold. Se usan solo las horas que el profesor predijo (las evaluadas). Peso de cada hora pseudo = `peso`
+    (las reales pesan 1). La evaluación del val sigue siendo contra el WRF real."""
+    R = np.load(ruta if os.path.isabs(ruta) else os.path.join(AQUI, ruta))
+    clave = "test" if contexto == "final" else "oof"
+    pos = {int(k): i for i, k in enumerate(R[f"{clave}_idx"])}
+    filas = [i for i, k in enumerate(Dt["mv"]["idx"].to_numpy()) if int(k) in pos]
+    if not filas:
+        sys.exit(f"--pseudo: el profesor {ruta} no tiene predicciones para las horas de {contexto}")
+    P = R[f"{clave}_P"][[pos[int(k)] for k in Dt["mv"]["idx"].to_numpy()[filas]]].astype(np.float32)
+    t = lambda a: torch.from_numpy(np.ascontiguousarray(np.moveaxis(a, -1, 1))).float()
+    base = Dt["rv"][filas]
+    n0 = len(Dt["Xa"])
+    Dt["Xa"] = torch.cat([Dt["Xa"], Dt["Xv"][filas]])
+    Dt["Ra"] = torch.cat([Dt["Ra"], t(P - base)])
+    Dt["Ba"] = torch.cat([Dt["Ba"], t(base[..., 2:4])])
+    Dt["w_rec"] = torch.cat([Dt["w_rec"], torch.full((len(filas),), float(peso))])
+    Dt["eval_a"] = torch.cat([Dt["eval_a"], torch.from_numpy(Dt["ev"][filas])])
+    if Dt["Ga"] is not None:
+        Dt["Ga"] = torch.cat([Dt["Ga"], Dt["Gv"][filas]])
+    sin_attrs = lambda df: df.copy().pipe(lambda c: setattr(c, "attrs", {}) or c)   # attrs con arrays rompen concat
+    Dt["ma"] = pd.concat([sin_attrs(Dt["ma"]), sin_attrs(Dt["mv"].iloc[filas])], ignore_index=True)
+    Dt["n_pseudo"] = len(filas)
+    print(f"I7: {len(filas)} horas pseudo-etiquetadas ({contexto}, peso {peso}) + {n0} reales", flush=True)
+    return Dt
+
+
 def perdida(pred, obj, w=None, wv=None):
     """Σ_v RMSE_v(batch) / c_v (alineada con el score oficial). w: peso por muestra (b,) opcional.
     wv: peso por píxel (b, 1, 70, 35) para los canales U y V (E2, rareza del viento), media ≈ 1."""
@@ -247,15 +309,22 @@ def entrenar(Dt, args, semilla, evaluar=True):
     Xv = Dt["Xv"].to(DEV)
     sdr = Dt["sdr"].to(DEV)
     Wa = ((1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()) * Dt["w_rec"]).to(DEV)
-    usar_w = args.peso_eval != 1 or bool(args.vida_media) or bool(args.peso_regimen)
+    usar_w = (args.peso_eval != 1 or bool(args.vida_media) or bool(args.peso_regimen)
+              or bool(Dt.get("n_pseudo")))                  # I7: las horas pseudo pesan distinto
     Wv = Dt["wv"].to(DEV) if Dt.get("wv") is not None else None
     Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
     Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
     n_glob = int(np.prod(Ga.shape[1:])) if (Ga is not None and args.glob) else 0
-    net = UNet(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
-               n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1]).to(DEV)
+    ncl = getattr(args, "ncl", 0.0)                         # I5
+    kw_red = dict(base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
+                  n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1])
+    net = (Par(Xa.shape[1], **kw_red) if ncl > 0 else UNet(Xa.shape[1], **kw_red)).to(DEV)
+    # I6: bolsa por semanas (cada semilla deja afuera un grupo de semanas distinto); sin la flag, todo el train
+    nb = getattr(args, "bolsas_semanas", 0)
+    sel = (torch.from_numpy(np.where(bolsa_semanas(Dt["ma"], nb, semilla))[0]) if nb > 1
+           else torch.arange(len(Xa))).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
-    pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
+    pasos = args.epocas * int(np.ceil(len(sel) / args.lote))
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
     g = torch.Generator(device="cpu").manual_seed(semilla)
     ema = None
@@ -269,16 +338,20 @@ def entrenar(Dt, args, semilla, evaluar=True):
     trial = getattr(args, "trial", None)                     # Optuna (m5): reporte y poda por época
     for ep in range(args.epocas):
         net.train()
-        perm = torch.randperm(len(Xa), generator=g).to(DEV)
-        for i in range(0, len(Xa), args.lote):
+        perm = sel[torch.randperm(len(sel), generator=g).to(DEV)]
+        for i in range(0, len(sel), args.lote):
             b = perm[i:i + args.lote]
             xb = Xa[b]
             if args.ruido > 0:                        # aumentación: ruido gaussiano en las entradas
                 xb = xb + args.ruido * torch.randn_like(xb)
             with torch.autocast(DEV, dtype=torch.float16, enabled=amp):
-                out = net(xb, None if Ga is None else Ga[b])
+                out = (net.ambos if ncl > 0 else net)(xb, None if Ga is None else Ga[b])
             out = out.float() * sdr
-            loss = perdida(out, Ra[b], Wa[b] if usar_w else None, None if Wv is None else Wv[b])
+            if ncl > 0:                               # I5: out = (2, b, 4, H, W)
+                loss = perdida_ncl(out, Ra[b], ncl, Wa[b] if usar_w else None, None if Wv is None else Wv[b])
+                out = out.mean(0)
+            else:
+                loss = perdida(out, Ra[b], Wa[b] if usar_w else None, None if Wv is None else Wv[b])
             if usar_vd:
                 loss = loss + perdida_vel_dir(out[:, 2:4], Ra[b][:, 2:4], Ba[b], args.lam_vel, args.lam_dir)
             opt.zero_grad(set_to_none=True); loss.backward()
@@ -384,6 +457,14 @@ def parser():
                     help="I3: promedia la predicción con el GFS corrido ±δ celdas al N/S y al E/O (5 versiones). "
                          "Varios δ separados por coma se prueban con el mismo entrenamiento; el 1.º va a oof_P/test_P. "
                          "0 = no")
+    ap.add_argument("--ncl", type=float, default=0.0,
+                    help="I5: entrena un PAR de U-Nets con correlación negativa, pérdida (1−λ)·media L(p_i) + λ·L(p̄); 0 = no")
+    ap.add_argument("--bolsas-semanas", type=int, default=0,
+                    help="I6: cada semilla deja afuera 1 de N grupos intercalados de semanas del train (N ≥ 2); 0 = no")
+    ap.add_argument("--pseudo", default="",
+                    help="I7: .npz del profesor (oof_idx/oof_P, test_idx/test_P); sus predicciones del val/test se "
+                         "agregan al train como objetivo")
+    ap.add_argument("--pseudo-peso", type=float, default=0.5, help="I7: peso de cada hora pseudo-etiquetada")
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
@@ -397,6 +478,10 @@ def main():
     feats = tuple(a.feats.split(","))
     sem = [int(s) for s in a.semillas.split(",")]
     print(f"dispositivo {DEV} | feats {feats} | ridge_in {a.ridge_in} | coords {a.coords} | {vars(a)}", flush=True)
+    if a.pseudo and a.peso_viento:
+        sys.exit("--pseudo no se combina con --peso-viento (el peso por píxel sale del WRF real)")
+    if a.ncl and a.perdida_viento:
+        sys.exit("--ncl no se combina con --perdida-viento")
     D.cargar()
     R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge)))
     lags = tuple(int(x) for x in a.lags.split(","))
@@ -409,6 +494,8 @@ def main():
     for fo in [x for x in a.folds.split(",") if x]:
         t0 = time.time()
         Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
+        if a.pseudo:                                         # I7: horas del val con el objetivo del profesor
+            Dt = agregar_pseudo(Dt, a.pseudo, a.pseudo_peso, fo)
         extras = entradas_tta(fo, R, feats, a, kw, Dt) if dts else {}
         Ps, P0s, Pds, curvas = [], [], {dl: [] for dl in dts}, []
         for s in sem:
@@ -464,6 +551,8 @@ def main():
             print(f"(oof_P = TTA con delta {dts[0]:g})", flush=True)
     if a.final:
         Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
+        if a.pseudo:                                         # I7: horas del test con el objetivo del profesor
+            Dt = agregar_pseudo(Dt, a.pseudo, a.pseudo_peso, "final")
         extras = entradas_tta("final", R, feats, a, kw, Dt) if dts else {}
         Ps, P0s, Pds = [], [], {dl: [] for dl in dts}
         os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)

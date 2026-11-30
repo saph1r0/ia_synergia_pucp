@@ -159,6 +159,9 @@ def main():
                     help="simplex: mínimos cuadrados en el símplex; caruana: selección codiciosa con bagging por días (P2)")
     ap.add_argument("--grupos", default="", help="E3: '', 'vertiente', 'bloque' o 'vertiente,bloque'")
     ap.add_argument("--recal-viento", action="store_true", help="E4: Y ≈ a·P + b en U, V por (vertiente, hora)")
+    ap.add_argument("--guardar-npz", default=None,
+                    help="I7: guarda la mezcla como .npz (oof_P FUERA DE FOLD, con los pesos de los otros folds; "
+                         "test_P con los pesos finales), para usarla de profesor en m7 --pseudo")
     ap.add_argument("--iw", type=float, default=None,
                     help="I4: λ de los pesos de importancia por régimen al AJUSTAR los pesos (p. ej. 0.5 o 1)")
     a = ap.parse_args()
@@ -211,6 +214,7 @@ def main():
     h = D.hora(d["ttr"][idx])
     variantes = [False, True] if a.iw is not None else [False]          # I4: sin IW y con IW, pareado
     res = {v: ([], [], []) for v in variantes}                           # (score, score ponderado al test, filas)
+    E_oof = np.full_like(P[0], np.nan)                                   # I7: mezcla fuera de fold (variante elegida)
     for k in folds_ok:
         tr, te = fold != k, fold == k
         w_te = D.pesos_iw(idx[te], lam=1.0) if a.iw is not None else None    # juez ponderado al test (siempre λ = 1)
@@ -220,6 +224,8 @@ def main():
             if a.recal_viento:                               # E4: (a, b) ajustados SOLO con los otros folds
                 E_all = aplicar_recal(E_all, h, ajustar_recal(E_all, Y, tr, h))
             E = D.recorte_fisico(E_all[te])
+            if con_iw == variantes[-1]:
+                E_oof[te] = E
             s = D.score(E, Y[te])
             res[con_iw][0].append(s["score_oficial"]); res[con_iw][2].append(s)
             if w_te is not None:
@@ -254,6 +260,16 @@ def main():
         print("recalibración del viento (a, b) por hora UTC × vertiente:")
         for (hh, nv, k), (aa, bb, _) in sorted(Rc.items()):
             print(f"  {hh:02d} UTC {nv:6s} {D.VARS[k]}: a {aa:.3f}  b {bb:+.3f}")
+    if a.guardar_npz:                                        # I7: profesor para m7 --pseudo
+        sal = {"oof_idx": idx, "oof_P": E_oof.astype(np.float32), "folds": np.array(folds_ok)}
+        if len(T) == len(P):
+            sal.update(test_idx=t_idx, test_P=D.recorte_fisico(combinar_grupos(
+                T, Wg, D.hora(d["tte"][t_idx]), a.grupos) if Rc is None else aplicar_recal(
+                combinar_grupos(T, Wg, D.hora(d["tte"][t_idx]), a.grupos), D.hora(d["tte"][t_idx]), Rc)).astype(np.float32))
+        ruta = a.guardar_npz if os.path.isabs(a.guardar_npz) else os.path.join(AQUI, a.guardar_npz)
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        np.savez_compressed(ruta, **sal)
+        print(f"Guardado {a.guardar_npz} (oof fuera de fold{', test' if 'test_P' in sal else ', sin test'})")
     if a.csv:
         assert len(T) == len(P), "todos los modelos deben tener test_P para el CSV"
         ht = D.hora(d["tte"][t_idx])

@@ -423,3 +423,21 @@ a costa del normal, como se espera. `colas/cola_r.sh`: mezcla del #9 con λ ∈ 
 F2 y en F3 **y** juez normal ≥ −0.001 en cada fold (el juez ponderado es más ruidoso: con 30 días, unas pocas horas
 fuertes pesan mucho). Si pasa → CSV #10 con ese λ (comando al final de `cola_r.sh`). Ganancia esperada en el LB: chica
 (0 a +0.001); su valor es que es casi gratis y se puede combinar con I1–I3.
+
+### Cola S (29-11) · I5 correlación negativa, I6 bagging por semanas, I7 pseudo-etiquetas · escrito ANTES de correr
+Flags nuevas de `m7` (sin ellas, la salida es idéntica bit a bit a la versión anterior; verificado con datos sintéticos):
+- **I5 `--ncl λ`:** cada "semilla" es un PAR de U-Nets entrenadas juntas con (1 − λ)·media_i L(p_i) + λ·L(p̄) (forma
+  equivalente de Negative Correlation Learning, Liu y Yao 1999; Brown et al. 2005); se predice el promedio del par.
+  Busca a propósito dos redes que se equivoquen distinto (la mezcla está saturada: corr. 0.94–0.97).
+- **I6 `--bolsas-semanas N`:** las semanas del train se reparten en N grupos intercalados y la semilla s deja afuera el
+  grupo s mod N (~1/N del train, repartido en todo el período). Varían los datos, no solo la inicialización.
+- **I7 `--pseudo profesor.npz --pseudo-peso ω`:** las horas evaluadas del val (CV) o del test (final) entran al train
+  con la predicción del profesor como objetivo y peso ω. El profesor sale de `m10 --guardar-npz`: la mezcla con su OOF
+  FUERA DE FOLD (en F3, modelos entrenados antes de F3 y pesos de F2; en F2, pesos de F3: 24 números, no la respuesta
+  de F2). Verificado: con el WRF de F2 reemplazado por ruido, la predicción del alumno en F2 es idéntica (el alumno
+  nunca ve la respuesta del fold evaluado).
+`colas/cola_s.sh` (orden por costo: I7 1×, I6 5 redes, I5 6 redes).
+**Criterios:** I7 vs `c_t3c` (mismas semillas): Δ ≥ +0.002 media y positiva en F2 y F3; si pasa, se prueba ω ∈ {0.25, 1}
+y el final usa el test del #9 como profesor. I6 vs `t3c_5s` (mismo cómputo): ≥ +0.001 en F2 y en F3, o como reemplazo de
+t3c en la mezcla del #9 (+0.001 en ambos). I5 como miembro nuevo de la mezcla del #9: ≥ +0.001 en F2 y en F3; si su
+error se correlaciona < 0.93 con t3c pero no suma, se anota (es la medida que buscamos bajar).
