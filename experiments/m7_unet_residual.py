@@ -68,7 +68,7 @@ class AtencionCuello(nn.Module):
 
 
 class UNet(nn.Module):
-    def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0, n_gfs17=0, c_gfs17=20, n_atencion=0):
+    def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0, n_gfs17=0, c_gfs17=20, n_atencion=0, n_aux=0):
         super().__init__()
         c1, c2, c3 = base, 2 * base, 4 * base
         # mapa estático aprendido (C4): n_static canales propios de cada píxel, empiezan en cero
@@ -98,7 +98,7 @@ class UNet(nn.Module):
         self.d2 = nn.Sequential(nn.Conv2d(2 * c2, c2, 1), Bloque(c2), Bloque(c2))
         self.s1 = nn.ConvTranspose2d(c2, c1, 2, stride=2)
         self.d1 = nn.Sequential(nn.Conv2d(2 * c1, c1, 1), Bloque(c1), Bloque(c1))
-        self.sal = nn.Conv2d(c1, 4, 1)
+        self.sal = nn.Conv2d(c1, 4 + n_aux, 1)              # A (plan v6): canales extra = tareas auxiliares
         nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
         self.att = AtencionCuello(c3, n_atencion) if n_atencion else None
 
@@ -210,11 +210,30 @@ class UNetGRU(UNet):
         return self.decodificar(a, b, c)                    # (B·T, 4, 70, 35)
 
 
+def n_aux_de(a):
+    """A (plan v6): canales de salida auxiliares = 8 (t−1 y t+1) si --aux-t, + 1 (relieve) si --aux-relieve."""
+    return 8 * bool(getattr(a, "aux_t", 0)) + bool(getattr(a, "aux_relieve", 0))
+
+
+def agregar_aux_t(Dt):
+    """A (plan v6): objetivos auxiliares = residuo Y − GFS en t−1 y t+1 de cada hora de entrenamiento (base GFS)."""
+    d = D._datos()
+    G = D._feature("gfs", "train")[0]
+    idx = Dt["ma"]["idx"].to_numpy()
+    partes = []
+    for lag in (-1, 1):
+        il = D.indice_lag(d["ttr"], lag)[0][idx]
+        partes.append(d["Ytr"][il] - G[il])
+    R = np.concatenate(partes, -1)                                   # (n, 70, 35, 8)
+    Dt = dict(Dt); Dt["Raux"] = torch.from_numpy(np.ascontiguousarray(np.moveaxis(R, -1, 1))).float()
+    return Dt
+
+
 def filtrar(Dt, keep):
     """Copia de Dt con solo las muestras de entrenamiento `keep` (máscara booleana sobre Dt['ma'])."""
     k = torch.from_numpy(np.asarray(keep))
     out = dict(Dt)
-    for c in ("Xa", "Ra", "Ga", "eval_a", "w_rec", "Ba", "wv"):
+    for c in ("Xa", "Ra", "Ga", "eval_a", "w_rec", "Ba", "wv", "Raux"):
         if out.get(c) is not None:
             out[c] = Dt[c][k]
     out["ma"] = Dt["ma"][np.asarray(keep)].reset_index(drop=True)
@@ -242,7 +261,7 @@ def bolsa(Dt, k, n=5):
     bloque = np.minimum((np.argsort(np.argsort(t)) * n) // len(t), n - 1)
     keep = torch.from_numpy(bloque != k)
     out = dict(Dt)
-    for c in ("Xa", "Ra", "Ga", "eval_a", "w_rec", "Ba", "wv"):
+    for c in ("Xa", "Ra", "Ga", "eval_a", "w_rec", "Ba", "wv", "Raux"):
         if out.get(c) is not None:
             out[c] = Dt[c][keep]
     out["ma"] = Dt["ma"][keep.numpy()].reset_index(drop=True)
@@ -407,6 +426,11 @@ def entrenar(Dt, args, semilla, evaluar=True):
     Wa = ((1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()) * Dt["w_rec"]).to(DEV)
     usar_w = args.peso_eval != 1 or bool(args.vida_media) or bool(args.peso_regimen) or bool(getattr(args, "peso_fuerte", 0))
     Wv = Dt["wv"].to(DEV) if Dt.get("wv") is not None else None
+    Raux = Dt["Raux"].to(DEV) if Dt.get("Raux") is not None else None
+    DEMn = None
+    if getattr(args, "aux_relieve", 0):
+        z = torch.from_numpy(D.cargar()["dem"].astype(np.float32))
+        DEMn = ((z - z.mean()) / z.std()).to(DEV)[None]
     Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
     Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
     n_glob = int(np.prod(Ga.shape[1:])) if (Ga is not None and args.glob) else 0
@@ -414,7 +438,8 @@ def entrenar(Dt, args, semilla, evaluar=True):
     plana = getattr(args, "plana", 0)
     net = (ParNCL if ncl else (lambda *a_, **k_: RedPlana(*a_, n_bloques=plana, **k_)) if plana else UNet)(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
                                     n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
-                                    n_atencion=getattr(args, "atencion", 0)).to(DEV)
+                                    n_atencion=getattr(args, "atencion", 0),
+                                    **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
     pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
@@ -446,8 +471,18 @@ def entrenar(Dt, args, semilla, evaluar=True):
             else:
                 with torch.autocast(DEV, dtype=torch.float16, enabled=amp):
                     out = net(xb, None if Ga is None else Ga[b])
-                out = out.float() * sdr
+                out = out.float()
+                aux, out = out[:, 4:], out[:, :4] * sdr
                 loss = perdida(out, Ra[b], Wa[b] if usar_w else None, None if Wv is None else Wv[b])
+                if aux.shape[1]:                          # A (plan v6): tareas auxiliares
+                    k = 0
+                    if args.aux_t:                        # residuo de t−1 y t+1 (misma pérdida alineada con el juez)
+                        Rx = Raux[b]
+                        loss = loss + args.aux_t * 0.5 * (perdida(aux[:, 0:4] * sdr, Rx[:, 0:4]) +
+                                                          perdida(aux[:, 4:8] * sdr, Rx[:, 4:8]))
+                        k = 8
+                    if args.aux_relieve:                  # reconstruir el relieve normalizado (Sha et al. 2020)
+                        loss = loss + args.aux_relieve * ((aux[:, k] - DEMn) ** 2).mean()
             if usar_vd:
                 loss = loss + perdida_vel_dir(out[:, 2:4], Ra[b][:, 2:4], Ba[b], args.lam_vel, args.lam_dir)
             opt.zero_grad(set_to_none=True); loss.backward()
@@ -528,7 +563,7 @@ def predecir(net, Xv, rv, Gv=None, sdr=None):
     """Predicción = base (ridge o GFS) + corrección de la red × sdr, con recorte físico."""
     net.eval()
     sdr = torch.ones(1, 4, 1, 1, device=Xv.device) if sdr is None else sdr.to(Xv.device)
-    res = torch.cat([net(Xv[i:i + 64], None if Gv is None else Gv[i:i + 64]) * sdr
+    res = torch.cat([net(Xv[i:i + 64], None if Gv is None else Gv[i:i + 64])[:, :4] * sdr
                      for i in range(0, len(Xv), 64)]).cpu().numpy()
     return D.recorte_fisico(rv + np.moveaxis(res, 1, -1))
 
@@ -598,6 +633,8 @@ def parser():
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
     ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
+    ap.add_argument("--aux-t", type=float, default=0.0, help="A (plan v6): peso de la tarea auxiliar t−1 y t+1")
+    ap.add_argument("--aux-relieve", type=float, default=0.0, help="A (plan v6): peso de la tarea auxiliar de relieve")
     ap.add_argument("--plana", type=int, default=0, help="red plana de alta resolución con N bloques (en vez de la U-Net)")
     ap.add_argument("--horas-ent", default="", help="especialista por hora: entrena solo con horas UTC 'a-b' (p. ej. 4-14)")
     ap.add_argument("--peso-fuerte", type=float, default=0.0, help="especialista por régimen: peso de las horas de viento fuerte")
@@ -645,6 +682,8 @@ def main():
     for fo in [x for x in a.folds.split(",") if x]:
         t0 = time.time()
         Dt = especializar(preparar(fo, R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw), a)
+        if a.aux_t:
+            Dt = agregar_aux_t(Dt)
         Ps, curvas, nets = [], [], []
         for s in sem:
             if a.recurrente:
@@ -695,6 +734,8 @@ def main():
             out.update(oof_all_idx=np.concatenate(oof_all_idx), oof_all_P=np.concatenate(oof_all_P))
     if a.final:
         Dt = especializar(preparar("final", R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw), a)
+        if a.aux_t:
+            Dt = agregar_aux_t(Dt)
         Ps, nets = [], []
         os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)
         for s in sem:

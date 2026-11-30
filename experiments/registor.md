@@ -640,3 +640,18 @@ pendiente, la orientación y el mapa estático por píxel. Lo único nuevo era e
 Los 3 canales nuevos agregan más sobreajuste que información (mismo patrón que I2).
 **Submissions de esta noche:** Sophia subió `sub_11_t3c_vesp_rht_pasos.csv` (plan v3, B2): **LB 0.50390**. Cupo del día UTC
 30-11: 2 de 5 usados.
+
+### Plan v6 · noche del 29 al 30-11 · A, G y E · escrito ANTES de correr
+- **A · tareas auxiliares** (`m7 --aux-t 0.5 --aux-relieve 0.1`; DSAF 2023, Kendall 2018, Sha 2020): la red predice además el
+  residuo Y − GFS de t−1 y t+1 (misma pérdida alineada con el juez, peso 0.5 entre las dos) y reconstruye el relieve
+  normalizado (MSE, peso 0.1). En la predicción se usan solo los 4 canales de t. Cribado `a6_aux`: configuración de t3c,
+  F2/F3, semillas 0–2.
+- **G · estabilidad** (feature `estabilidad`; Dutra 2020, Dupuy 2021): gradiente vertical efectivo de T del GFS en cada hora,
+  por regresión de T2 contra la altura media del DEM de las 40 celdas GFS del dominio (train −4.65 K/km, test −3.92).
+  Cribado `g6_estab`: t3c + `estabilidad`, F2/F3, semillas 0–2.
+- **Criterio (A y G):** miembro de la mezcla del #9 con +0.001 en F2 y en F3 → F1 (Δ ≥ 0) → final con 5 semillas.
+- **E · más semillas:** semillas 5–9 de los finales de b3, u3 y u2 (configuración del notebook; ridge `_final`). El test de
+  cada uno pasa a ser el promedio de 10 semillas; OOF y pesos sin cambio (como en la cola N del #9). Control: la diferencia
+  entre las semillas 0–4 y 5–9 debe ser la de dos realizaciones (correlación ≥ 0.99).
+- **Envío (autorizado por Angelo):** `sub_12_plan_v6.csv` = mezcla del #9 + E + los miembros de A o G que pasen; se sube solo
+  si la sanidad del CSV es correcta. Si A y G no pasan, el #12 es el #9 con E (10 semillas en los 6 miembros).

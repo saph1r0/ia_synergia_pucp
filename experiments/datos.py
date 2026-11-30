@@ -234,6 +234,8 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     elif nombre == "viento_relieve":                      # interacción viento GFS(t)–relieve (2), D11
         A = viento_relieve(_feature("gfs", base)[0])
         nm, est = ["flujo_pendiente", "viento_valle"], False
+    elif nombre == "estabilidad":                         # G (plan v6): gradiente vertical de T del GFS en la hora t (1)
+        A, nm, est = estabilidad_gfs(X), ["gamma_gfs_K_km"], False
     elif nombre == "sol":                                 # F (plan v6): sol directo y memoria del calentamiento (2)
         A, nm, est = sol_dinamico(t), ["sol_directo", "sol_memoria_6h"], False
     elif nombre == "cielo_visible":                       # F (plan v6): fracción de cielo visible (1)
@@ -250,7 +252,7 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
 
 
 FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "forzamiento_dia", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo",
-            "viento_relieve", "abrigo_dinamico", "sol", "cielo_visible"]
+            "viento_relieve", "abrigo_dinamico", "sol", "cielo_visible", "estabilidad"]
 # Features que NO se normalizan (ya están acotadas en [-1, 1]).
 _SIN_NORMALIZAR = {"hora"}
 
@@ -597,6 +599,21 @@ def sol_dinamico(t, tau_h: float = 6.0) -> np.ndarray:
         C[k] = C[k - 1] * a + I[k] * 0.25
     pos = ((ts - eje[0]) / paso).astype(int)
     return np.stack([I[pos], C[pos]], -1).astype(np.float32)
+
+
+def estabilidad_gfs(X: np.ndarray) -> np.ndarray:
+    """G (plan v6; Dutra et al. 2020, Dupuy et al. 2021): gradiente vertical efectivo de la temperatura del GFS en cada
+    hora (K/km), por regresión de T2 del GFS contra la altura media del DEM de cada celda GFS que cubre el dominio WRF.
+    Negativo y grande = mezcla (día); cerca de 0 o positivo = estable / inversión (noche). -> (n, 70, 35, 1)."""
+    d = _datos()
+    cel = _celda_gfs()
+    z = d["dem"].astype(np.float64)
+    ids = np.unique(cel)
+    zc = np.array([z[cel == i].mean() for i in ids]) / 1000.0                     # km
+    T = X[..., 1].reshape(len(X), -1)[:, ids].astype(np.float64)                   # (n, celdas)
+    zc_c = zc - zc.mean()
+    gam = ((T - T.mean(1, keepdims=True)) * zc_c).sum(1) / (zc_c ** 2).sum()       # K/km
+    return np.broadcast_to(gam[:, None, None, None].astype(np.float32), (len(X), *z.shape, 1))
 
 
 # ----------------------------------------------------------------------------- catálogos
