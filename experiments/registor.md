@@ -617,3 +617,18 @@ En la mezcla del #9: F2 +0.0000, F3 −0.0005. **No pasa.** Entrenar solo con la
 de las demás horas: el experto por hora rinde peor que el modelo general incluso en sus propias horas.
 **Balance del 29-11:** 13 candidatos probados (I1 ×2, I2, I3, I4, I5, A1, A2, A2b, zona oeste, noche ×2, viento fuerte, red
 plana); ninguno pasa junio + mayo. El #9 (LB 0.51014) sigue como referencia y la mezcla se confirma en F1 (0.5104).
+
+## Plan v6 (29-11, 23:00) · F: forzamiento solar por píxel · escrito ANTES de correr
+Papers: Druel et al. 2025 (radiación en terreno complejo desde el DEM), Dupuy et al. 2021 (en vientos de valle importan la
+estabilidad y la radiación, no la hora), Chinyoka et al. 2021 (fallan las transiciones de mañana y tarde). El modelo sabe la
+hora pero no dónde da el sol; a las 16 h local (21 UTC, peor hora de V) el sol bajo del oeste calienta las laderas de la
+vertiente oeste (peor zona). Se calcula solo con el DEM y la fecha (posición solar por fórmula, NOAA): no es dato externo.
+Features nuevas en `datos.py`:
+- `sol` (dinámica, 2 canales): (1) sol directo sobre cada ladera en la hora t = max(n·s, 0) × visible × 0.75^(masa de aire)
+  (n = normal del terreno; s = dirección del sol; visible = elevación solar > horizonte del DEM en esa dirección, con
+  curvatura terrestre); (2) memoria del calentamiento = sol directo de las 24 h previas con decaimiento exponencial de 6 h
+  (pasos de 15 min), que sigue de noche y se apaga hacia el amanecer.
+- `cielo_visible` (estática, 1 canal): fracción de cielo visible (enfriamiento nocturno y flujos de drenaje en valles).
+**Cribado `f_t3c_sol`:** configuración de t3c + `sol,cielo_visible`, F2/F3, semillas 0–2, pareado con `o_t3c_tta`.
+**Criterio:** Δ ≥ +0.002 pareado y positivo en F2 y F3 → vía 2 (se reentrenan t3c, vesp y rht con F); si no llega pero suma
+como miembro (+0.001 en F2 y F3 dentro de la mezcla del #9) → vía 1. En ambos casos, F1 ≥ 0 antes de una submission.

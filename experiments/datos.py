@@ -234,6 +234,10 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     elif nombre == "viento_relieve":                      # interacción viento GFS(t)–relieve (2), D11
         A = viento_relieve(_feature("gfs", base)[0])
         nm, est = ["flujo_pendiente", "viento_valle"], False
+    elif nombre == "sol":                                 # F (plan v6): sol directo y memoria del calentamiento (2)
+        A, nm, est = sol_dinamico(t), ["sol_directo", "sol_memoria_6h"], False
+    elif nombre == "cielo_visible":                       # F (plan v6): fracción de cielo visible (1)
+        A, nm, est = _terreno_solar()["svf"][..., None].astype(np.float32), ["cielo_visible"], True
     elif nombre == "abrigo_dinamico":                     # I2: abrigo a barlovento y sotavento según GFS(t) (2)
         A = abrigo_dinamico(_feature("gfs", base)[0])
         nm, est = ["abrigo_barlovento", "abrigo_sotavento"], False
@@ -246,7 +250,7 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
 
 
 FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "forzamiento_dia", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo",
-            "viento_relieve", "abrigo_dinamico"]
+            "viento_relieve", "abrigo_dinamico", "sol", "cielo_visible"]
 # Features que NO se normalizan (ya están acotadas en [-1, 1]).
 _SIN_NORMALIZAR = {"hora"}
 
@@ -509,6 +513,90 @@ def abrigo_dinamico(I: np.ndarray) -> np.ndarray:
         fi, co = np.indices(az.shape[1:])
         out.append((1 - f) * S[k0, fi, co] + f * S[k1, fi, co])
     return np.stack(out, -1).astype(np.float32)
+
+
+# ----------------------------------------------------------------------------- forzamiento solar (plan v6, F)
+RADIO_TIERRA = 6.371e6
+
+
+def _horizonte(z: np.ndarray, az: float, dmax: int = 25) -> np.ndarray:
+    """Ángulo del horizonte del terreno (grados, ≥ 0) mirando hacia el azimut `az` (0° = norte, 90° = este), hasta dmax
+    pasos de ~3 km, con caída por curvatura terrestre. Fuera del dominio no cuenta (se asume abierto)."""
+    from scipy.ndimage import map_coordinates
+    dy, dx = _paso_m()
+    paso = (dx + dy) / 2
+    H, W = z.shape
+    fi, co = np.meshgrid(np.arange(H, dtype=np.float64), np.arange(W, dtype=np.float64), indexing="ij")
+    out = np.zeros((H, W))
+    for k in range(1, dmax + 1):
+        dist = k * paso
+        f2, c2 = fi + np.cos(np.radians(az)) * dist / dy, co + np.sin(np.radians(az)) * dist / dx
+        zk = map_coordinates(z, [f2, c2], order=1, mode="constant", cval=np.nan)
+        ang = np.degrees(np.arctan((zk - z - dist ** 2 / (2 * RADIO_TIERRA)) / dist))
+        out = np.where(np.isnan(ang), out, np.maximum(out, ang))
+    return out
+
+
+AZ_HORIZONTE = np.arange(0, 360, 10)
+
+
+def _terreno_solar() -> dict:
+    """Normal del terreno (E, N, U), horizonte en 36 azimuts y fracción de cielo visible. Se calcula una vez."""
+    d = _datos()
+    if "_TERRENO_SOL" not in d:
+        z = d["dem"].astype(np.float64)
+        gx, gy = _gradiente(z)
+        n = np.stack([-gx, -gy, np.ones_like(z)], 0)
+        n = n / np.linalg.norm(n, axis=0, keepdims=True)
+        Hz = np.stack([_horizonte(z, a) for a in AZ_HORIZONTE], 0)                     # (36, 70, 35) grados
+        svf = (np.cos(np.radians(Hz)) ** 2).mean(0)                                     # aprox. cielo visible
+        d["_TERRENO_SOL"] = {"n": n, "Hz": Hz, "svf": svf}
+    return d["_TERRENO_SOL"]
+
+
+def _sol_en(ts: pd.DatetimeIndex) -> np.ndarray:
+    """Sol directo de cielo despejado sobre cada ladera (n, 70, 35), adimensional en [0, 1]. Posición solar con las
+    fórmulas de NOAA (declinación y ecuación del tiempo); latitud y longitud de cada píxel; sombras por el horizonte."""
+    d = _datos(); T = _terreno_solar()
+    lat = np.radians(d["wrf_lats"])[:, None]; lon = d["wrf_lons"][None, :]
+    doy = ts.dayofyear.to_numpy(np.float64); hr = (ts.hour + ts.minute / 60).to_numpy(np.float64)
+    g = 2 * np.pi / 365 * (doy - 1 + (hr - 12) / 24)
+    eqt = 229.18 * (0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g) - 0.014615 * np.cos(2 * g)
+                    - 0.040849 * np.sin(2 * g))
+    dec = (0.006918 - 0.399912 * np.cos(g) + 0.070257 * np.sin(g) - 0.006758 * np.cos(2 * g) + 0.000907 * np.sin(2 * g)
+           - 0.002697 * np.cos(3 * g) + 0.00148 * np.sin(3 * g))
+    out = np.zeros((len(ts), *d["dem"].shape), np.float32)
+    for i in range(len(ts)):
+        ha = np.radians((hr[i] * 60 + eqt[i] + 4 * lon) / 4 - 180)                      # ángulo horario (1, 35)
+        E = -np.cos(dec[i]) * np.sin(ha) * np.ones_like(lat)
+        N = np.cos(lat) * np.sin(dec[i]) - np.sin(lat) * np.cos(dec[i]) * np.cos(ha)
+        U = np.sin(lat) * np.sin(dec[i]) + np.cos(lat) * np.cos(dec[i]) * np.cos(ha)
+        if U.max() <= 0:
+            continue                                                                    # de noche en todo el dominio
+        elev = np.degrees(np.arcsin(np.clip(U, -1, 1)))
+        az = np.degrees(np.arctan2(E, N)) % 360
+        x = az / 10.0; k0 = np.floor(x).astype(int) % 36; k1 = (k0 + 1) % 36; f = x - np.floor(x)
+        fi, co = np.indices(az.shape)
+        horiz = (1 - f) * T["Hz"][k0, fi, co] + f * T["Hz"][k1, fi, co]
+        cos_i = T["n"][0] * E + T["n"][1] * N + T["n"][2] * U
+        masa = 1 / np.maximum(U, 0.05)
+        out[i] = np.where((U > 0) & (elev > horiz), np.maximum(cos_i, 0) * 0.75 ** masa, 0)
+    return out
+
+
+def sol_dinamico(t, tau_h: float = 6.0) -> np.ndarray:
+    """F (plan v6) -> (n, 70, 35, 2): [0] sol directo en la hora t; [1] memoria del calentamiento = sol directo de las
+    24 h previas (pasos de 15 min) con decaimiento exponencial de tau_h horas, en horas-equivalentes de sol pleno."""
+    ts = pd.to_datetime(np.asarray(t, dtype=str), format="%Y%m%d%H")
+    paso = pd.Timedelta(minutes=15)
+    eje = pd.date_range(ts.min() - pd.Timedelta(hours=24), ts.max(), freq=paso)
+    I = _sol_en(eje)                                                                     # (m, 70, 35)
+    a = np.exp(-0.25 / tau_h)
+    C = np.zeros_like(I)
+    for k in range(1, len(eje)):
+        C[k] = C[k - 1] * a + I[k] * 0.25
+    pos = ((ts - eje[0]) / paso).astype(int)
+    return np.stack([I[pos], C[pos]], -1).astype(np.float32)
 
 
 # ----------------------------------------------------------------------------- catálogos
