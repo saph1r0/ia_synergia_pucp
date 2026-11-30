@@ -507,3 +507,10 @@ fuertes pesan mucho). Si pasa → CSV #10 con ese λ (comando al final de `cola_
 configuración con `--lags -2,-1,0`, CV F2/F3 y final con 5 semillas. Mezcla sin futuro = esos 3 (pesos m10 en F2/F3).
 Si el **6-12** no hay autorización escrita de la organización, la 2.ª final es la mezcla sin futuro.
 **C. I7 (pseudo-etiquetas del test):** congelada hasta tener autorización escrita.
+
+**Resultado I1 · `q_gru_l1` (cola Q2, 18:55–19:18; 1 día por lote, EMA 0.9985, 30 épocas, 3 semillas):**
+sola: F2 0.4935 (+0.0019 vs t3c con las mismas semillas, `o_t3c_tta`), **F3 0.4776 (−0.0134)**; en F3 empeoran RH (9.15 vs 8.95)
+y T (0.868 vs 0.828). Como miembro de la mezcla del #9 (con I4): F2 +0.0013, **F3 −0.0007**. La correlación de su error con
+t3c es la más baja medida en una red GFS (0.92–0.95): es más diversa, pero en F3 generaliza peor (la memoria del día se
+ajusta a los episodios de entrenamiento). **I1 (versión Angelo) no pasa.** Queda por ver la versión de Mauricio (`m11`,
+Kaggle), que regulariza distinto (estado de 64 canales).
