@@ -579,3 +579,8 @@ en el oeste, `vesp` en el este y RH,T de t3c (zona y variables fijadas a priori,
   (se conoce también en el test), `vesp` en las demás; RH,T de t3c.
 - Ambos: F2/F3, semillas 0–2. Criterio: miembro +0.001 en F2 y F3 (mezcla del #9), después F1 ≥ 0. Horas, régimen y
   variables fijados a priori.
+
+**Resultado I1 de Mauricio · `v_mau_gru_e25` (`m11_convgru.py`, laptop, 21:21–21:37):** sola F2 0.4411 / F3 0.4400 (t3c ~0.49),
+con la curva aún subiendo (ép. 10: 0.14): le faltan pasos, como a `q_gru_e30` (1 día por lote = ~122 pasos por época y
+EMA 0.999). En la mezcla del #9: F2 +0.0001, F3 −0.0012. **No pasa.** La cadena automática se detuvo sola; se borró su
+copia en Kaggle (duplicada) para liberar el cupo para el seguro sin horas futuras.
