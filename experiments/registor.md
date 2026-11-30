@@ -570,3 +570,12 @@ el este). `w_vesp_oeste` = especialista U,V con la pérdida solo en los píxeles
 --vars U,V`), configuración de t3c, F2/F3, semillas 0–2. En la mezcla entra como miembro compuesto: U,V del especialista
 en el oeste, `vesp` en el este y RH,T de t3c (zona y variables fijadas a priori, sin ajustar nada por zona).
 **Criterio:** miembro +0.001 en F2 y en F3; después F1 ≥ 0.
+
+### Especialistas por hora y por régimen (29-11, 21:30) · escrito ANTES de correr
+- `x_t3c_noche` = configuración de t3c entrenada solo con las horas UTC 4–14 (`--horas-ent 4-14`; las peores horas evaluadas
+  son 06, 09 y 12 UTC: score 0.44–0.46). Miembro compuesto: sus 4 variables en las horas 06, 09 y 12; t3c en las demás.
+- `x_vesp_fuerte` = especialista U,V con las horas de viento GFS "fuerte" pesando ×3 (`--peso-fuerte 3`; en el test son el
+  53 % de las horas, en el train el 33 %). Miembro compuesto: U,V del especialista en las horas con régimen GFS fuerte
+  (se conoce también en el test), `vesp` en las demás; RH,T de t3c.
+- Ambos: F2/F3, semillas 0–2. Criterio: miembro +0.001 en F2 y F3 (mezcla del #9), después F1 ≥ 0. Horas, régimen y
+  variables fijados a priori.

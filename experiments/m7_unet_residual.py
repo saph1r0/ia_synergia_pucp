@@ -181,6 +181,32 @@ class UNetGRU(UNet):
         return self.decodificar(a, b, c)                    # (B·T, 4, 70, 35)
 
 
+def filtrar(Dt, keep):
+    """Copia de Dt con solo las muestras de entrenamiento `keep` (máscara booleana sobre Dt['ma'])."""
+    k = torch.from_numpy(np.asarray(keep))
+    out = dict(Dt)
+    for c in ("Xa", "Ra", "Ga", "eval_a", "w_rec", "Ba", "wv"):
+        if out.get(c) is not None:
+            out[c] = Dt[c][k]
+    out["ma"] = Dt["ma"][np.asarray(keep)].reset_index(drop=True)
+    return out
+
+
+def especializar(Dt, a):
+    """Especialistas por hora (--horas-ent 'a-b': solo horas UTC a..b en el entrenamiento) y por régimen
+    (--peso-fuerte p: las horas con viento GFS 'fuerte' pesan p en la pérdida). Solo usan el GFS (entrada)."""
+    if getattr(a, "horas_ent", ""):
+        lo, hi = (int(x) for x in a.horas_ent.split("-"))
+        h = Dt["ma"]["hora_utc"].to_numpy()
+        Dt = filtrar(Dt, (h >= lo) & (h <= hi))
+    if getattr(a, "peso_fuerte", 0):
+        cat = D.catalogo_horas()
+        r = cat[cat.conjunto == "train"].set_index("idx").loc[Dt["ma"]["idx"].to_numpy(), "regimen_viento"].to_numpy()
+        w = Dt["w_rec"].numpy().astype(np.float64) * np.where(r == "fuerte", a.peso_fuerte, 1.0)
+        Dt = dict(Dt); Dt["w_rec"] = torch.from_numpy((w / w.mean()).astype(np.float32))
+    return Dt
+
+
 def bolsa(Dt, k, n=5):
     """A2 (apuesta, I6): copia de Dt sin el bloque k de n bloques de tiempo contiguos del entrenamiento."""
     t = pd.to_datetime(Dt["ma"]["time"].to_numpy(), format="%Y%m%d%H")
@@ -350,7 +376,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
     Xv = Dt["Xv"].to(DEV)
     sdr = Dt["sdr"].to(DEV)
     Wa = ((1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()) * Dt["w_rec"]).to(DEV)
-    usar_w = args.peso_eval != 1 or bool(args.vida_media) or bool(args.peso_regimen)
+    usar_w = args.peso_eval != 1 or bool(args.vida_media) or bool(args.peso_regimen) or bool(getattr(args, "peso_fuerte", 0))
     Wv = Dt["wv"].to(DEV) if Dt.get("wv") is not None else None
     Ga = Dt["Ga"].to(DEV) if Dt["Ga"] is not None else None
     Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
@@ -542,6 +568,8 @@ def parser():
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
     ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
+    ap.add_argument("--horas-ent", default="", help="especialista por hora: entrena solo con horas UTC 'a-b' (p. ej. 4-14)")
+    ap.add_argument("--peso-fuerte", type=float, default=0.0, help="especialista por régimen: peso de las horas de viento fuerte")
     ap.add_argument("--zona", default="", help="especialista por zona: 'oeste' o 'este' (la pérdida solo cuenta esa vertiente)")
     ap.add_argument("--atencion", type=int, default=0, help="A1: bloques de autoatención en el cuello de la U-Net")
     ap.add_argument("--bolsas", type=int, default=0,
@@ -584,7 +612,7 @@ def main():
     oof_tta = {dl: [] for dl in deltas}
     for fo in [x for x in a.folds.split(",") if x]:
         t0 = time.time()
-        Dt = preparar(fo, R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
+        Dt = especializar(preparar(fo, R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw), a)
         Ps, curvas, nets = [], [], []
         for s in sem:
             if a.recurrente:
@@ -634,7 +662,7 @@ def main():
         if oof_all_idx:
             out.update(oof_all_idx=np.concatenate(oof_all_idx), oof_all_P=np.concatenate(oof_all_P))
     if a.final:
-        Dt = preparar("final", R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw)
+        Dt = especializar(preparar("final", R, feats, a.ridge_in, a.coords, a.glob or a.gfs17 > 0, **kw), a)
         Ps, nets = [], []
         os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)
         for s in sem:
