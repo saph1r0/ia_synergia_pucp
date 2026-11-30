@@ -763,3 +763,5 @@ día. (La historia que falló, `gfs_hist` −0.005, iba a 3 km con 24 canales: l
   que mejoró. Una mezcla solo se guarda y se sube si gana ≥ +0.001 en F2 y F3 sobre la anterior. Se quita el E+ (aporte ~0).
 **Regla combinada · `y_plana16`:** Δ F1 +0.0004, F2 +0.0005, F3 −0.0005; 46 días Δ +0.0001, IC90 [−0.0002, +0.0004], P(Δ>0) 0.76
 → **no pasa**. Cadena en marcha (01:04): etapa 1 S0/salto → etapa 2 especialistas → etapa 3 FNO, cada una con su subida automática.
+**Cupo de Kaggle confirmado con la API (30-11, 01:10): `max_daily_submissions = 10`** (no 5). Se reinicia a las 00:00 UTC
+(19:00 de Lima). Día UTC 30-11: 3 usados (#10, #11 de Sophia, #12).
