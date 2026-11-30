@@ -50,3 +50,28 @@ Revisados por resumen o búsqueda; los marcados con ⚠️ tienen la cita de mem
 | 31_neural_operators_downscaling.pdf | Operadores neuronales frente a Swin en downscaling *zero-shot* (Environmental Data Science, 2025) | arquitectura | https://www.cambridge.org/core/product/70E4F46811337C0DF5BC99AEEB696544 |
 | 32_emulacion_regional_km.pdf | AI-based Regional Emulation for Kilometer-Scale Dynamical Downscaling (2026) | I1 | https://arxiv.org/abs/2602.18646 |
 | 33_ViT_multivariable_RCM.pdf | Vision Transformers for Multi-Variable Climate Downscaling (2025) | arquitectura | https://arxiv.org/abs/2506.22447 |
+
+## Plan v6 (29-11, noche) · papers para las soluciones F, A, G y D (ver `experiments/registor.md`, "Plan v6")
+Buscados con el contexto de las fallas del #9 y revisados contra el PDF (DOI o arXiv leídos del propio archivo).
+
+| archivo | paper | solución | enlace |
+|---|---|---|---|
+| 34_Liu2023_DSAF_NWP_downscaling.pdf | Liu et al. 2023 · DSAF: corrección y downscaling en dos etapas con pesos por incertidumbre (más ganancia en viento) | A · multitarea | https://arxiv.org/abs/2312.12476 |
+| 35_Sha2020_UNet_AE_downscaling_terreno.pdf | Sha, Gagne, West y Stull 2020 · UNet-AE: salida extra que reconstruye el relieve (JAMC 59) | A · multitarea | https://doi.org/10.1175/JAMC-D-20-0057.1 |
+| 36_Wang2023_multitarea_precipitacion_GMD.pdf | Wang, Tian y Carroll 2023 · tarea auxiliar de clasificación de lluvia; advierte que la ganancia puede ser marginal (GMD 16) | A · multitarea | https://gmd.copernicus.org/articles/16/535/2023/ |
+| 37_Serifi2021_downscaling_espaciotemporal.pdf | Serifi, Günther y Ban 2021 · downscaling espacial y temporal con redes que predicen el error (Front. Clim. 3) | A · multitarea | https://doi.org/10.3389/fclim.2021.656479 |
+| 38_Kendall2018_multitarea_incertidumbre.pdf | Kendall, Gal y Cipolla 2018 · pesar las pérdidas de cada tarea por su incertidumbre (CVPR) | A · multitarea | https://openaccess.thecvf.com/content_cvpr_2018/html/Kendall_Multi-Task_Learning_Using_CVPR_2018_paper.html |
+| 39_Rasp_Lerch2018_embeddings_postproceso.pdf | Rasp y Lerch 2018 · embeddings aprendidos por estación en posproceso (= nuestro mapa estático) | ya aplicado | https://arxiv.org/abs/1805.09091 |
+| 40_Horat2024_embedding_hora_solar.pdf | Horat, Klerings y Lerch 2024 · embedding por hora del día en pronóstico solar | B/F | https://arxiv.org/abs/2406.04424 |
+| 41_Getter2024_CNN_viento_superresolucion.pdf | Getter, Bessac, Rudi y Feng 2024 · CNN de superresolución de viento; la hora codificada empeora fuera de la región de entrenamiento (AIES 3) | F (advertencia) | https://journals.ametsoc.org/view/journals/aies/3/1/AIES-D-23-0009.1.xml |
+| 42_Dupuy2021_vientos_valle_ANN.pdf | Dupuy et al. 2021 · vientos de valle: las mejores entradas son estabilidad (Δθ), viento, radiación neta y humedad; la hora no quedó (Atmosphere 12) | **F y G** | https://www.mdpi.com/2073-4433/12/2/128 |
+| 43_Chinyoka2021_viento_valle_ANN.pdf | Chinyoka, Hedde y Steeneveld 2021 · ANN para viento en un valle no resuelto; fallan en las transiciones de mañana y tarde (Wea. Forecasting 36) | F | https://doi.org/10.1175/WAF-D-21-0054.1 |
+| 44_Dutra2020_lapse_rate_downscaling.pdf | Dutra et al. 2020 · gradiente vertical de temperatura variable para downscaling (Earth Space Sci.) | G | https://doi.org/10.1029/2019EA000984 |
+| 45_Dupuy2023_CNN_viento_NPG.pdf | Dupuy, Durand y Hedde 2023 · CNN para viento WRF 9→1 km en los Alpes (NPG 30); = archivo 10 de la lista original | ya en la lista | https://doi.org/10.5194/npg-30-553-2023 |
+| 46_Dujardin2022_WindTopo.pdf | Dujardin y Lehning 2022 · Wind-Topo (QJRMS); DOI verificado | ya en la lista | https://doi.org/10.1002/qj.4265 |
+| 47_Druel2025_radiacion_terreno_complejo.pdf | Druel et al. 2025 · radiación en terreno complejo desde el DEM: pendiente, orientación, sombras y cielo visible (Biogeosciences 22) | **F** | https://doi.org/10.5194/bg-22-1-2025 |
+| 48_Harder2023_restricciones_duras.pdf | Harder et al. 2023 · restricciones duras en downscaling (JMLR 24); prioridad baja | — | https://jmlr.org/papers/v24/23-0158.html |
+| 49_Dryden2022_spatial_MoE.pdf | Dryden y Hoefler 2022 · Spatial Mixture-of-Experts: un peso por experto y por lugar (NeurIPS) | D | https://proceedings.neurips.cc/paper_files/paper/2022/file/4c5e2bcbf21bdf40d75fddad0bd43dc9-Paper-Conference.pdf |
+| 50_Chakraborty2025_MoWE.pdf | Chakraborty et al. 2025 · MoWE: mezcla de expertos meteorológicos por punto de malla | D | https://arxiv.org/abs/2509.09052 |
+| 51_Orlova2022_ensembles_pesos_espaciales.pdf | Orlova et al. 2022 · pesos de ensamble que varían en el espacio (U-Net) | D | https://arxiv.org/abs/2211.15856 |
+| 52_Sekiyama2023_ensemble_SRCNN_viento.pdf | Sekiyama, Hayashi, Kaneko y Fukui 2023 · ensamble de SRCNN para viento (AIES); DOI verificado | ya aplicado (semillas) | https://doi.org/10.1175/AIES-D-23-0007.1 |
