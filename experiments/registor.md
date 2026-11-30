@@ -765,3 +765,11 @@ día. (La historia que falló, `gfs_hist` −0.005, iba a 3 km con 24 canales: l
 → **no pasa**. Cadena en marcha (01:04): etapa 1 S0/salto → etapa 2 especialistas → etapa 3 FNO, cada una con su subida automática.
 **Cupo de Kaggle confirmado con la API (30-11, 01:10): `max_daily_submissions = 10`** (no 5). Se reinicia a las 00:00 UTC
 (19:00 de Lima). Día UTC 30-11: 3 usados (#10, #11 de Sophia, #12).
+
+**Resultado etapa 1 · S0 (historia del día solo en el GFS grueso 17×13), 01:04–01:33:**
+| | sola F2 / F3 | Δ vs t3c mismas semillas | en la mezcla del #12 |
+|---|---|---|---|
+| `t3c_h6` (t−6..t+2) | 0.4898 / 0.4900 | −0.0018 / −0.0010 | +0.0005 / +0.0001 |
+| `t3c_h12` (t−12..t+2) | 0.4870 / 0.4886 | −0.0046 / −0.0024 | — |
+**No hay salto ni miembro: S0 no pasa.** Cuanta más historia, peor: aun a escala gruesa la red memoriza los días (mismo patrón que
+`gfs_hist`, `secuencia_dia`, `forzamiento_dia` y la ConvGRU). Toda información temporal más allá de t±2 h sobreajusta con ~120 días.
