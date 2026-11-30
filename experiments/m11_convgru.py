@@ -207,7 +207,8 @@ def main():
     sem = [int(s) for s in a.semillas.split(",")]
     print(f"dispositivo {DEV} | m11 ConvGRU | {vars(a)}", flush=True)
     D.cargar()
-    R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge)))
+    # el ridge (478 MB, fuera del repo) solo se abre si se usa: así corre en Kaggle sin ese archivo
+    R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge))) if a.sobre == "ridge" else {}
     lags = tuple(int(x) for x in a.lags.split(","))
     kw = dict(sobre=a.sobre, lead=a.lead, lags=lags, ctx=a.contexto, todas=True)   # todas: días completos en val/test
     glob = a.glob or a.gfs17 > 0
