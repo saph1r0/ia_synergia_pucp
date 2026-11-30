@@ -37,10 +37,18 @@ def sh(cmd):
 
 sh("nvidia-smi --query-gpu=name,memory.total --format=csv")
 REPO = "/tmp/ia_synergia_pucp"
-if not os.path.isdir(REPO):
+# El repo de GitHub es privado: el código llega como dataset privado de Kaggle (synergia-codigo), que
+# kaggle_lanzar.sh actualiza con los .py de la rama antes de lanzar. Si no está, se intenta clonar.
+src = glob.glob("/kaggle/input/**/m7_unet_residual.py", recursive=True)
+if src:
+    os.makedirs(f"{REPO}/experiments", exist_ok=True)
+    for f in glob.glob(os.path.join(os.path.dirname(src[0]), "*")):
+        shutil.copy(f, f"{REPO}/experiments/")
+    print("código del dataset:", os.path.dirname(src[0]), open(f"{REPO}/experiments/VERSION.txt").read()
+          if os.path.exists(f"{REPO}/experiments/VERSION.txt") else "", flush=True)
+elif not os.path.isdir(REPO):
     assert sh(f"git clone -q -b {RAMA} --depth 1 https://github.com/saph1r0/ia_synergia_pucp {REPO}") == 0
 os.chdir(REPO)
-sh("git log --oneline -1")
 os.makedirs("experiments/oof", exist_ok=True); os.makedirs("models", exist_ok=True)
 print("data:", sorted(glob.glob("/kaggle/input/**/train.npz", recursive=True)), flush=True)
 for t in TRABAJOS_PEDIDOS:
