@@ -610,3 +610,10 @@ corrigió a `--lags=-2,-1,0` y se relanzó (22:15).
 **Resultado red plana · `y_plana16` (cola Y, 22:12–22:35):** sola F2 0.4879 / F3 0.4813 (t3c 3 sem. 0.4916 / 0.4910); en la
 mezcla del #9 Δ F2 +0.0005, F3 −0.0005; corr. del error con t3c 0.93–0.95 (algo más diversa que las variantes de U-Net, pero
 peor sola). **No pasa.**
+
+**Resultado experto de noche corregido · `z_t3c_noche55` (cola Z, 22:35–22:51; 55 épocas, horas 4–14):** en sus horas (06, 09,
+12 UTC) F2 0.424 / F3 0.425 frente a t3c 0.429 / 0.441 (mismas semillas); la curva toca techo en la ép. ~35 y luego sobreajusta.
+En la mezcla del #9: F2 +0.0000, F3 −0.0005. **No pasa.** Entrenar solo con las horas de noche pierde lo que la red aprende
+de las demás horas: el experto por hora rinde peor que el modelo general incluso en sus propias horas.
+**Balance del 29-11:** 13 candidatos probados (I1 ×2, I2, I3, I4, I5, A1, A2, A2b, zona oeste, noche ×2, viento fuerte, red
+plana); ninguno pasa junio + mayo. El #9 (LB 0.51014) sigue como referencia y la mezcla se confirma en F1 (0.5104).
