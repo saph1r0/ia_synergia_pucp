@@ -717,3 +717,22 @@ y OOF iguales a los del #9 (CV 0.5029); diferencia RMS con el #9: RH 0.21, T 0.0
 en la mezcla del #12 Δ F2 +0.0001, F3 +0.0005. **No pasa** (no hay #13). Predecir el campo completo sin la base GFS rinde ~0.01
 peor por sí solo y casi no suma, aunque se equivoca algo distinto. No se agrega a la regla combinada, que quedó fijada antes
 solo para `a_bag` e `y_plana16`.
+
+**Regla combinada · `a_bag`:** Δ F1 **−0.0040**, F2 +0.0012, F3 +0.0006; 46 días Δ −0.0007, IC90 [−0.0017, +0.0003] → **no pasa**
+(lo que parecía casi pasar en junio pierde en mayo).
+
+### Especialistas nuevos (30-11, 01:00) · la estrategia de los saltos #6–#8 · escrito ANTES de correr
+Los saltos grandes vinieron de miembros mejores en alguna variable: t3c (#6, +0.009), especialista U,V (#7, +0.0015) y
+especialista RH,T (#8, +0.0033). Solo se hicieron especialistas sobre la configuración de t3c. Se prueban 6 nuevos:
+| id | especialista | idea |
+|---|---|---|
+| S1 `s_rht_b3` | RH,T sobre la configuración de b3 (ridge con recencia como entrada) | b3 pesa 22 % en RH: el ridge aporta el "promedio histórico" de cada píxel |
+| S2 `s_vesp_b3` | U,V sobre la configuración de b3 | ídem para el viento |
+| S3 `s_rht_sol` | RH,T + `sol,cielo_visible` | la radiación calienta y seca el aire: es física de T y RH, no del viento |
+| S4 `s_rht_estab` | RH,T + `estabilidad` | inversiones nocturnas: física de T |
+| S5 `s_vesp_abd` | U,V + `abrigo_dinamico` | propuesto por Mauricio (I2) para vesp si fallaba en t3c |
+| S6 `s_rht_u2` | RH,T sobre la configuración de u2 (U-Net sobre el ridge) | u2 es el miembro más distinto (corr. 0.81–0.89) |
+Cada uno: F2/F3, semillas 0–2, como miembro compuesto (sus variables + las demás de t3c). **Criterio:** +0.001 en F2 y F3 en
+la mezcla del #12 → F1 (Δ ≥ 0, con t3c en F1 para las otras variables) → final con 5 semillas. Al final, la mezcla del #12 +
+los que pasen debe ganar ≥ +0.001 en F2 y F3 frente al #12; si es así → `sub_13_plan_v6.csv` con subida automática.
+Después, si hay tiempo, E+ reducido (semillas 10–14 de t3c, vesp y rht). La cola de cierre se detiene al empezar su E+.
