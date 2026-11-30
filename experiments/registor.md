@@ -702,3 +702,8 @@ entradas no explican. Lo que queda: varianza (semillas) y miembros que casi pasa
   0–9 y 10–19.
 - **`sub_14_plan_v6.csv`** = la última mezcla subida (#13 o #12) + E+ + los miembros que pasen; subida automática si la
   sanidad es correcta.
+
+**Seguro sin horas futuras (GFS t+1, t+2) · listo (Kaggle, 5 semillas; `--lags=-2,-1,0`):** sf_t3c 0.4902, sf_vesp 0.4904,
+sf_rht 0.4935 (CV F2/F3). Mezcla de los 3 (pesos m10 en F2/F3): **CV 0.4967** (F2 0.4986, F3 0.4949), contra 0.5029 del #9
+(−0.006, lo esperado). CSV `submissions/seguro_sin_futuro.csv` (sanidad OK, corr. con el #9 ≥ 0.994). **No se sube**: es la
+2.ª final si la organización no autoriza por escrito el GFS de t+1 y t+2 antes del 6-12.
