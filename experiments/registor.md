@@ -535,3 +535,14 @@ I4 se mantiene si no pierde en F1 (cola S).
 t3c con 5 redes (`t3c_5s`: 0.4958 / 0.4937). Como miembro de la mezcla del #9 + I4: F2 +0.0001, F3 −0.0001; como
 reemplazo de t3c: igual. Correlación del error con t3c 0.98: el par no se equivoca distinto, solo promedia más redes.
 **I5 no pasa.** (λ = 0.1 en Kaggle queda como referencia.)
+
+**Resultado del control F1 (cola S, 19:46–20:14; `a5_control_f1.py`; pesos de F2+F3 evaluados en 17–30 may):**
+| | F1 |
+|---|---|
+| t3c / b3 / u3 / u2 / vesp / rht (solos; los especialistas con los canales de t3c) | 0.4948 / 0.4937 / 0.4866 / 0.4916 / 0.4946 / 0.5017 |
+| **mezcla del #9** | **0.5104** (+0.0156 sobre el mejor miembro, t3c) |
+| #9 + I4 | 0.5103 (−0.0001) |
+- **La mezcla del #9 se sostiene en un mes nunca usado:** gana +0.016 sobre t3c en F1, igual que en junio. Las decisiones de
+  junio no estaban sobreajustadas (respuesta al punto 3 de Sophia).
+- **I4 no cumple la regla F1 (Δ ≥ 0): −0.0001.** Es ~0, como en el LB (#10 0.51004 vs #9 0.51014). **I4 sale; la referencia
+  vuelve a ser el #9** (pesos sin IW). Las finales parten del #9.

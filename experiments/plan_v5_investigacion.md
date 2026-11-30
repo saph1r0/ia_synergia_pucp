@@ -26,7 +26,7 @@ viento, pérdidas para extremos, recalibrar, historia larga del GFS como canales
 ## 2. Ideas y estado (se actualiza en `registor.md`)
 | id | idea | estado | papers que la respaldan |
 |---|---|---|---|
-| I4 | Pesos de la mezcla ponderados hacia el régimen del test | **pasa** (F2 +0.0006, F3 +0.0004) | Sugiyama 2007 |
+| I4 | Pesos de la mezcla ponderados hacia el régimen del test | junio +0.0006 / +0.0004, pero F1 −0.0001 y LB igual: **sale** | Sugiyama 2007 |
 | I3 | TTA con el GFS desplazado | **no pasa** | — |
 | I2 | Abrigo del relieve a barlovento y sotavento según la dirección del viento de cada hora | **no pasa** (F2 −0.0024 / F3 −0.0040) | Winstral 2002, Dujardin y Lehning 2022, Le Toumelin 2023, Lian 2024 |
 | I1 | U-Net con ConvGRU que recorre el día desde el reinicio de las 00 UTC | **no pasa** (versión Angelo): F2 +0.0019 / F3 −0.0134 sola; en la mezcla +0.0013 / −0.0007. Falta la versión de Mauricio | Shi 2015, Ballas 2015, Afshari 2023, DL4DS, Höhlein 2020 |
