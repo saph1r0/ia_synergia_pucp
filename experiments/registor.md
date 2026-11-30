@@ -600,3 +600,9 @@ t3c 0.434 / 0.443; en la mezcla −0.0013 / −0.0007. **No pasa, pero la prueba
 del train) tuvo ~46 % de los pasos de t3c, y la curva seguía subiendo (ép. 25: 0.25–0.28, como t3c en la ép. ~12).
 **Corrección, escrita antes de correr (cola Z):** `z_t3c_noche55` = lo mismo con 55 épocas (los mismos ~4,600 pasos que t3c).
 Mismo criterio.
+
+**Resultado experto en viento fuerte · `x_vesp_fuerte` (cola X, 21:59–22:12):** compuesto (U,V del experto en las horas con
+régimen GFS fuerte, vesp en las demás): en la mezcla del #9 Δ F2 −0.0000 / F3 +0.0000; como reemplazo de vesp −0.0008 / −0.0007.
+**No pasa.** Pesar más el viento fuerte no cambia lo que aprende la red sobre esas horas.
+**Seguro sin horas futuras:** la 1.ª tanda en Kaggle falló en 5 min por `--lags -2,-1,0` (argparse lo lee como opción); se
+corrigió a `--lags=-2,-1,0` y se relanzó (22:15).
