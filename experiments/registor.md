@@ -655,3 +655,15 @@ Los 3 canales nuevos agregan más sobreajuste que información (mismo patrón qu
   entre las semillas 0–4 y 5–9 debe ser la de dos realizaciones (correlación ≥ 0.99).
 - **Envío (autorizado por Angelo):** `sub_12_plan_v6.csv` = mezcla del #9 + E + los miembros de A o G que pasen; se sube solo
   si la sanidad del CSV es correcta. Si A y G no pasan, el #12 es el #9 con E (10 semillas en los 6 miembros).
+
+**D liviana (pesos de la mezcla por grupo de horas, contraídos hacia los globales; F2↔F3 cruzado y F1 con pesos de F2+F3):**
+8 grupos de 3 h sin contracción F3 −0.0026 / F2 −0.0016 / F1 −0.0008; con contracción 2 y 8, ≈ 0; día/noche ≈ 0.
+**No pasa.** La ventaja relativa de los miembros no cambia con la hora: un mezclador espacio-temporal (D completa) tendría poco
+margen con estos 6 miembros (lo que advertía la revisión de papers).
+
+### H · predicción directa (Serifi et al. 2021) · escrito ANTES de correr
+Serifi et al. muestran que las redes que predicen el residuo rinden peor en campos de alta frecuencia (como el viento) que
+las que predicen el campo directo. Todos nuestros miembros corrigen una base (GFS o ridge), y el más diverso (u2) es el de
+otra base. `h_media` = configuración de t3c con `--sobre media` (base = media del train por variable: la red predice el campo
+completo, con el GFS solo como entrada), 4 variables, F2/F3, semillas 0–2. Criterio de miembro (+0.001 en F2 y F3 en la mezcla
+del #12) → F1 ≥ 0 → final con 5 semillas → `sub_13_plan_v6.csv` = mezcla del #12 + H, con subida automática.

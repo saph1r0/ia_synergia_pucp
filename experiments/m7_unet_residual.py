@@ -370,6 +370,11 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         ba = G[ma["idx"].to_numpy()]
         bv = (D._feature("gfs", "test")[0] if contexto == "final" else G)[mv["idx"].to_numpy()]
         sdr = (Ya - ba).reshape(-1, 4).astype(np.float64).std(0)
+    elif sobre == "media":                                  # H (Serifi et al. 2021): predicción directa, base = media del train
+        mu = Ya.reshape(-1, 4).astype(np.float64).mean(0).astype(np.float32)
+        ba = np.broadcast_to(mu, Ya.shape).copy()
+        bv = np.broadcast_to(mu, (len(Xv), *Ya.shape[1:])).copy()
+        sdr = Ya.reshape(-1, 4).astype(np.float64).std(0)
     else:
         ba, bv, sdr = ra, rv, np.ones(4)
     if coords:
@@ -616,7 +621,7 @@ def parser():
     ap.add_argument("--peso-eval", type=float, default=1.0, help="peso de las horas evaluadas (00,03,…,21) en la pérdida")
     ap.add_argument("--ruido", type=float, default=0.0, help="σ del ruido gaussiano en entradas (entrenamiento)")
     ap.add_argument("--ema", type=float, default=0.0, help="decaimiento EMA de pesos (p. ej. 0.999); 0 = sin EMA")
-    ap.add_argument("--sobre", default="ridge", choices=["ridge", "gfs"], help="qué corrige la red (C1)")
+    ap.add_argument("--sobre", default="ridge", choices=["ridge", "gfs", "media"], help="qué corrige la red (C1); 'media' = predicción directa (H)")
     ap.add_argument("--ridge", default=RIDGE24, help="archivo del ridge de 24 h (p. ej. oof/ridge_M1w_24h.npz)")
     ap.add_argument("--lead", action="store_true", help="canal h/23 de horas desde el reinicio del WRF (C2)")
     ap.add_argument("--static", type=int, default=0, help="canales del mapa estático aprendido (C4)")
