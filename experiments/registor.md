@@ -478,3 +478,19 @@ solo como referencia.
 6. **`recorte_fisico` con el rango de todo el train:** cierto en la CV, pero no afecta el resultado: en el test del #9 se
    recortan **0 de 646,800** valores en T, U y V. El rango del train (U −19.8…26.9, V −17.6…17.5 m/s) está lejos de lo
    que predice el modelo (U −15.1…17.5, V −16.1…10.3). Se deja como está.
+
+### I4 · versión de Mauricio (feat/mauricio d1ddd50, 18:45) · mergeada
+Su `m10 --iw` reemplaza al de Angelo (misma matemática, y además informa en la misma corrida la mezcla con y sin IW, pareadas, con el juez normal y el ponderado). Su cola quedó como `colas/cola_r_mau.sh`. Sus criterios, escritos antes de correr:
+
+### Cola R (29-11) · I4 pesos de la mezcla con el juez ponderado al test · escrito ANTES de correr
+`m10 --iw λ`: al ajustar los pesos (símplex, un juego por variable, como siempre), cada hora pesa
+(p_test / p_ajuste)^λ de su régimen GFS (`datos.pesos_iw`: viento × humedad; la referencia es la distribución de las
+horas con las que se ajusta, así que fuera de fold no ve el fold evaluado). La misma corrida da la mezcla sin IW y con
+IW, ambas medidas con el juez normal y con el juez ponderado al test (λ = 1 siempre), por fold. Sin `--iw` el resultado
+es idéntico al m10 anterior (verificado). Con datos sintéticos (un miembro bueno en viento fuerte, otro en calma; test
+con 68 % de horas fuertes vs 28 % en train) el IW mueve el peso hacia el primero y sube el juez ponderado (+0.02 a +0.05)
+a costa del normal, como se espera. `colas/cola_r.sh`: mezcla del #9 con λ ∈ {0.5, 1}; CPU, minutos.
+**Criterio:** el λ elegido (el de mayor media del juez ponderado) debe dar, fuera de fold, juez ponderado ≥ +0.001 en
+F2 y en F3 **y** juez normal ≥ −0.001 en cada fold (el juez ponderado es más ruidoso: con 30 días, unas pocas horas
+fuertes pesan mucho). Si pasa → CSV #10 con ese λ (comando al final de `cola_r.sh`). Ganancia esperada en el LB: chica
+(0 a +0.001); su valor es que es casi gratis y se puede combinar con I1–I3.

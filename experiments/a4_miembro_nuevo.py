@@ -38,7 +38,7 @@ def cruzado(M, Y, fo, idx, iw):
             wh = np.zeros(len(idx)); wh[m] = D.pesos_iw(idx[m], lam=iw)
         P = np.zeros_like(Y)
         for k in range(4):
-            w = E.mejores_pesos(M, Y, m, k, wh=wh)
+            w = E.mejores_pesos(M, Y, m, k, w_h=wh)
             P[..., k] = sum(wi * p[..., k] for wi, p in zip(w, M))
         out[te] = D.score(D.recorte_fisico(P[fo == te]), Y[fo == te])["score_oficial"]
     return out
