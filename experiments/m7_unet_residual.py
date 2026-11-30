@@ -540,6 +540,8 @@ def parser():
     ap.add_argument("--atencion", type=int, default=0, help="A1: bloques de autoatención en el cuello de la U-Net")
     ap.add_argument("--bolsas", type=int, default=0,
                     help="A2: bagging por bloques de tiempo; la semilla s deja fuera el bloque s %% n (n = --bolsas)")
+    ap.add_argument("--bolsa-sin-ultimo", action="store_true",
+                    help="A2b: la semilla s deja fuera el bloque s %% (n−1): nunca el más reciente")
     ap.add_argument("--ncl", type=float, default=0.0, help="I5: λ del aprendizaje de correlación negativa (par de U-Net)")
     ap.add_argument("--recurrente", action="store_true", help="I1: U-Net + ConvGRU que recorre el día desde las 00 UTC")
     ap.add_argument("--lote-dias", type=int, default=2, help="I1: días por lote (cada día = 24 horas)")
@@ -579,7 +581,7 @@ def main():
                 net, curva = entrenar_rec(Dt, a, s)
                 Ps.append(predecir_rec(net, Dt))
             else:
-                net, curva = entrenar(bolsa(Dt, s % a.bolsas, a.bolsas) if a.bolsas else Dt, a, s)
+                net, curva = entrenar(bolsa(Dt, s % (a.bolsas - a.bolsa_sin_ultimo), a.bolsas) if a.bolsas else Dt, a, s)
                 Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
                                    Dt["sdr"]))
             oof_Ps[s].append(Ps[-1]); curvas.append(curva)
@@ -630,7 +632,7 @@ def main():
                 net, _ = entrenar_rec(Dt, a, s, evaluar=False)
                 Ps.append(predecir_rec(net, Dt))
             else:
-                net, _ = entrenar(bolsa(Dt, s % a.bolsas, a.bolsas) if a.bolsas else Dt, a, s, evaluar=False)
+                net, _ = entrenar(bolsa(Dt, s % (a.bolsas - a.bolsa_sin_ultimo), a.bolsas) if a.bolsas else Dt, a, s, evaluar=False)
                 Ps.append(predecir(net, Dt["Xv"].to(DEV), Dt["rv"], None if Dt["Gv"] is None else Dt["Gv"].to(DEV),
                                    Dt["sdr"]))
             torch.save(net.state_dict(), os.path.join(AQUI, "..", "models", f"{a.nombre}_s{s}.pt"))
