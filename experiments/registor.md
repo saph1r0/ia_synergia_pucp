@@ -588,3 +588,9 @@ copia en Kaggle (duplicada) para liberar el cupo para el seguro sin horas futura
 **Resultado especialista zona oeste · `w_vesp_oeste` (cola W, 21:38–21:52):** compuesto (`a6_compuesto.py oeste`: U,V del
 especialista en el oeste, vesp en el este, RH,T de t3c): en la mezcla del #9 F2 +0.0001, F3 −0.0000; como reemplazo de
 vesp, −0.0005 / −0.0011. **No pasa.** Concentrar la pérdida en el oeste no le enseña nada que vesp no sepa ya.
+
+### Red plana de alta resolución (29-11, 22:05) · escrito ANTES de correr
+`y_plana16` (`m7 --plana 16`): 16 bloques residuales de 64 canales siempre a 70×35, sin achicar el mapa (estilo EDSR/VDSR;
+1.26 M parámetros contra 3.2 M de t3c). Mismas entradas, mapa estático y codificador GFS 17×13 que t3c; 25 épocas, F2/F3,
+semillas 0–2. Busca diversidad (otro sesgo: detalle local en vez de panorama). Criterio: miembro +0.001 en F2 y F3 en la
+mezcla del #9; después F1 ≥ 0.

@@ -146,6 +146,35 @@ class ParNCL(nn.Module):
         return (o1 + o2) / 2
 
 
+class RedPlana(nn.Module):
+    """Red "plana" de alta resolución (estilo EDSR/VDSR): bloques residuales siempre a 70×35, sin achicar el mapa.
+    Ve más el detalle local y menos el panorama que la U-Net: se espera que se equivoque distinto (diversidad).
+    Mismas entradas extra que la U-Net (mapa estático aprendido y codificador del GFS 17×13). Salida en cero al inicio."""
+    def __init__(self, cin, n_bloques=16, c=64, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, **_):
+        super().__init__()
+        self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
+        cin = cin + n_static
+        self.enc17 = None
+        if n_gfs17:
+            self.enc17 = nn.Sequential(nn.Conv2d(c_gfs17, 32, 3, padding=1), nn.GELU(),
+                                       nn.Conv2d(32, 32, 3, padding=1), nn.GELU(), nn.Conv2d(32, n_gfs17, 1))
+            self.register_buffer("M17", torch.from_numpy(matriz_interp()))
+            cin = cin + n_gfs17
+        self.ent = nn.Conv2d(cin, c, 3, padding=1)
+        self.cuerpo = nn.Sequential(*[Bloque(c, drop if i % 2 else 0.0) for i in range(n_bloques)])
+        self.sal = nn.Conv2d(c, 4, 1)
+        nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
+
+    def forward(self, x, g=None):
+        if self.enc17 is not None:
+            z = self.enc17(g)
+            z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
+            x = torch.cat([x, z], 1)
+        if self.static is not None:
+            x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
+        return self.sal(self.cuerpo(self.ent(x)))
+
+
 class ConvGRU(nn.Module):
     """Celda GRU convolucional (Ballas et al. 2015; ConvLSTM de Shi et al. 2015 con compuertas GRU)."""
     def __init__(self, c, k=3):
@@ -382,7 +411,8 @@ def entrenar(Dt, args, semilla, evaluar=True):
     Gv = Dt["Gv"].to(DEV) if Dt["Gv"] is not None else None
     n_glob = int(np.prod(Ga.shape[1:])) if (Ga is not None and args.glob) else 0
     ncl = getattr(args, "ncl", 0.0)
-    net = (ParNCL if ncl else UNet)(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
+    plana = getattr(args, "plana", 0)
+    net = (ParNCL if ncl else (lambda *a_, **k_: RedPlana(*a_, n_bloques=plana, **k_)) if plana else UNet)(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
                                     n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                                     n_atencion=getattr(args, "atencion", 0)).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
@@ -568,6 +598,7 @@ def parser():
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
     ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
+    ap.add_argument("--plana", type=int, default=0, help="red plana de alta resolución con N bloques (en vez de la U-Net)")
     ap.add_argument("--horas-ent", default="", help="especialista por hora: entrena solo con horas UTC 'a-b' (p. ej. 4-14)")
     ap.add_argument("--peso-fuerte", type=float, default=0.0, help="especialista por régimen: peso de las horas de viento fuerte")
     ap.add_argument("--zona", default="", help="especialista por zona: 'oeste' o 'este' (la pérdida solo cuenta esa vertiente)")
