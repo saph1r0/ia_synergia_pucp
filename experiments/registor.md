@@ -584,3 +584,7 @@ Comparación con el #10 (CV 0.5034, 6 miembros, otra máquina): −0.0011 en CV 
 OOF están en la máquina de Angelo). Lo nuevo del #11 es B2 (final sin sobre-entrenar), que solo se ve en el test: por la
 regla, **el #11 no reemplaza al #10 como final**; se envía solo como diagnóstico de B2 (si su LB ≥ el del #10 con un CV
 0.001 menor, B2 se aplica a los finales de la mezcla completa de Angelo).
+**LB del #11: 0.50390** (#10: 0.51004; −0.0061 con un CV solo 0.0011 menor). **B2 no se confirma**: si el final
+sobre-entrenara, el #11 habría quedado igual o mejor que el #10. La caída mayor que la del CV puede venir de tener 3
+miembros en vez de 6, de 5 semillas en vez de 10, de `--rapido` o del propio `--pasos-final`; con un solo envío no se
+pueden separar. **Decisión:** no se aplica `--pasos-final` a los finales; las finales siguen siendo #9 + #6 (o #10).
