@@ -594,3 +594,9 @@ vesp, −0.0005 / −0.0011. **No pasa.** Concentrar la pérdida en el oeste no 
 1.26 M parámetros contra 3.2 M de t3c). Mismas entradas, mapa estático y codificador GFS 17×13 que t3c; 25 épocas, F2/F3,
 semillas 0–2. Busca diversidad (otro sesgo: detalle local en vez de panorama). Criterio: miembro +0.001 en F2 y F3 en la
 mezcla del #9; después F1 ≥ 0.
+
+**Resultado experto de noche · `x_t3c_noche` (cola X, 21:52–21:59):** en sus horas (06, 09, 12 UTC) F2 0.328 / F3 0.368 frente a
+t3c 0.434 / 0.443; en la mezcla −0.0013 / −0.0007. **No pasa, pero la prueba no fue justa:** con solo las horas 4–14 (~46 %
+del train) tuvo ~46 % de los pasos de t3c, y la curva seguía subiendo (ép. 25: 0.25–0.28, como t3c en la ép. ~12).
+**Corrección, escrita antes de correr (cola Z):** `z_t3c_noche55` = lo mismo con 55 épocas (los mismos ~4,600 pasos que t3c).
+Mismo criterio.
