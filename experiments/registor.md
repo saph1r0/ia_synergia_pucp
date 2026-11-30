@@ -573,3 +573,14 @@ Angelo (0.4916/0.4910); puede ser `--rapido` o la máquina: se compara siempre d
 media pareada ≥ +0.002 y positiva en F2 y F3 → la receta de los miembros lleva `--perdida-global`; si no, se queda sin ella.
 En paralelo: miembros t3c, vesp, rht con 5 semillas, CV F2/F3 y final con `--pasos-final 4025` (receta base). Mezcla #11a =
 esos 3 con `m10 --iw 1`. Si pglob pasa, #11b = la misma mezcla con los miembros `*_pg`.
+
+**B1 con 5 semillas (extensión declarada):** F2 +0.0019 [−0.0010, +0.0005, +0.0029, +0.0054, +0.0017], F3 +0.0017
+[+0.0051, +0.0054, −0.0024, −0.0035, +0.0039]; media +0.0018, ensamble +0.0015. **No pasa** (umbral +0.002): la receta
+sigue sin `--perdida-global`. Probable mejora real pero chica (~+0.0015, sobre todo RH/T); queda anotada.
+**Mezcla #11 = t3c + vesp + rht (5 semillas c/u, Kaggle, `--rapido`, final con `--pasos-final 4025`), `m10 --iw 1`:**
+CV F2 0.5049 / F3 0.4998 = **0.5023** (sin IW 0.5013); RMSE [8.601, 0.834, 1.527, 1.415]. CSV
+`submissions/sub_11_t3c_vesp_rht_pasos.csv`: 646,800 filas, ids = sample, sin NaN, rangos físicos OK.
+Comparación con el #10 (CV 0.5034, 6 miembros, otra máquina): −0.0011 en CV por tener 3 miembros (faltan b3, u3, u2: sus
+OOF están en la máquina de Angelo). Lo nuevo del #11 es B2 (final sin sobre-entrenar), que solo se ve en el test: por la
+regla, **el #11 no reemplaza al #10 como final**; se envía solo como diagnóstico de B2 (si su LB ≥ el del #10 con un CV
+0.001 menor, B2 se aplica a los finales de la mezcla completa de Angelo).
