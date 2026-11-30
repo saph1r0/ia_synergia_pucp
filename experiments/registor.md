@@ -748,3 +748,16 @@ global por modos de Fourier más núcleos 1×1 y 3×3 en profundidad; mismas ent
    sobre la última mezcla subida) → F1 (Δ ≥ 0) → final con 5 semillas.
 4. **`sub_14_plan_v6.csv`** = última mezcla + los que pasen, solo si la mezcla gana ≥ +0.001 en F2 y F3; subida automática.
 Se espera que la FNO rinda menos sola (paso atrás); su valor está en equivocarse distinto (como u2: 0.455 solo, peso 14–19 %).
+
+### Reordenado (30-11, 01:05) · S0 primero: mejora estructural + propagación (el patrón de los saltos #1–#6) · escrito ANTES de correr
+Los saltos grandes vinieron de mejorar el modelo principal (base GFS +0.014; GFS completo 17×13 +0.005; sin ridge +0.011 en F3)
+y propagarlo al resto. El salto del GFS 17×13 vino de darle el panorama grande; nunca se le dio a ese panorama la historia del
+día. (La historia que falló, `gfs_hist` −0.005, iba a 3 km con 24 canales: la red memorizaba. En el 17×13 son pocos datos.)
+- **S0:** `t3c_h6` = t3c con `--lags17 -6,-4,-2,-1,0,1,2` y `t3c_h12` = `--lags17 -12,-9,-6,-3,-2,-1,0,1,2` (solo el GFS grueso;
+  la ventana fina sigue en t−2..t+2). F2/F3, semillas 0–2, pareado con `o_t3c_tta`.
+- **Reemplazo (salto):** si la mejor variante gana ≥ +0.002 sola en F2 y en F3 → se propaga: t3c (5 semillas), vesp y rht con
+  los mismos lags17; la mezcla con los 3 reemplazados debe ganar ≥ +0.001 en F2 y F3 sobre el #12 → F1 con reemplazos
+  (`a9_reemplazo_f1.py`, Δ ≥ 0) → finales con 10 semillas → `sub_13_salto.csv` (subida automática).
+- **Si no:** criterio de miembro (+0.001 en F2 y F3 → F1 → final con 5 semillas).
+- Después siguen los especialistas S1–S6 (`sub_14_esp.csv`) y la pista FNO (`sub_15_fno.csv`), cada una sobre la última mezcla
+  que mejoró. Una mezcla solo se guarda y se sube si gana ≥ +0.001 en F2 y F3 sobre la anterior. Se quita el E+ (aporte ~0).

@@ -402,7 +402,7 @@ def pesos_viento(Y, alfa, ref=None):
 
 
 def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", lead=False, vida_media=None,
-             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False, peso_viento=0.0):
+             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False, peso_viento=0.0, lags17=None):
     """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final').
     sobre='ridge': la red corrige la predicción del ridge (como en la sub #2).
     sobre='gfs'  : la red corrige el GFS(t) interpolado (C1); su salida se escala por la desviación del
@@ -470,8 +470,9 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
            "eval_a": torch.from_numpy(np.isin(ma["hora_utc"].to_numpy(), D.EVAL_H)),
            "ev": np.isin(mv["hora_utc"].to_numpy(), D.EVAL_H)}
     if glob:
-        Ga = gfs_crudo("train", ma["idx"].to_numpy(), lags)
-        Gv = gfs_crudo("test" if contexto == "final" else "train", mv["idx"].to_numpy(), lags)
+        l17 = lags17 or lags                               # S0: historia más larga solo en el GFS grueso 17×13
+        Ga = gfs_crudo("train", ma["idx"].to_numpy(), l17)
+        Gv = gfs_crudo("test" if contexto == "final" else "train", mv["idx"].to_numpy(), l17)
         mu = Ga.astype(np.float64).mean((0, 2, 3), keepdims=True); sd = Ga.astype(np.float64).std((0, 2, 3), keepdims=True) + 1e-6
         out["Ga"] = torch.from_numpy(((Ga - mu) / sd).astype(np.float32))
         out["Gv"] = torch.from_numpy(((Gv - mu) / sd).astype(np.float32))
@@ -700,6 +701,7 @@ def parser():
     ap.add_argument("--lam-dir", type=float, default=0.5, help="peso del término de dirección (S3)")
     ap.add_argument("--amp", action="store_true", help="autocast float16 en el forward (MPS/CUDA)")
     ap.add_argument("--lags", default="-2,-1,0,1,2", help="lags del GFS (C7: -2,-1,0 = sin horas futuras)")
+    ap.add_argument("--lags17", default="", help="S0: lags SOLO del GFS grueso 17×13 (p. ej. -6,-4,-2,-1,0,1,2)")
     ap.add_argument("--fno", default="", help="pista 2: FNO 'ancho,m1,m2,capas' (p. ej. 32,12,10,4) en vez de la U-Net")
     ap.add_argument("--aux-t", type=float, default=0.0, help="A (plan v6): peso de la tarea auxiliar t−1 y t+1")
     ap.add_argument("--aux-relieve", type=float, default=0.0, help="A (plan v6): peso de la tarea auxiliar de relieve")
@@ -742,6 +744,7 @@ def main():
     R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge))) if a.sobre == "ridge" or a.ridge_in else {}
     lags = tuple(int(x) for x in a.lags.split(","))
     kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, ctx=a.contexto,
+              lags17=tuple(int(x) for x in a.lags17.split(",")) if a.lags17 else None,
               peso_regimen=a.peso_regimen, todas=a.pred_todas, peso_viento=a.peso_viento)
     oof_all_idx, oof_all_P = [], []
     oof_idx, oof_P, oof_Ps, filas = [], [], {s: [] for s in sem}, []
