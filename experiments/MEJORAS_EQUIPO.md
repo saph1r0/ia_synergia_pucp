@@ -9,7 +9,7 @@ plantilla de la sección 6. Las probamos con el mismo juez y respondemos con el 
 
 | | |
 |---|---|
-| Mejor envío | **#9 = LB 0.51014** (puesto 12): el #8 con 10 semillas en sus 3 miembros principales · #8: 0.50954 |
+| Mejor envío | **#9 = LB 0.51014** (#10 = #9 + I4: 0.51004) (puesto 12): el #8 con 10 semillas en sus 3 miembros principales · #8: 0.50954 |
 | Top del LB público | ~0.525 |
 | Historial LB | 0.42943 → 0.46977 → 0.48164 → 0.48684 → 0.49564 → 0.50479 → 0.50624 → 0.50954 → 0.51014 |
 | Juez local (CV) | **0.5029** (F2 0.5062, F3 0.4996). F2 = 1–15 jun, F3 = 16–30 jun; ventana creciente y 24 h de embargo |

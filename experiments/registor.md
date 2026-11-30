@@ -526,3 +526,7 @@ Kaggle), que regulariza distinto (estado de 64 canales).
   de t3c (`t3c_5s`), con el mismo cómputo.
 - **Criterio (igual que todo):** como miembro de la mezcla del #9 + I4, ≥ +0.001 en F2 y en F3; como reemplazo de t3c,
   ≥ +0.002 pareado. Además, **no perder en F1** (control de Sophia). Si pasa: final con 5–10 semillas → CSV #10.
+
+**LB del #10 (`sub_10_9_con_iw.csv`, #9 con pesos I4): 0.51004** (#9: 0.51014; −0.0001). Dentro del ruido del público
+(~30 % de los días, ±0.01): el cambio en el CSV es mínimo (correlación ≥ 0.9999 con el #9). No se decide por el LB.
+I4 se mantiene si no pierde en F1 (cola S).
