@@ -707,3 +707,8 @@ entradas no explican. Lo que queda: varianza (semillas) y miembros que casi pasa
 sf_rht 0.4935 (CV F2/F3). Mezcla de los 3 (pesos m10 en F2/F3): **CV 0.4967** (F2 0.4986, F3 0.4949), contra 0.5029 del #9
 (−0.006, lo esperado). CSV `submissions/seguro_sin_futuro.csv` (sanidad OK, corr. con el #9 ≥ 0.994). **No se sube**: es la
 2.ª final si la organización no autoriza por escrito el GFS de t+1 y t+2 antes del 6-12.
+
+**#12 subido automáticamente (00:33): `sub_12_plan_v6.csv` = #9 + E (10 semillas en los 6 miembros) → LB 0.51027, nuevo
+mejor** (#9: 0.51014; +0.00013). Control de E: correlación entre semillas 0–4 y 5–9 de 0.992–0.9995 en b3, u3 y u2 (OK). Pesos
+y OOF iguales a los del #9 (CV 0.5029); diferencia RMS con el #9: RH 0.21, T 0.016, U 0.034, V 0.028. Cupo del día UTC 30-11:
+3 de 5.
