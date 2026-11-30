@@ -546,3 +546,14 @@ reemplazo de t3c: igual. Correlación del error con t3c 0.98: el par no se equiv
   junio no estaban sobreajustadas (respuesta al punto 3 de Sophia).
 - **I4 no cumple la regla F1 (Δ ≥ 0): −0.0001.** Es ~0, como en el LB (#10 0.51004 vs #9 0.51014). **I4 sale; la referencia
   vuelve a ser el #9** (pesos sin IW). Las finales parten del #9.
+
+**Resultado de la apuesta · cola T (20:14–20:49), pareado con la mezcla del #9 (sin IW):**
+| | solo F2 / F3 | referencia | en la mezcla Δ F2 / Δ F3 | corr. del error con t3c |
+|---|---|---|---|---|
+| A1 `a_att2` (atención, 3 sem.) | 0.4910 / 0.4907 | t3c 3 sem. 0.4916 / 0.4910 | +0.0001 / +0.0000 | 0.97–0.98 |
+| A2 `a_bag` (5 bolsas) | 0.4869 / 0.4907 | t3c 5 sem. 0.4958 / 0.4937 | **+0.0012 / +0.0006** | 0.955–0.97 |
+- **A1 no pasa:** la atención rinde igual que t3c y se equivoca igual.
+- **A2 no pasa por poco:** F3 +0.0006 < +0.001. Es el miembro de base GFS más diverso medido (corr. 0.955). La bolsa que deja
+  fuera el último bloque (lo más reciente, cercano a la validación) es la peor (F2 0.418; F3 0.445): los datos recientes pesan.
+  **Variante para cribar (regla escrita ahora, antes de correr):** `A2b` = bolsas que dejan fuera solo los bloques 0–3
+  (nunca el más reciente), 2 semillas por bloque (8 redes), F2/F3. Mismo criterio de miembro (+0.001 en F2 y F3) y F1 ≥ 0.
