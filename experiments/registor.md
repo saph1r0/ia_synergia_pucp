@@ -712,3 +712,8 @@ sf_rht 0.4935 (CV F2/F3). Mezcla de los 3 (pesos m10 en F2/F3): **CV 0.4967** (F
 mejor** (#9: 0.51014; +0.00013). Control de E: correlación entre semillas 0–4 y 5–9 de 0.992–0.9995 en b3, u3 y u2 (OK). Pesos
 y OOF iguales a los del #9 (CV 0.5029); diferencia RMS con el #9: RH 0.21, T 0.016, U 0.034, V 0.028. Cupo del día UTC 30-11:
 3 de 5.
+
+**Resultado H · `h_media` (predicción directa, 00:32–00:46):** sola F2 0.4706 / F3 0.4811 (t3c mismas semillas 0.4916 / 0.4910);
+en la mezcla del #12 Δ F2 +0.0001, F3 +0.0005. **No pasa** (no hay #13). Predecir el campo completo sin la base GFS rinde ~0.01
+peor por sí solo y casi no suma, aunque se equivoca algo distinto. No se agrega a la regla combinada, que quedó fijada antes
+solo para `a_bag` e `y_plana16`.
