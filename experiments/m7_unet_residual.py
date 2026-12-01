@@ -402,7 +402,8 @@ def pesos_viento(Y, alfa, ref=None):
 
 
 def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", lead=False, vida_media=None,
-             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False, peso_viento=0.0, lags17=None):
+             lags=D.LAGS, ctx=False, peso_regimen=None, todas=False, peso_viento=0.0, lags17=None,
+             pseudo="", pseudo_peso=1.0):
     """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final').
     sobre='ridge': la red corrige la predicción del ridge (como en la sub #2).
     sobre='gfs'  : la red corrige el GFS(t) interpolado (C1); su salida se escala por la desviación del
@@ -476,6 +477,28 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         mu = Ga.astype(np.float64).mean((0, 2, 3), keepdims=True); sd = Ga.astype(np.float64).std((0, 2, 3), keepdims=True) + 1e-6
         out["Ga"] = torch.from_numpy(((Ga - mu) / sd).astype(np.float32))
         out["Gv"] = torch.from_numpy(((Gv - mu) / sd).astype(np.float32))
+    if pseudo:                                              # pseudo-etiquetas (Noisy Student, Xie et al. 2020)
+        # Las horas evaluadas del bloque val/test entran al entrenamiento con la predicción de un maestro como objetivo.
+        # Solo usa las ENTRADAS del val/test (GFS); el maestro nunca vio el objetivo de ese bloque.
+        Z = np.load(pseudo if os.path.isabs(pseudo) else os.path.join(AQUI, pseudo))
+        conj = "test" if contexto == "final" else "train"
+        pos = {int(k): i for i, k in enumerate(Z[f"idx_{conj}"])}
+        iv = mv["idx"].to_numpy()
+        sel = np.array([int(k) in pos for k in iv]) & np.isin(mv["hora_utc"].to_numpy(), D.EVAL_H)
+        Pt = Z[f"P_{conj}"][[pos[int(k)] for k in iv[sel]]].astype(np.float32)
+        st = torch.from_numpy(sel)
+        out["Xa"] = torch.cat([out["Xa"], out["Xv"][st]])
+        out["Ra"] = torch.cat([out["Ra"], t(Pt - bv[sel])])
+        out["Ba"] = torch.cat([out["Ba"], t(bv[sel][..., 2:4])])
+        out["w_rec"] = torch.cat([out["w_rec"], torch.full((int(sel.sum()),), float(pseudo_peso))])
+        out["eval_a"] = torch.cat([out["eval_a"], torch.ones(int(sel.sum()), dtype=torch.bool)])
+        if out["Ga"] is not None:
+            out["Ga"] = torch.cat([out["Ga"], out["Gv"][st]])
+        m1, m2 = ma.copy(), mv[sel].copy()
+        m1.attrs, m2.attrs = {}, {}                          # attrs con arreglos: pandas no los puede comparar al unir
+        out["ma"] = pd.concat([m1, m2], ignore_index=True); out["ma"].attrs = ma.attrs
+        print(f"pseudo-etiquetas: {int(sel.sum())} horas de {conj} ({contexto}) con peso {pseudo_peso} "
+              f"(train real: {len(ma)} horas)", flush=True)
     return out
 
 
@@ -487,7 +510,8 @@ def entrenar(Dt, args, semilla, evaluar=True):
     Xv = Dt["Xv"].to(DEV)
     sdr = Dt["sdr"].to(DEV)
     Wa = ((1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()) * Dt["w_rec"]).to(DEV)
-    usar_w = args.peso_eval != 1 or bool(args.vida_media) or bool(args.peso_regimen) or bool(getattr(args, "peso_fuerte", 0))
+    usar_w = args.peso_eval != 1 or bool(args.vida_media) or bool(args.peso_regimen) or bool(getattr(args, "peso_fuerte", 0)) \
+        or bool(getattr(args, "pseudo", ""))
     Wv = Dt["wv"].to(DEV) if Dt.get("wv") is not None else None
     Raux = Dt["Raux"].to(DEV) if Dt.get("Raux") is not None else None
     DEMn = None
@@ -719,6 +743,8 @@ def parser():
     ap.add_argument("--lote-dias", type=int, default=2, help="I1: días por lote (cada día = 24 horas)")
     ap.add_argument("--tta", default="", help="I3: deltas en celdas del GFS para el TTA desplazado, p. ej. 0.125,0.25")
     ap.add_argument("--guardar-folds", action="store_true", help="guarda los pesos de cada fold y semilla en models/")
+    ap.add_argument("--pseudo", default="", help="pseudo-etiquetas: .npz con idx_{train,test} y P_{train,test} de un maestro")
+    ap.add_argument("--pseudo-peso", type=float, default=1.0, help="peso de cada hora pseudo-etiquetada en la pérdida")
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
@@ -745,7 +771,11 @@ def main():
     lags = tuple(int(x) for x in a.lags.split(","))
     kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, ctx=a.contexto,
               lags17=tuple(int(x) for x in a.lags17.split(",")) if a.lags17 else None,
-              peso_regimen=a.peso_regimen, todas=a.pred_todas, peso_viento=a.peso_viento)
+              peso_regimen=a.peso_regimen, todas=a.pred_todas, peso_viento=a.peso_viento,
+              pseudo=a.pseudo, pseudo_peso=a.pseudo_peso)
+    if a.pseudo:                                         # combinaciones no implementadas con pseudo-etiquetas
+        assert not (a.bolsas or a.aux_t or a.peso_viento or a.recurrente or a.tta or a.pred_todas), \
+            "--pseudo no se combina con --bolsas, --aux-t, --peso-viento, --recurrente, --tta ni --pred-todas"
     oof_all_idx, oof_all_P = [], []
     oof_idx, oof_P, oof_Ps, filas = [], [], {s: [] for s in sem}, []
     deltas = [float(x) for x in a.tta.split(",") if x]

@@ -31,6 +31,7 @@ def main():
     ap.add_argument("nuevo", help="nombre=oof_F2F3.npz,oof_F1.npz")
     ap.add_argument("--sub", default="submissions/sub_09_8_con_10_semillas.json")
     ap.add_argument("--replicas", type=int, default=400)
+    ap.add_argument("--extra", action="append", default=[], help="nombre=oof_F2F3.npz,oof_F1.npz ya aceptado (va en la base)")
     a = ap.parse_args()
     d = D.cargar(); f = {x["nombre"]: x["val_eval"] for x in D.folds()}
     j = json.load(open(os.path.join(AQUI, "..", a.sub)))
@@ -42,11 +43,14 @@ def main():
         if n in M1:
             otros = [c for c in range(4) if c not in ch]; M1[n][..., otros] = M1["t3c"][..., otros]
     M["F1"] = list(M1.values())
+    for ex in a.extra:                                # miembros ya aceptados después del #9 (p. ej. fno)
+        _, rr = ex.split("=", 1); e23, e1 = rr.split(",")
+        M["F2"].append(leer(e23, f["F2"])); M["F3"].append(leer(e23, f["F3"])); M["F1"].append(leer(e1, f["F1"]))
     N = {"F2": leer(r23, f["F2"]), "F3": leer(r23, f["F3"]), "F1": leer(r1, f["F1"])}
     Y = {k: d["Ytr"][f[k]] for k in ("F1", "F2", "F3")}
     uno = lambda k: np.ones(len(f[k]), bool)
     def pesos(folds, con):
-        Ms = [np.concatenate([M[k][i] for k in folds]) for i in range(len(rutas))]
+        Ms = [np.concatenate([M[k][i] for k in folds]) for i in range(len(M["F2"]))]
         if con:
             Ms = Ms + [np.concatenate([N[k] for k in folds])]
         Yf = np.concatenate([Y[k] for k in folds])
