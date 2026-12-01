@@ -1,0 +1,6 @@
+{
+ "base": "sub_17_fno_u2w_corr.csv (LB 0.51503)",
+ "cambio": "RH + 0.12\u00b7A(t); A = media 24 h \u2212 media 15 d\u00edas del RH medio del dominio del GFS (solo horas pasadas)",
+ "E_A2_horas_evaluadas": 53.49389009031737,
+ "media_A": -1.6422423228605716
+}

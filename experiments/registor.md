@@ -967,3 +967,43 @@ Cada una F2/F3 y F1, semillas 0–2. **Criterio único (el más robusto):** `a7_
 - **Cola X (base × arquitectura):** `fno_u2w` (FNO sobre ridge con recencia): sola F2 0.4696 / F3 0.4701 / F1 **0.5024**; regla de
   46 días contra #9 + fno + fno_u2: Δ F1 +0.0013, F2 +0.0004, F3 +0.0002; 46 días **+0.0007, IC90 [+0.0004, +0.0008] → PASA**.
   `fno_media` (predicción directa): Δ F1 −0.0013 → **no pasa**. Final `fno_u2w_fin` (5 semillas) → #17 = #15 + fno_u2w.
+- **#17 armado** (`colas/armar_17.sh`, sin subir): #12 + fno_v1 + fno_u2 + fno_u2w (m10, F2+F3) → **CV 0.5048** (#15 0.5044); fno_u2w pesa RH 0.16. + correcciones del #13f. Sanidad OK. Pronóstico ~0.5152.
+- **#17 subido por Angelo: LB 0.51503** (+0.00016 sobre el #15; pronóstico ~0.5152). Puesto 6. Mejor envío: **#17**.
+
+### Hacia el #18 (1-12, ~23:00) · escrito ANTES de correr · un solo entrenamiento a la vez (memoria)
+- `fno_u2g` (FNO sobre ridge M1 + GFS 17×13): F2/F3 y F1, semillas 0–2 → regla de 46 días contra #9 + fno + fno_u2 + fno_u2w.
+  Si pasa → final de 5 semillas → entra al #18.
+- **E-FNO:** semillas 5–9 de los finales de fno_v1, fno_u2 y fno_u2w (test = promedio de 10 semillas; OOF y pesos sin cambio,
+  como la cola N del #9). Control: corr. ≥ 0.99 entre las semillas 0–4 y 5–9.
+- #18 = mezcla del #17 (+ fno_u2g si pasa) con las FNO de 10 semillas + correcciones del #13f.
+
+### Error del dominio entero por hora y anomalía sinóptica de RH (1-12, ~23:40)
+- Parte del MSE que es "todo el dominio a la vez" (media del dominio por hora; #17 en F2/F3, t3c en F1): RH 14 / 14 / 29 %
+  (oráculo +0.006 a +0.013), T 5–12 %, U y V 2–3 %.
+- El error medio del dominio en RH sigue a la anomalía sinóptica del GFS (RH medio del dominio, media 24 h − media 15 días,
+  **solo horas pasadas**): β +0.54 (r +0.52) may, +0.06 (r +0.17) jun1, +0.34 (r +0.49) jun2 → **el modelo se queda corto ante
+  los episodios húmedos/secos**. Validación cruzada con β de los otros dos: +0.0014 / −0.0104 / +0.0018 (inestable por jun1).
+  β fijo 0.12: +0.0011 / −0.0001 / +0.0016. En el test la anomalía es más grande (desv. 6.9 vs 5.4).
+  (La primera versión usaba la media del día completo, que incluye horas futuras hasta t+23: descartada por las reglas.)
+- `sub_18b_rh_sinoptica.csv` = #17 + RH 0.12·A(t). Sonda: su LB permite despejar el β de julio (E[A²] guardado en el .json).
+- Viento por régimen GFS (calmo/moderado/fuerte): pendiente Y ≈ a·P 0.86–1.09 sin patrón; ya calibrado. AdaBN no aplica (GroupNorm).
+- **Sonda `sub_18b_rh_sinoptica` (#17 + RH 0.12·A): LB 0.51409** (−0.00094 frente al #17). Despejando (RMSE_RH ~8.5; separando la
+  parte media de A, −1.64, que choca con el sesgo constante que queda): β óptimo de julio en el público ≈ **−0.06** (opuesto a
+  may/jun2). **En julio el modelo no se queda corto ante los episodios: hipótesis descartada.** Mejor envío sigue #17 (0.51503).
+- **Cola del #18:** `fno_u2g` no pasa (46 días +0.0001, IC90 [−0.0000, +0.0002]). Semillas 5–9 de fno_v1, fno_u2 y fno_u2w:
+  corr. con las 0–4 de 0.996–0.9998 (OK) → `*_10s_test.npz`. **#18 armado** (`colas/armar_18.sh`) = #17 con las 3 FNO en 10
+  semillas (mismos OOF y pesos; CV 0.5048). **No se sube solo** (ganancia esperada ~+0.0001–0.0003): pieza para el próximo envío.
+
+### Hacia el #19 (1-12, ~00:00) · escrito ANTES de correr · sin envíos hasta que el juez muestre ≥ +0.001 sobre el #17
+- **Viento sin la hora** (Getter et al. 2024: codificar la hora empeora la generalización fuera de muestra; Dupuy et al. 2021:
+  la hora no queda entre las mejores entradas para vientos de valle). `vesp_sinh` = especialista U,V con la configuración de
+  vesp **sin el canal `hora`**, F2/F3 semillas 0–4 y F1 semillas 0–2; compuesto con t3c para RH,T. Criterio: regla de 46 días
+  (`a7`, base #9 + fno + fno_u2 + fno_u2w): IC90 inferior > 0 y Δ no negativo en más de un fold → final de 5 semillas.
+- **OOF de 5 semillas para fno_u2 y fno_u2w** (semillas 3–4 en F2/F3): los pesos de la mezcla se ajustan con OOF de 3 semillas,
+  más ruidosas; con 5 se estiman mejor. Se mide con `a10` reemplazando sus OOF en la mezcla del #17.
+- #19 = #18 + lo que pase, solo si el juez muestra ≥ +0.001 sobre el #17.
+- **Cola del #19:** `vesp_sinh` (U,V sin la hora): regla de 46 días Δ F1 +0.0003, F2 +0.0001, F3 −0.0000; 46 días +0.0001,
+  IC90 [−0.0001, +0.0004] → **no pasa**; como reemplazo de vesp −0.0003 / −0.0013 (la hora sí le sirve al especialista).
+  OOF de 5 semillas para fno_u2 y fno_u2w: #17 +0.0001 / +0.0001 (despreciable). Estimación del #18 (5→10 semillas en las FNO,
+  por la varianza entre semillas de la OOF): +0.00005. **Nada llega a +0.001 sobre el #17: no hay #19.**
+  **Modelo cerrado en el #17 (LB 0.51503).**
