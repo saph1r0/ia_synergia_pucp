@@ -474,6 +474,63 @@ def viento_relieve(I: np.ndarray) -> np.ndarray:
     return np.stack([U * gx + V * gy, U * tx + V * ty], -1).astype(np.float32)
 
 
+def _micromet_terreno() -> dict:
+    """Términos de relieve de MicroMet (Liston & Elder 2006, J. Hydrometeorol. 7:217-234), en la grilla WRF:
+        beta    pendiente (rad); gx, gy gradiente (m/m); asp azimut de la bajada (rad, 0 = norte, horario)
+        omc     curvatura de Liston normalizada a [-0.5, 0.5] (>0 cresta, <0 valle): media de (z − media de los dos
+                vecinos opuestos) / (2·distancia) en las 4 direcciones (E–O, N–S y las 2 diagonales)."""
+    d = _datos()
+    if "_MM" in d:
+        return d["_MM"]
+    z = d["dem"].astype(np.float64)
+    gx, gy = _gradiente(z)
+    dy, dx = _paso_m()
+    dd = np.hypot(dx, dy)
+    p = np.pad(z, 1, mode="edge")
+    c = p[1:-1, 1:-1]
+    vec = lambda a, b: p[1 + a:p.shape[0] - 1 + a, 1 + b:p.shape[1] - 1 + b]
+    curv = ((c - (vec(0, -1) + vec(0, 1)) / 2) / (2 * dx) + (c - (vec(-1, 0) + vec(1, 0)) / 2) / (2 * dy)
+            + (c - (vec(-1, -1) + vec(1, 1)) / 2) / (2 * dd) + (c - (vec(-1, 1) + vec(1, -1)) / 2) / (2 * dd)) / 4
+    d["_MM"] = {"beta": np.arctan(np.hypot(gx, gy)), "gx": gx, "gy": gy, "asp": np.arctan2(-gx, -gy),
+                "omc": curv / (2 * np.abs(curv).max())}
+    return d["_MM"]
+
+
+def viento_micromet(I: np.ndarray, gs: float = 0.5, gc: float = 0.5, gd: float = 0.5) -> np.ndarray:
+    """Viento del GFS interpolado ajustado al relieve con MicroMet (Liston & Elder 2006) -> (n,70,35,2) U, V.
+        velocidad: s' = s · (1 + gs·Ωs + gc·Ωc), Ωs = pendiente en la dirección del viento (>0 sube la ladera,
+                   barlovento), normalizada a [-0.5, 0.5]; Ωc = curvatura (>0 cresta)
+        dirección: θ' = θ − gd·Ωs·sin(2(ξ − θ))  (Ryan 1977; ξ = azimut de la bajada, θ = de dónde viene)
+    gs, gc, gd = 0.5 son los valores del paper; calibrar_micromet() los ajusta con el train."""
+    m = _micromet_terreno()
+    U, V = I[..., 2].astype(np.float32), I[..., 3].astype(np.float32)
+    s = np.hypot(U, V) + 1e-6
+    g = np.hypot(m["gx"], m["gy"]) + 1e-12
+    oms = (m["beta"] * (U * m["gx"] + V * m["gy"]) / (s * g)).astype(np.float32)   # β·cos(viento, subida)
+    oms = oms / (2 * float(m["beta"].max()))
+    w = np.maximum(1 + gs * oms + gc * m["omc"].astype(np.float32), 0.0)
+    theta = np.arctan2(-U, -V)                                # dirección meteorológica (de dónde viene)
+    dl = -gd * oms * np.sin(2 * (m["asp"].astype(np.float32) - theta))
+    cs, sn = np.cos(dl), np.sin(dl)                           # giro horario de dl radianes
+    return np.stack([w * (U * cs + V * sn), w * (-U * sn + V * cs)], -1).astype(np.float32)
+
+
+GRILLA_MICROMET = [(gs, gc, gd) for gs in (0, 0.25, 0.5, 0.75, 1.0) for gc in (0, 0.25, 0.5, 0.75, 1.0)
+                   for gd in (-0.5, 0, 0.5)]
+
+
+def calibrar_micromet(I: np.ndarray, Y: np.ndarray, grilla=GRILLA_MICROMET) -> tuple:
+    """(gs, gc, gd) de la grilla que minimiza el error de U y V (Σ MSE_v / c_v²) frente a Y. Usar SOLO el train."""
+    c2 = np.asarray(CONST[2:4], np.float64) ** 2
+    mejor, arg = np.inf, None
+    for gs, gc, gd in grilla:
+        e = viento_micromet(I, gs, gc, gd) - Y[..., 2:4]
+        f = float(((e.astype(np.float64) ** 2).mean((0, 1, 2)) / c2).sum())
+        if f < mejor:
+            mejor, arg = f, (gs, gc, gd)
+    return arg
+
+
 def _abrigo_azimut(z: np.ndarray, az: float, dmax: int = 6) -> np.ndarray:
     """Sx de Winstral (grados) mirando hacia el azimut `az` (0° = norte, 90° = este) hasta dmax pasos de ~3 km,
     con muestreo bilineal del DEM. Generaliza _abrigo (az = 90 ≈ sentido +1, az = 270 ≈ sentido −1).

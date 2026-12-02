@@ -1007,3 +1007,10 @@ Cada una F2/F3 y F1, semillas 0–2. **Criterio único (el más robusto):** `a7_
   OOF de 5 semillas para fno_u2 y fno_u2w: #17 +0.0001 / +0.0001 (despreciable). Estimación del #18 (5→10 semillas en las FNO,
   por la varianza entre semillas de la OOF): +0.00005. **Nada llega a +0.001 sobre el #17: no hay #19.**
   **Modelo cerrado en el #17 (LB 0.51503).**
+
+### Plan J (2-12) · tres ideas de papers sin probar · escrito ANTES de correr
+Detalle, comandos y reglas en `experiments/PLAN_J_PAPERS.md`. **J1** base MicroMet (Liston & Elder 2006): el viento del GFS
+ajustado al relieve (barlovento, crestas, desvío) como base nueva, `--sobre micromet`. **J2** C-Mixup (Yao et al. 2022):
+mixup entre horas con residuo parecido, `--cmixup σ`. **J3** SAM (Foret et al. 2021), `--sam ρ`. J1 se juzga como miembro
+nuevo (regla de 46 días contra el #17); J2 y J3, como reemplazo de t3c (≥ +0.002 en F2 y F3 frente a `o_t3c_tta`, y sin
+perder en el juez ponderado al test).

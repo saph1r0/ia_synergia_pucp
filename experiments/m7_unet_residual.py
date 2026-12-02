@@ -428,6 +428,14 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         ba = G[ma["idx"].to_numpy()]
         bv = (D._feature("gfs", "test")[0] if contexto == "final" else G)[mv["idx"].to_numpy()]
         sdr = (Ya - ba).reshape(-1, 4).astype(np.float64).std(0)
+    elif sobre == "micromet":                               # J1: GFS interpolado con U, V ajustados al relieve (MicroMet)
+        G = D._feature("gfs", "train")[0]
+        ba = G[ma["idx"].to_numpy()].copy()
+        bv = (D._feature("gfs", "test")[0] if contexto == "final" else G)[mv["idx"].to_numpy()].copy()
+        gam = D.calibrar_micromet(ba[::3], Ya[::3])         # γ con el train del contexto (cada 3 h, por memoria)
+        print(f"MicroMet ({contexto}): gs, gc, gd = {gam}", flush=True)
+        ba[..., 2:4] = D.viento_micromet(ba, *gam); bv[..., 2:4] = D.viento_micromet(bv, *gam)
+        sdr = (Ya - ba).reshape(-1, 4).astype(np.float64).std(0)
     elif sobre == "media":                                  # H (Serifi et al. 2021): predicción directa, base = media del train
         mu = Ya.reshape(-1, 4).astype(np.float64).mean(0).astype(np.float32)
         ba = np.broadcast_to(mu, Ya.shape).copy()
@@ -545,6 +553,16 @@ def entrenar(Dt, args, semilla, evaluar=True):
     Ba = Dt["Ba"].to(DEV) if usar_vd else None
     amp = getattr(args, "amp", False) and DEV != "cpu"
     trial = getattr(args, "trial", None)                     # Optuna (m5): reporte y poda por época
+    cmix, rho = getattr(args, "cmixup", 0.0), getattr(args, "sam", 0.0)
+    if (cmix or rho) and (ncl or usar_vd or Wv is not None or n_aux_de(args)):
+        raise SystemExit("--cmixup / --sam solo con la pérdida estándar (sin --ncl, vel_dir, --peso-viento ni tareas auxiliares)")
+    if cmix:                                                  # J2 · C-Mixup (Yao et al. 2022): pareja con objetivo parecido
+        z = (Ra.mean((2, 3)) / CONST.to(DEV)).double()      # media del dominio del residuo (físico) / c_v: (n, 4)
+        z = z * MASCARA_VARS.to(DEV).double()
+        P_mix = torch.exp(-torch.cdist(z, z) ** 2 / (2 * cmix ** 2)).float()
+        P_mix.fill_diagonal_(0)
+        P_mix = P_mix / P_mix.sum(1, keepdim=True).clamp_min(1e-12)
+        beta = torch.distributions.Beta(torch.tensor(args.cmixup_alfa), torch.tensor(args.cmixup_alfa))
     for ep in range(args.epocas):
         net.train()
         perm = torch.randperm(len(Xa), generator=g).to(DEV)
@@ -553,6 +571,42 @@ def entrenar(Dt, args, semilla, evaluar=True):
             xb = Xa[b]
             if args.ruido > 0:                        # aumentación: ruido gaussiano en las entradas
                 xb = xb + args.ruido * torch.randn_like(xb)
+            if cmix or rho:                           # J2 / J3: rama estándar con C-Mixup y/o SAM
+                gb, rb, wb = (None if Ga is None else Ga[b]), Ra[b], (Wa[b] if usar_w else None)
+                if cmix:
+                    j = torch.multinomial(P_mix[b], 1).squeeze(1)
+                    lam = beta.sample((len(b),)).to(DEV)
+                    l4 = lam.view(-1, 1, 1, 1)
+                    xb = l4 * xb + (1 - l4) * Xa[j]
+                    rb = l4 * rb + (1 - l4) * Ra[j]
+                    if gb is not None:
+                        gb = l4 * gb + (1 - l4) * Ga[j]
+                    if wb is not None:
+                        wb = lam * wb + (1 - lam) * Wa[j]
+
+                def calc():
+                    with torch.autocast(DEV, dtype=torch.float16, enabled=amp):
+                        o = net(xb, gb)
+                    return perdida(o.float()[:, :4] * sdr, rb, wb)
+
+                loss = calc()
+                opt.zero_grad(set_to_none=True); loss.backward()
+                if rho:                               # SAM (Foret et al. 2021): gradiente en el peor vecino de radio ρ
+                    ps = [p for p in net.parameters() if p.grad is not None]
+                    nrm = torch.norm(torch.stack([p.grad.norm(2) for p in ps]), 2) + 1e-12
+                    eps = []
+                    with torch.no_grad():
+                        for p in ps:
+                            e = rho * p.grad / nrm; p.add_(e); eps.append(e)
+                    opt.zero_grad(set_to_none=True); calc().backward()
+                    with torch.no_grad():
+                        for p, e in zip(ps, eps):
+                            p.sub_(e)
+                nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+                opt.step(); sch.step()
+                if ema is not None:
+                    ema.update_parameters(net)
+                continue
             if ncl:                                   # I5: Σ pérdidas − λ · desacuerdo del par (MSE / c², vars activas)
                 o1, o2 = net.ambos(xb, None if Ga is None else Ga[b])
                 o1, o2 = o1 * sdr, o2 * sdr
@@ -708,7 +762,12 @@ def parser():
     ap.add_argument("--peso-eval", type=float, default=1.0, help="peso de las horas evaluadas (00,03,…,21) en la pérdida")
     ap.add_argument("--ruido", type=float, default=0.0, help="σ del ruido gaussiano en entradas (entrenamiento)")
     ap.add_argument("--ema", type=float, default=0.0, help="decaimiento EMA de pesos (p. ej. 0.999); 0 = sin EMA")
-    ap.add_argument("--sobre", default="ridge", choices=["ridge", "gfs", "media"], help="qué corrige la red (C1); 'media' = predicción directa (H)")
+    ap.add_argument("--sobre", default="ridge", choices=["ridge", "gfs", "media", "micromet"],
+                    help="qué corrige la red (C1); 'media' = predicción directa (H); 'micromet' = GFS con viento ajustado al relieve (J1)")
+    ap.add_argument("--cmixup", type=float, default=0.0,
+                    help="J2: ancho de banda σ de C-Mixup (Yao et al. 2022) sobre la media del dominio de Y/c_v; 0 = sin mixup")
+    ap.add_argument("--cmixup-alfa", type=float, default=2.0, help="J2: λ ~ Beta(α, α)")
+    ap.add_argument("--sam", type=float, default=0.0, help="J3: radio ρ de Sharpness-Aware Minimization (Foret et al. 2021); 0 = sin SAM")
     ap.add_argument("--ridge", default=RIDGE24, help="archivo del ridge de 24 h (p. ej. oof/ridge_M1w_24h.npz)")
     ap.add_argument("--lead", action="store_true", help="canal h/23 de horas desde el reinicio del WRF (C2)")
     ap.add_argument("--static", type=int, default=0, help="canales del mapa estático aprendido (C4)")
