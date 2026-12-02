@@ -533,7 +533,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
                                     n_atencion=getattr(args, "atencion", 0),
                                     **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
-    pasos = args.epocas * int(np.ceil(len(sel) / args.lote))
+    pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
     g = torch.Generator(device="cpu").manual_seed(semilla)
     ema = None
@@ -547,8 +547,8 @@ def entrenar(Dt, args, semilla, evaluar=True):
     trial = getattr(args, "trial", None)                     # Optuna (m5): reporte y poda por época
     for ep in range(args.epocas):
         net.train()
-        perm = sel[torch.randperm(len(sel), generator=g).to(DEV)]
-        for i in range(0, len(sel), args.lote):
+        perm = torch.randperm(len(Xa), generator=g).to(DEV)
+        for i in range(0, len(Xa), args.lote):
             b = perm[i:i + args.lote]
             xb = Xa[b]
             if args.ruido > 0:                        # aumentación: ruido gaussiano en las entradas
@@ -765,10 +765,6 @@ def main():
     feats = tuple(a.feats.split(","))
     sem = [int(s) for s in a.semillas.split(",")]
     print(f"dispositivo {DEV} | feats {feats} | ridge_in {a.ridge_in} | coords {a.coords} | {vars(a)}", flush=True)
-    if a.pseudo and a.peso_viento:
-        sys.exit("--pseudo no se combina con --peso-viento (el peso por píxel sale del WRF real)")
-    if a.ncl and a.perdida_viento:
-        sys.exit("--ncl no se combina con --perdida-viento")
     D.cargar()
     # el ridge (478 MB, fuera del repo) solo se abre si se usa: así corre en Kaggle sin ese archivo
     R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge))) if a.sobre == "ridge" or a.ridge_in else {}
