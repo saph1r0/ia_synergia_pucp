@@ -1,16 +1,17 @@
 #!/bin/bash
-# Cola S (I5, I6, I7 de propuestas_sub10.md) sobre la configuración de t3c, F2/F3.
-#   I5 s_t3c_ncl05: PAR de U-Nets con correlación negativa (λ 0.5), 3 semillas = 6 redes → comparar con t3c_5s (5 redes).
-#   I6 s_t3c_bag5 : 5 semillas, cada una deja afuera 1 de 5 grupos intercalados de semanas → comparar con t3c_5s.
-#   I7 s_t3c_ps05 : t3c + horas del val pseudo-etiquetadas por la mezcla del #9 fuera de fold (peso 0.5) → vs c_t3c.
+# Cola S (29-11, revisión de Sophia): miembros de la mezcla del #9 en F1 (control nunca visto), 3 semillas.
 P=.venv/bin/python; S=experiments/m7_unet_residual.py; L=experiments/oof
+LOG_Q2="$1"
+until grep -q "COLA_Q2_TERMINADA" "$LOG_Q2" 2>/dev/null; do sleep 20; done
 F="--feats gfs_ventana,dem,hora,dem_desc,viento_relieve,dem_abrigo"
-G0="--sobre gfs --static 8 --coords --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 $F"
-M9="t3c=oof/t3c_5s.npz:oof/t3c_10s_test.npz b3=oof/b3_gfs17.npz:oof/b3_final_test.npz u3=oof/t3a_5s.npz:oof/t3a_final_test.npz u2=oof/unet_ema_5s_full.npz vesp=oof/f_vesp_uv5.npz:oof/vesp_10s_uv_test.npz rht=oof/rht_5s_only.npz:oof/rht_10s_only_test.npz"
-corre () { echo "$(date +%H:%M) inicia $1"; $P $S "${@:2}" --nombre $1 > $L/$1_log.txt 2>&1; echo "$(date +%H:%M) fin $1: $(grep -E '^I7|^CV|Guardado|Error|Traceback' $L/$1_log.txt | head -3)"; }
-# I7: el profesor = la mezcla del #9 (OOF fuera de fold + test); CPU, minutos
-$P experiments/m10_ensamble.py $M9 --guardar-npz oof/profesor_9.npz > $L/s_profesor_9_log.txt 2>&1; grep -E "ENSAMBLE|Guardado" $L/s_profesor_9_log.txt
-corre s_t3c_ps05   $G0 --folds F2,F3 --semillas 0,1,2 --pseudo oof/profesor_9.npz --pseudo-peso 0.5
-corre s_t3c_bag5   $G0 --folds F2,F3 --semillas 0,1,2,3,4 --bolsas-semanas 5
-corre s_t3c_ncl05  $G0 --folds F2,F3 --semillas 0,1,2 --ncl 0.5
+B="--sobre gfs --static 8 --coords --wd 0.05 --drop 0.3 --ema 0.999 $F"
+G0="$B --epocas 25 --gfs17 16"
+RW="--ridge-in --ridge oof/ridge_M1w_24h.npz"
+F1="--folds F1 --semillas 0,1,2"
+corre () { echo "$(date +%H:%M) inicia $1"; $P $S "${@:2}" --nombre $1 > $L/$1_log.txt 2>&1; echo "$(date +%H:%M) fin $1: $(grep -E '^CV|Guardado|Error|Traceback' $L/$1_log.txt | head -2)"; }
+corre s_t3c_f1  $G0 $F1
+corre s_vesp_f1 $G0 --vars U,V $F1
+corre s_rht_f1  $G0 --vars RH,T $F1
+corre s_b3_f1   $G0 $RW $F1
+corre s_u3_f1   $B --epocas 30 $RW $F1
 echo "$(date +%H:%M) COLA_S_TERMINADA"

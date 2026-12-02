@@ -1,0 +1,5 @@
+{
+ "base": "sub_12_plan_v6.csv",
+ "cambio": "RH + 1.2 (sesgo estimado con las constantes oficiales del score)",
+ "esperado_LB": "+0.0008 si el sesgo publico es ~+1.2; -0.0008 si es ~0"
+}

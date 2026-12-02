@@ -187,7 +187,10 @@ def parser():
     ap = M7.parser()
     ap.description = "M11: U-Net + ConvGRU sobre las horas del día (I1)"
     ap.add_argument("--gru-canales", type=int, default=64, help="canales del estado de la ConvGRU (cuello 18×10)")
-    ap.add_argument("--lote-dias", type=int, default=1, help="días por lote (cada día = 24 horas)")
+    if "--lote-dias" in ap._option_string_actions:          # m7 ya la define (I1 de Angelo, --recurrente)
+        ap.set_defaults(lote_dias=1)
+    else:
+        ap.add_argument("--lote-dias", type=int, default=1, help="días por lote (cada día = 24 horas)")
     return ap
 
 
@@ -205,7 +208,8 @@ def main():
     sem = [int(s) for s in a.semillas.split(",")]
     print(f"dispositivo {DEV} | m11 ConvGRU | {vars(a)}", flush=True)
     D.cargar()
-    R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge)))
+    # el ridge (478 MB, fuera del repo) solo se abre si se usa: así corre en Kaggle sin ese archivo
+    R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge))) if a.sobre == "ridge" else {}
     lags = tuple(int(x) for x in a.lags.split(","))
     kw = dict(sobre=a.sobre, lead=a.lead, lags=lags, ctx=a.contexto, todas=True)   # todas: días completos en val/test
     glob = a.glob or a.gfs17 > 0

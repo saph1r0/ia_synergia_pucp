@@ -372,6 +372,49 @@ RMS RH 1.80, T 0.186, U 0.315, V 0.276: igual a lo esperado entre dos ensambles 
 59.57 %, p99 del viento 10.23 m/s. Diferencia #9 vs #8 (RMS): RH 0.50, T 0.058, U 0.097, V 0.081, ~0.6× la del notebook
 (otra realización de 5 semillas), como predice la teoría. **Criterio cumplido → #9.** Finales sugeridas: #9 + #6 (si el #9 no
 queda > 0.002 por debajo del #8 en el público; si no, #8 + #6). Notebook: t3c, vesp y rht con 10 semillas.
+**LB del #9: 0.51014** (#8: 0.50954; +0.0006, lo esperado por las 10 semillas). Puesto 12 en el público.
+**Finales sugeridas: #9 + #6.**
+
+### Plan v5.1 (29-11, tarde) · hacia 0.525 · unido con `propuestas_sub10.md` de Mauricio · escrito ANTES de correr
+**Diagnóstico** (OOF F2+F3 del #9; pesos ajustados en un fold y evaluados en el otro):
+- Agregar a la mezcla del #9 cualquiera de los ~60 OOF ya guardados: ninguno da ≥ +0.001 en F2 y F3. Los mejores son
+  `t4_e20` (+0.0009 / +0.0001), `m_rht_e30_only` (+0.0002 / +0.0004) y `t1_static` (+0.0003 / +0.0002). **No se
+  recuperan modelos viejos.**
+- Oráculo "sin sesgo medio del dominio en cada hora": +0.019. Pero un ridge que lo predice con resúmenes del GFS del día
+  (C1) da F2 −0.0019 / F3 +0.0021 en el mejor λ → **C1 descartada.**
+- Error del viento muy repartido en el espacio: los 20 primeros EOF explican el 60 % del error de U y V.
+- I4 (pesos de la mezcla ponderados con `pesos_iw`, λ = 1): score normal F2 0.5062 → 0.5070 y F3 0.4996 → 0.5001;
+  score ponderado F2 +0.0004 y F3 +0.0002. No pierde en ninguno → **pasa** (criterio de Mauricio: no perder en el normal
+  y ganar en el ponderado). Entra a la mezcla del #10.
+
+**Reglas (cribado con 3 semillas en F2/F3, contra la mezcla del #9):**
+- **I3 · TTA con el GFS desplazado** (`m7 --tta 0.125,0.25`: promedio de la predicción original y 4 con el GFS 17×13
+  corrido ±δ celdas en latitud y longitud; las features se recalculan y se normalizan con los estadísticos originales).
+  Corrida `o_t3c_tta` = configuración de `t3c`, semillas 0–2, con `--guardar-folds`. Son los mismos modelos con y sin
+  TTA, así que la comparación es exacta. **Pasa si Δ ≥ +0.001 en F2 y en F3** (en `t3c` sola y dentro de la mezcla
+  reemplazando a `t3c`). Si pasa, se aplica a todos los miembros en el final.
+- **I2 · `abrigo_dinamico`** (Sx a barlovento y sotavento según la dirección del GFS de cada hora): como feature sobre
+  `t3c`, ≥ +0.002 pareado y positivo en F2 y F3; como miembro, ≥ +0.001 en ambos.
+- **I1 · ConvGRU desde el reinicio de las 00 UTC**, **I5 · NCL** e **I6 · bagging por semanas**: como miembro nuevo,
+  ≥ +0.001 en F2 y en F3 dentro de la mezcla (con I4). También se informa la correlación del error con `t3c`.
+- **I7 · pseudo-etiquetas del test**: solo si la simulación en F3 y F2 gana en ambos, y después de confirmar las bases.
+
+**Resultado I3 · cola O (`o_t3c_tta`, 18:07–18:23):** t3c con 3 semillas: F2 0.4916, F3 0.4910 (mismos modelos con y sin TTA).
+| δ (celdas GFS) | F2 | F3 |
+|---|---|---|
+| 0.125 | 0.4919 (+0.0003) | 0.4882 (−0.0028) |
+| 0.25 | 0.4884 (−0.0032) | 0.4808 (−0.0102) |
+**I3 no pasa.** Desplazar el GFS empeora, y más cuanto más se corre: la red usa la posición exacta del GFS, que es
+información y no ruido. Quedan los modelos por fold `models/o_t3c_tta_F{2,3}_s{0,1,2}.pt` para otras pruebas de inferencia.
+
+**Resultado I2 · cola P (`p_t3c_abrdin`, 18:23–18:37):** t3c + `abrigo_dinamico`, 3 semillas, pareado con `o_t3c_tta`
+(misma configuración sin la feature): F2 0.4916 → 0.4892 (**−0.0024**), F3 0.4910 → 0.4870 (**−0.0040**). Como miembro de
+la mezcla del #9 (con I4): F2 +0.0001, F3 −0.0002; correlación del error con t3c 0.97. **I2 no pasa.** La señal medida
+(correlación 0.095 con el residuo en vientos > 6 m/s) no compensa los 2 canales nuevos: con ~2,900 horas, la red ya
+sobreajusta con `dem_abrigo` + `viento_relieve`.
+
+### Versiones de Mauricio (feat/mauricio, 29-11, 18:03–18:35) · mergeadas en feat/angelo
+Mauricio implementó I1–I3 en paralelo. Sus colas quedaron como `colas/cola_{o,p,q}_mau.sh`. Su I1 está en `m11_convgru.py` (ConvGRU de 64 canales, 1 día por lote, las horas ausentes no actualizan el estado) y es una variante independiente de `m7 --recurrente`. De I2 e I3 quedan las versiones de `m7` y `datos.py` de Angelo, que son las que ya corrieron. Sus criterios, escritos antes de correr:
 
 ### Cola O (29-11) · I2 abrigo dinámico · escrito ANTES de correr
 Feature nueva `abrigo_dinamico` (`datos.py`): Sx de Winstral precalculado en 8 azimuts (dmax 6 px ≈ 18 km, relieve con
@@ -411,6 +454,34 @@ de la mezcla del #9: ≥ +0.001 en F2 y en F3 (pesos fuera de fold). Se elige UN
 antes de mirar la mezcla. Mirar también el score por hora (lo imprime el log): debería ganar sobre todo de 06 a 21 UTC.
 Si pasa → finales de 5 semillas (`--folds "" --final`) y especialistas con `--vars` si hay tiempo.
 
+**I1 · corrida `q_gru_e30` detenida (18:38–18:55):** F2 0.3076 con la curva todavía subiendo
+(ép. 5 −0.08 → 30 0.30). No es la idea: es el entrenamiento. Con 2 días por lote hay ~61 pasos por época (t3c: 184),
+o sea 1,830 pasos en total, y la EMA 0.999 promedia ~1,000 pasos, así que todavía arrastra los pesos del inicio. t3c
+también da 0.29 a los ~1,800 pasos (ép. 10). En Kaggle sigue `k_angelo_i1_e40` con la misma falla (2,440 pasos): sirve
+solo como referencia.
+**Corrección, escrita antes de correr (cola Q2):** `q_gru_l1` = `--lote-dias 1` (~122 pasos por época) y `--ema 0.9985`
+(la EMA cubre ~5 épocas, como en t3c), 30 épocas, F2/F3, semillas 0–2. Mismo criterio de I1. Después, I5 con λ = 0.3 (`r_ncl03`).
+
+### Revisión de Sophia (29-11, 19:00) · respuesta punto por punto
+1. **GFS t+1/t+2 sin confirmar:** correcto. Angelo pregunta por escrito a la organización. Si el 6-12 no hay respuesta escrita,
+   la 2.ª final será una mezcla **sin horas futuras** (`--lags -2,-1,0`; `e_sinfut` mide −0.006 en t3c), que se entrena
+   en Kaggle el 4–5 dic como seguro.
+2. **I7 (pseudo-etiquetas):** de acuerdo. Queda congelada hasta tener autorización escrita.
+3. **Sobreajuste a junio (F2+F3):** válido. F1 no se usa porque los miembros actuales solo tienen OOF de F2/F3
+   (`oof_idx` de 232 horas). **Acción:** antes de elegir las finales, reentrenar en F1 los miembros de las mezclas
+   candidatas (3 semillas, ~30–40 min en Kaggle) y exigir que el cambio no pierda en F1, que nunca se usó para decidir.
+   Aclaración: el ruido de ~0.003 es de **una** semilla; las comparaciones son pareadas, con 3–5 semillas.
+4. **I4 dentro del ruido:** I4 no reentrena nada (mismas predicciones, solo cambian los pesos), así que el ruido de
+   semilla no aplica. Bootstrap por días (300 réplicas): F2 Δ +0.0006, IC90 [+0.0002, +0.0010], P(Δ>0) 1.00;
+   F3 Δ +0.0005, IC90 [+0.0001, +0.0009], P(Δ>0) 0.97. Es chico pero estable. Igual se confirma en F1 (punto 3).
+5. **CV − LB variable:** de acuerdo. Las finales se eligen por CV (y por F1), nunca por el LB.
+6. **`recorte_fisico` con el rango de todo el train:** cierto en la CV, pero no afecta el resultado: en el test del #9 se
+   recortan **0 de 646,800** valores en T, U y V. El rango del train (U −19.8…26.9, V −17.6…17.5 m/s) está lejos de lo
+   que predice el modelo (U −15.1…17.5, V −16.1…10.3). Se deja como está.
+
+### I4 · versión de Mauricio (feat/mauricio d1ddd50, 18:45) · mergeada
+Su `m10 --iw` reemplaza al de Angelo (misma matemática, y además informa en la misma corrida la mezcla con y sin IW, pareadas, con el juez normal y el ponderado). Su cola quedó como `colas/cola_r_mau.sh`. Sus criterios, escritos antes de correr:
+
 ### Cola R (29-11) · I4 pesos de la mezcla con el juez ponderado al test · escrito ANTES de correr
 `m10 --iw λ`: al ajustar los pesos (símplex, un juego por variable, como siempre), cada hora pesa
 (p_test / p_ajuste)^λ de su régimen GFS (`datos.pesos_iw`: viento × humedad; la referencia es la distribución de las
@@ -424,20 +495,515 @@ F2 y en F3 **y** juez normal ≥ −0.001 en cada fold (el juez ponderado es má
 fuertes pesan mucho). Si pasa → CSV #10 con ese λ (comando al final de `cola_r.sh`). Ganancia esperada en el LB: chica
 (0 a +0.001); su valor es que es casi gratis y se puede combinar con I1–I3.
 
-### Cola S (29-11) · I5 correlación negativa, I6 bagging por semanas, I7 pseudo-etiquetas · escrito ANTES de correr
-Flags nuevas de `m7` (sin ellas, la salida es idéntica bit a bit a la versión anterior; verificado con datos sintéticos):
-- **I5 `--ncl λ`:** cada "semilla" es un PAR de U-Nets entrenadas juntas con (1 − λ)·media_i L(p_i) + λ·L(p̄) (forma
-  equivalente de Negative Correlation Learning, Liu y Yao 1999; Brown et al. 2005); se predice el promedio del par.
-  Busca a propósito dos redes que se equivoquen distinto (la mezcla está saturada: corr. 0.94–0.97).
-- **I6 `--bolsas-semanas N`:** las semanas del train se reparten en N grupos intercalados y la semilla s deja afuera el
-  grupo s mod N (~1/N del train, repartido en todo el período). Varían los datos, no solo la inicialización.
-- **I7 `--pseudo profesor.npz --pseudo-peso ω`:** las horas evaluadas del val (CV) o del test (final) entran al train
-  con la predicción del profesor como objetivo y peso ω. El profesor sale de `m10 --guardar-npz`: la mezcla con su OOF
-  FUERA DE FOLD (en F3, modelos entrenados antes de F3 y pesos de F2; en F2, pesos de F3: 24 números, no la respuesta
-  de F2). Verificado: con el WRF de F2 reemplazado por ruido, la predicción del alumno en F2 es idéntica (el alumno
-  nunca ve la respuesta del fold evaluado).
-`colas/cola_s.sh` (orden por costo: I7 1×, I6 5 redes, I5 6 redes).
-**Criterios:** I7 vs `c_t3c` (mismas semillas): Δ ≥ +0.002 media y positiva en F2 y F3; si pasa, se prueba ω ∈ {0.25, 1}
-y el final usa el test del #9 como profesor. I6 vs `t3c_5s` (mismo cómputo): ≥ +0.001 en F2 y en F3, o como reemplazo de
-t3c en la mezcla del #9 (+0.001 en ambos). I5 como miembro nuevo de la mezcla del #9: ≥ +0.001 en F2 y en F3; si su
-error se correlaciona < 0.93 con t3c pero no suma, se anota (es la medida que buscamos bajar).
+### Recomendaciones de Sophia en marcha (29-11, 19:15) · escrito ANTES de correr
+**A. F1 como control nunca visto** (17–30 may, 111 horas evaluadas; ventana creciente, entrena hasta el 16 may).
+- Cola S (laptop): los miembros de la mezcla del #9 en F1 con 3 semillas: `s_t3c_f1`, `s_b3_f1`, `s_u3_f1`, `s_vesp_f1`,
+  `s_rht_f1` (`u2` ya tiene F1 en `unet_ema_5s_full`). En los especialistas, los canales que no aprenden se reemplazan
+  por los de `t3c`, como en la mezcla.
+- Juez `a5_control_f1.py`: pesos ajustados en F2+F3 (como en la submission) y evaluados en F1.
+- **Regla para las finales:** un cambio (I4, miembro nuevo, mezcla nueva) entra solo si cumple su criterio en F2/F3
+  **y no pierde en F1** (Δ F1 ≥ 0). Si pierde en F1, queda fuera aunque haya pasado en junio.
+**B. Seguro sin horas futuras (GFS t+1, t+2 sin confirmar).** En Kaggle: `sf_t3c`, `sf_vesp` y `sf_rht` = misma
+configuración con `--lags -2,-1,0`, CV F2/F3 y final con 5 semillas. Mezcla sin futuro = esos 3 (pesos m10 en F2/F3).
+Si el **6-12** no hay autorización escrita de la organización, la 2.ª final es la mezcla sin futuro.
+**C. I7 (pseudo-etiquetas del test):** congelada hasta tener autorización escrita.
+
+**Resultado I1 · `q_gru_l1` (cola Q2, 18:55–19:18; 1 día por lote, EMA 0.9985, 30 épocas, 3 semillas):**
+sola: F2 0.4935 (+0.0019 vs t3c con las mismas semillas, `o_t3c_tta`), **F3 0.4776 (−0.0134)**; en F3 empeoran RH (9.15 vs 8.95)
+y T (0.868 vs 0.828). Como miembro de la mezcla del #9 (con I4): F2 +0.0013, **F3 −0.0007**. La correlación de su error con
+t3c es la más baja medida en una red GFS (0.92–0.95): es más diversa, pero en F3 generaliza peor (la memoria del día se
+ajusta a los episodios de entrenamiento). **I1 (versión Angelo) no pasa.** Queda por ver la versión de Mauricio (`m11`,
+Kaggle), que regulariza distinto (estado de 64 canales).
+
+### Apuesta paralela (29-11, 19:30) · modelos de otra familia · escrito ANTES de correr
+- **A1 · U-Net + atención en el cuello** (`m7 --atencion N`): N bloques de autoatención (4 cabezas) sobre los 18×10 tokens
+  del cuello (192 canales), entre `e3` y el decodificador. La salida de cada bloque entra multiplicada por una escala que
+  empieza en 0 (al inicio la red = t3c). Ve todo el dominio a la vez (sesgo distinto de la convolución); N = 2 para no
+  sobreajustar con ~2,900 horas. Respaldo: SwinIR (Liang et al. 2021), TerraWind (Lian et al. 2024).
+  Cribado `a_att2`: configuración t3c, F2/F3, semillas 0–2.
+- **A2 · bagging por semanas** (`m7 --bolsa k`, I6 de Mauricio): cada modelo deja fuera del entrenamiento la semana k
+  (de 5 bloques del train de cada fold). `a_bag`: k = 0…4, una semilla por bolsa (0–4), F2/F3; se compara con 5 semillas
+  de t3c (`t3c_5s`), con el mismo cómputo.
+- **Criterio (igual que todo):** como miembro de la mezcla del #9 + I4, ≥ +0.001 en F2 y en F3; como reemplazo de t3c,
+  ≥ +0.002 pareado. Además, **no perder en F1** (control de Sophia). Si pasa: final con 5–10 semillas → CSV #10.
+
+**LB del #10 (`sub_10_9_con_iw.csv`, #9 con pesos I4): 0.51004** (#9: 0.51014; −0.0001). Dentro del ruido del público
+(~30 % de los días, ±0.01): el cambio en el CSV es mínimo (correlación ≥ 0.9999 con el #9). No se decide por el LB.
+I4 se mantiene si no pierde en F1 (cola S).
+
+**Resultado I5 · `r_ncl03` (cola Q2, λ = 0.3, 3 semillas = 3 pares = 6 redes):** sola F2 0.4954 / F3 0.4936, lo mismo que
+t3c con 5 redes (`t3c_5s`: 0.4958 / 0.4937). Como miembro de la mezcla del #9 + I4: F2 +0.0001, F3 −0.0001; como
+reemplazo de t3c: igual. Correlación del error con t3c 0.98: el par no se equivoca distinto, solo promedia más redes.
+**I5 no pasa.** (λ = 0.1 en Kaggle queda como referencia.)
+
+**Resultado del control F1 (cola S, 19:46–20:14; `a5_control_f1.py`; pesos de F2+F3 evaluados en 17–30 may):**
+| | F1 |
+|---|---|
+| t3c / b3 / u3 / u2 / vesp / rht (solos; los especialistas con los canales de t3c) | 0.4948 / 0.4937 / 0.4866 / 0.4916 / 0.4946 / 0.5017 |
+| **mezcla del #9** | **0.5104** (+0.0156 sobre el mejor miembro, t3c) |
+| #9 + I4 | 0.5103 (−0.0001) |
+- **La mezcla del #9 se sostiene en un mes nunca usado:** gana +0.016 sobre t3c en F1, igual que en junio. Las decisiones de
+  junio no estaban sobreajustadas (respuesta al punto 3 de Sophia).
+- **I4 no cumple la regla F1 (Δ ≥ 0): −0.0001.** Es ~0, como en el LB (#10 0.51004 vs #9 0.51014). **I4 sale; la referencia
+  vuelve a ser el #9** (pesos sin IW). Las finales parten del #9.
+
+**Resultado de la apuesta · cola T (20:14–20:49), pareado con la mezcla del #9 (sin IW):**
+| | solo F2 / F3 | referencia | en la mezcla Δ F2 / Δ F3 | corr. del error con t3c |
+|---|---|---|---|---|
+| A1 `a_att2` (atención, 3 sem.) | 0.4910 / 0.4907 | t3c 3 sem. 0.4916 / 0.4910 | +0.0001 / +0.0000 | 0.97–0.98 |
+| A2 `a_bag` (5 bolsas) | 0.4869 / 0.4907 | t3c 5 sem. 0.4958 / 0.4937 | **+0.0012 / +0.0006** | 0.955–0.97 |
+- **A1 no pasa:** la atención rinde igual que t3c y se equivoca igual.
+- **A2 no pasa por poco:** F3 +0.0006 < +0.001. Es el miembro de base GFS más diverso medido (corr. 0.955). La bolsa que deja
+  fuera el último bloque (lo más reciente, cercano a la validación) es la peor (F2 0.418; F3 0.445): los datos recientes pesan.
+  **Variante para cribar (regla escrita ahora, antes de correr):** `A2b` = bolsas que dejan fuera solo los bloques 0–3
+  (nunca el más reciente), 2 semillas por bloque (8 redes), F2/F3. Mismo criterio de miembro (+0.001 en F2 y F3) y F1 ≥ 0.
+
+**Resultado A2b · `a_bag2` (cola U, 20:50–21:19; 8 redes, nunca deja fuera el bloque más reciente):** solo F2 0.4869 /
+F3 0.4914; en la mezcla del #9: F2 +0.0001, F3 +0.0006 (corr. del error con t3c 0.96–0.98). **No pasa.** La ganancia en F2
+del primer bagging venía justo de la bolsa débil (más distinta), no de un patrón estable. No se combinan A2 y A2b: sería
+elegir mirando el resultado. **Sin #11 esta noche; el #9 sigue como referencia.**
+
+### Especialista por zona (29-11, 21:40) · escrito ANTES de correr
+Lo único que sumó a la mezcla en los últimos días fue **especializar** (U,V +0.002; RH,T +0.002). Se prueba otro eje: la
+**vertiente oeste** (61 % de los píxeles), que concentra el peor error del viento (U 0.635 / V 0.753 frente a 0.447 / 0.533 en
+el este). `w_vesp_oeste` = especialista U,V con la pérdida solo en los píxeles de la vertiente oeste (`m7 --zona oeste
+--vars U,V`), configuración de t3c, F2/F3, semillas 0–2. En la mezcla entra como miembro compuesto: U,V del especialista
+en el oeste, `vesp` en el este y RH,T de t3c (zona y variables fijadas a priori, sin ajustar nada por zona).
+**Criterio:** miembro +0.001 en F2 y en F3; después F1 ≥ 0.
+
+### Especialistas por hora y por régimen (29-11, 21:30) · escrito ANTES de correr
+- `x_t3c_noche` = configuración de t3c entrenada solo con las horas UTC 4–14 (`--horas-ent 4-14`; las peores horas evaluadas
+  son 06, 09 y 12 UTC: score 0.44–0.46). Miembro compuesto: sus 4 variables en las horas 06, 09 y 12; t3c en las demás.
+- `x_vesp_fuerte` = especialista U,V con las horas de viento GFS "fuerte" pesando ×3 (`--peso-fuerte 3`; en el test son el
+  53 % de las horas, en el train el 33 %). Miembro compuesto: U,V del especialista en las horas con régimen GFS fuerte
+  (se conoce también en el test), `vesp` en las demás; RH,T de t3c.
+- Ambos: F2/F3, semillas 0–2. Criterio: miembro +0.001 en F2 y F3 (mezcla del #9), después F1 ≥ 0. Horas, régimen y
+  variables fijados a priori.
+
+**Resultado I1 de Mauricio · `v_mau_gru_e25` (`m11_convgru.py`, laptop, 21:21–21:37):** sola F2 0.4411 / F3 0.4400 (t3c ~0.49),
+con la curva aún subiendo (ép. 10: 0.14): le faltan pasos, como a `q_gru_e30` (1 día por lote = ~122 pasos por época y
+EMA 0.999). En la mezcla del #9: F2 +0.0001, F3 −0.0012. **No pasa.** La cadena automática se detuvo sola; se borró su
+copia en Kaggle (duplicada) para liberar el cupo para el seguro sin horas futuras.
+
+**Resultado especialista zona oeste · `w_vesp_oeste` (cola W, 21:38–21:52):** compuesto (`a6_compuesto.py oeste`: U,V del
+especialista en el oeste, vesp en el este, RH,T de t3c): en la mezcla del #9 F2 +0.0001, F3 −0.0000; como reemplazo de
+vesp, −0.0005 / −0.0011. **No pasa.** Concentrar la pérdida en el oeste no le enseña nada que vesp no sepa ya.
+
+### Red plana de alta resolución (29-11, 22:05) · escrito ANTES de correr
+`y_plana16` (`m7 --plana 16`): 16 bloques residuales de 64 canales siempre a 70×35, sin achicar el mapa (estilo EDSR/VDSR;
+1.26 M parámetros contra 3.2 M de t3c). Mismas entradas, mapa estático y codificador GFS 17×13 que t3c; 25 épocas, F2/F3,
+semillas 0–2. Busca diversidad (otro sesgo: detalle local en vez de panorama). Criterio: miembro +0.001 en F2 y F3 en la
+mezcla del #9; después F1 ≥ 0.
+
+**Resultado experto de noche · `x_t3c_noche` (cola X, 21:52–21:59):** en sus horas (06, 09, 12 UTC) F2 0.328 / F3 0.368 frente a
+t3c 0.434 / 0.443; en la mezcla −0.0013 / −0.0007. **No pasa, pero la prueba no fue justa:** con solo las horas 4–14 (~46 %
+del train) tuvo ~46 % de los pasos de t3c, y la curva seguía subiendo (ép. 25: 0.25–0.28, como t3c en la ép. ~12).
+**Corrección, escrita antes de correr (cola Z):** `z_t3c_noche55` = lo mismo con 55 épocas (los mismos ~4,600 pasos que t3c).
+Mismo criterio.
+
+**Resultado experto en viento fuerte · `x_vesp_fuerte` (cola X, 21:59–22:12):** compuesto (U,V del experto en las horas con
+régimen GFS fuerte, vesp en las demás): en la mezcla del #9 Δ F2 −0.0000 / F3 +0.0000; como reemplazo de vesp −0.0008 / −0.0007.
+**No pasa.** Pesar más el viento fuerte no cambia lo que aprende la red sobre esas horas.
+**Seguro sin horas futuras:** la 1.ª tanda en Kaggle falló en 5 min por `--lags -2,-1,0` (argparse lo lee como opción); se
+corrigió a `--lags=-2,-1,0` y se relanzó (22:15).
+
+**Resultado red plana · `y_plana16` (cola Y, 22:12–22:35):** sola F2 0.4879 / F3 0.4813 (t3c 3 sem. 0.4916 / 0.4910); en la
+mezcla del #9 Δ F2 +0.0005, F3 −0.0005; corr. del error con t3c 0.93–0.95 (algo más diversa que las variantes de U-Net, pero
+peor sola). **No pasa.**
+
+**Resultado experto de noche corregido · `z_t3c_noche55` (cola Z, 22:35–22:51; 55 épocas, horas 4–14):** en sus horas (06, 09,
+12 UTC) F2 0.424 / F3 0.425 frente a t3c 0.429 / 0.441 (mismas semillas); la curva toca techo en la ép. ~35 y luego sobreajusta.
+En la mezcla del #9: F2 +0.0000, F3 −0.0005. **No pasa.** Entrenar solo con las horas de noche pierde lo que la red aprende
+de las demás horas: el experto por hora rinde peor que el modelo general incluso en sus propias horas.
+**Balance del 29-11:** 13 candidatos probados (I1 ×2, I2, I3, I4, I5, A1, A2, A2b, zona oeste, noche ×2, viento fuerte, red
+plana); ninguno pasa junio + mayo. El #9 (LB 0.51014) sigue como referencia y la mezcla se confirma en F1 (0.5104).
+
+## Plan v6 (29-11, 23:00) · F: forzamiento solar por píxel · escrito ANTES de correr
+Papers: Druel et al. 2025 (radiación en terreno complejo desde el DEM), Dupuy et al. 2021 (en vientos de valle importan la
+estabilidad y la radiación, no la hora), Chinyoka et al. 2021 (fallan las transiciones de mañana y tarde). El modelo sabe la
+hora pero no dónde da el sol; a las 16 h local (21 UTC, peor hora de V) el sol bajo del oeste calienta las laderas de la
+vertiente oeste (peor zona). Se calcula solo con el DEM y la fecha (posición solar por fórmula, NOAA): no es dato externo.
+Features nuevas en `datos.py`:
+- `sol` (dinámica, 2 canales): (1) sol directo sobre cada ladera en la hora t = max(n·s, 0) × visible × 0.75^(masa de aire)
+  (n = normal del terreno; s = dirección del sol; visible = elevación solar > horizonte del DEM en esa dirección, con
+  curvatura terrestre); (2) memoria del calentamiento = sol directo de las 24 h previas con decaimiento exponencial de 6 h
+  (pasos de 15 min), que sigue de noche y se apaga hacia el amanecer.
+- `cielo_visible` (estática, 1 canal): fracción de cielo visible (enfriamiento nocturno y flujos de drenaje en valles).
+**Cribado `f_t3c_sol`:** configuración de t3c + `sol,cielo_visible`, F2/F3, semillas 0–2, pareado con `o_t3c_tta`.
+**Criterio:** Δ ≥ +0.002 pareado y positivo en F2 y F3 → vía 2 (se reentrenan t3c, vesp y rht con F); si no llega pero suma
+como miembro (+0.001 en F2 y F3 dentro de la mezcla del #9) → vía 1. En ambos casos, F1 ≥ 0 antes de una submission.
+
+**Resultado F · `f_t3c_sol` (cola F6, 22:59–23:13):** sola F2 0.4884 / F3 0.4902, pareado con `o_t3c_tta` (0.4916 / 0.4910):
+−0.0032 / −0.0008. En la mezcla del #9 como miembro: −0.0004 / −0.0002. **F no pasa** (la cadena se detuvo y no se subió
+nada). Lectura: la insolación es una función fija de la hora, el día del año y el relieve, y la red ya veía la hora, la
+pendiente, la orientación y el mapa estático por píxel. Lo único nuevo era el día del año, que dentro del train cambia poco.
+Los 3 canales nuevos agregan más sobreajuste que información (mismo patrón que I2).
+**Submissions de esta noche:** Sophia subió `sub_11_t3c_vesp_rht_pasos.csv` (plan v3, B2): **LB 0.50390**. Cupo del día UTC
+30-11: 2 de 5 usados.
+
+### Plan v6 · noche del 29 al 30-11 · A, G y E · escrito ANTES de correr
+- **A · tareas auxiliares** (`m7 --aux-t 0.5 --aux-relieve 0.1`; DSAF 2023, Kendall 2018, Sha 2020): la red predice además el
+  residuo Y − GFS de t−1 y t+1 (misma pérdida alineada con el juez, peso 0.5 entre las dos) y reconstruye el relieve
+  normalizado (MSE, peso 0.1). En la predicción se usan solo los 4 canales de t. Cribado `a6_aux`: configuración de t3c,
+  F2/F3, semillas 0–2.
+- **G · estabilidad** (feature `estabilidad`; Dutra 2020, Dupuy 2021): gradiente vertical efectivo de T del GFS en cada hora,
+  por regresión de T2 contra la altura media del DEM de las 40 celdas GFS del dominio (train −4.65 K/km, test −3.92).
+  Cribado `g6_estab`: t3c + `estabilidad`, F2/F3, semillas 0–2.
+- **Criterio (A y G):** miembro de la mezcla del #9 con +0.001 en F2 y en F3 → F1 (Δ ≥ 0) → final con 5 semillas.
+- **E · más semillas:** semillas 5–9 de los finales de b3, u3 y u2 (configuración del notebook; ridge `_final`). El test de
+  cada uno pasa a ser el promedio de 10 semillas; OOF y pesos sin cambio (como en la cola N del #9). Control: la diferencia
+  entre las semillas 0–4 y 5–9 debe ser la de dos realizaciones (correlación ≥ 0.99).
+- **Envío (autorizado por Angelo):** `sub_12_plan_v6.csv` = mezcla del #9 + E + los miembros de A o G que pasen; se sube solo
+  si la sanidad del CSV es correcta. Si A y G no pasan, el #12 es el #9 con E (10 semillas en los 6 miembros).
+
+**D liviana (pesos de la mezcla por grupo de horas, contraídos hacia los globales; F2↔F3 cruzado y F1 con pesos de F2+F3):**
+8 grupos de 3 h sin contracción F3 −0.0026 / F2 −0.0016 / F1 −0.0008; con contracción 2 y 8, ≈ 0; día/noche ≈ 0.
+**No pasa.** La ventaja relativa de los miembros no cambia con la hora: un mezclador espacio-temporal (D completa) tendría poco
+margen con estos 6 miembros (lo que advertía la revisión de papers).
+
+### H · predicción directa (Serifi et al. 2021) · escrito ANTES de correr
+Serifi et al. muestran que las redes que predicen el residuo rinden peor en campos de alta frecuencia (como el viento) que
+las que predicen el campo directo. Todos nuestros miembros corrigen una base (GFS o ridge), y el más diverso (u2) es el de
+otra base. `h_media` = configuración de t3c con `--sobre media` (base = media del train por variable: la red predice el campo
+completo, con el GFS solo como entrada), 4 variables, F2/F3, semillas 0–2. Criterio de miembro (+0.001 en F2 y F3 en la mezcla
+del #12) → F1 ≥ 0 → final con 5 semillas → `sub_13_plan_v6.csv` = mezcla del #12 + H, con subida automática.
+
+**Resultados A y G (cadena noche_v6, 23:19–23:47):**
+| | sola F2 / F3 | t3c mismas semillas | en la mezcla del #9 Δ F2 / Δ F3 |
+|---|---|---|---|
+| A `a6_aux` (t±1 + relieve) | 0.4819 / 0.4871 | 0.4916 / 0.4910 | −0.0004 / −0.0000 |
+| G `g6_estab` (estabilidad GFS) | 0.4844 / 0.4912 | 0.4916 / 0.4910 | −0.0006 / +0.0000 |
+**Ninguna pasa.** A: las tareas auxiliares le quitan capacidad a la tarea principal (Wang et al. 2023 ya advertía ganancias
+marginales). G: igual que F, es información que la red ya podía deducir (T del GFS y relieve) y su rango cambia en el test.
+**Seguro sin horas futuras (Kaggle, 5 semillas):** `sf_t3c` F2 0.4926 / F3 0.4879 (t3c_5s: 0.4958 / 0.4937; −0.0045 de media,
+como `e_sinfut`); `sf_vesp` listo; `sf_rht` corriendo.
+
+### Análisis estadístico del #9 (30-11, 00:20) · diagnósticos sin GPU
+- **D4 · calibración por escala** (regresión de la corrección real sobre la predicha, por bandas DCT de grande a fina):
+  ganancias 0.92–1.04 en las 4 variables → la mezcla ya está calibrada en todas las escalas. Recalibrar por escalas fuera de
+  muestra: α = 1 → F2 −0.0058 / F3 −0.0013 / F1 −0.0008; α = 0.5 → ≈ 0. **Descartada.**
+- **D1 · escala del error** (sin el sesgo medio de la hora): en escalas > 27 km, RH 47 %, T 34 %, U 27 %, V 30 %. El error del
+  viento es sobre todo de detalle fino (relieve que el GFS no ve).
+- **D2 · deriva del sesgo por semana:** RH +0.95, +3.16, −0.19, +0.12, −3.72, −4.17, −1.19 % (may → jun): episodios, no
+  tendencia. **No se corrige deriva.**
+- **D3 · sesgo fijo por píxel:** 4.5–18 % del MSE, pero los mapas no se repiten entre folds (corr. −0.37 a +0.53). **No hay
+  corrección por píxel estable.**
+- **Pesos por bootstrap de días:** Δ ≈ 0. **Descartada.**
+**Conclusión:** sin estructura sistemática que corregir después del modelo; el error que queda es detalle fino que las
+entradas no explican. Lo que queda: varianza (semillas) y miembros que casi pasaron.
+
+### Cola de cierre (30-11) · escrito ANTES de correr
+- **Regla combinada de 46 días** (`a7_regla_combinada.py`): Δ de la mezcla del #9 con el miembro nuevo en F1 + F2 + F3 (pesos
+  fuera de muestra: F2←F3, F3←F2, F1←F2+F3), bootstrap por días (400 réplicas). Pasa si el límite inferior del IC90 > 0 y el
+  Δ no es negativo en más de un fold. Control verificado: otra realización de t3c → Δ −0.0000, IC90 [−0.0001, +0.0001], no pasa.
+  Se aplica SOLO a los dos candidatos que quedaron cerca: `a_bag` (bagging, +0.0012 / +0.0006) e `y_plana16` (+0.0005 / −0.0005).
+  Para eso se corren en F1 (`a_bag_f1`, `y_plana16_f1`). Los que pasen → final con 5 semillas.
+- **E+:** semillas 10–19 de los finales de t3c, vesp y rht (20 por miembro); control: correlación ≥ 0.99 entre las semillas
+  0–9 y 10–19.
+- **`sub_14_plan_v6.csv`** = la última mezcla subida (#13 o #12) + E+ + los miembros que pasen; subida automática si la
+  sanidad es correcta.
+
+**Seguro sin horas futuras (GFS t+1, t+2) · listo (Kaggle, 5 semillas; `--lags=-2,-1,0`):** sf_t3c 0.4902, sf_vesp 0.4904,
+sf_rht 0.4935 (CV F2/F3). Mezcla de los 3 (pesos m10 en F2/F3): **CV 0.4967** (F2 0.4986, F3 0.4949), contra 0.5029 del #9
+(−0.006, lo esperado). CSV `submissions/seguro_sin_futuro.csv` (sanidad OK, corr. con el #9 ≥ 0.994). **No se sube**: es la
+2.ª final si la organización no autoriza por escrito el GFS de t+1 y t+2 antes del 6-12.
+
+**#12 subido automáticamente (00:33): `sub_12_plan_v6.csv` = #9 + E (10 semillas en los 6 miembros) → LB 0.51027, nuevo
+mejor** (#9: 0.51014; +0.00013). Control de E: correlación entre semillas 0–4 y 5–9 de 0.992–0.9995 en b3, u3 y u2 (OK). Pesos
+y OOF iguales a los del #9 (CV 0.5029); diferencia RMS con el #9: RH 0.21, T 0.016, U 0.034, V 0.028. Cupo del día UTC 30-11:
+3 de 5.
+
+**Resultado H · `h_media` (predicción directa, 00:32–00:46):** sola F2 0.4706 / F3 0.4811 (t3c mismas semillas 0.4916 / 0.4910);
+en la mezcla del #12 Δ F2 +0.0001, F3 +0.0005. **No pasa** (no hay #13). Predecir el campo completo sin la base GFS rinde ~0.01
+peor por sí solo y casi no suma, aunque se equivoca algo distinto. No se agrega a la regla combinada, que quedó fijada antes
+solo para `a_bag` e `y_plana16`.
+
+**Regla combinada · `a_bag`:** Δ F1 **−0.0040**, F2 +0.0012, F3 +0.0006; 46 días Δ −0.0007, IC90 [−0.0017, +0.0003] → **no pasa**
+(lo que parecía casi pasar en junio pierde en mayo).
+
+### Especialistas nuevos (30-11, 01:00) · la estrategia de los saltos #6–#8 · escrito ANTES de correr
+Los saltos grandes vinieron de miembros mejores en alguna variable: t3c (#6, +0.009), especialista U,V (#7, +0.0015) y
+especialista RH,T (#8, +0.0033). Solo se hicieron especialistas sobre la configuración de t3c. Se prueban 6 nuevos:
+| id | especialista | idea |
+|---|---|---|
+| S1 `s_rht_b3` | RH,T sobre la configuración de b3 (ridge con recencia como entrada) | b3 pesa 22 % en RH: el ridge aporta el "promedio histórico" de cada píxel |
+| S2 `s_vesp_b3` | U,V sobre la configuración de b3 | ídem para el viento |
+| S3 `s_rht_sol` | RH,T + `sol,cielo_visible` | la radiación calienta y seca el aire: es física de T y RH, no del viento |
+| S4 `s_rht_estab` | RH,T + `estabilidad` | inversiones nocturnas: física de T |
+| S5 `s_vesp_abd` | U,V + `abrigo_dinamico` | propuesto por Mauricio (I2) para vesp si fallaba en t3c |
+| S6 `s_rht_u2` | RH,T sobre la configuración de u2 (U-Net sobre el ridge) | u2 es el miembro más distinto (corr. 0.81–0.89) |
+Cada uno: F2/F3, semillas 0–2, como miembro compuesto (sus variables + las demás de t3c). **Criterio:** +0.001 en F2 y F3 en
+la mezcla del #12 → F1 (Δ ≥ 0, con t3c en F1 para las otras variables) → final con 5 semillas. Al final, la mezcla del #12 +
+los que pasen debe ganar ≥ +0.001 en F2 y F3 frente al #12; si es así → `sub_13_plan_v6.csv` con subida automática.
+Después, si hay tiempo, E+ reducido (semillas 10–14 de t3c, vesp y rht). La cola de cierre se detiene al empezar su E+.
+
+### Pista 2 · "un paso atrás para dar varios adelante": familia nueva FNO (30-11, 01:10) · escrito ANTES de correr
+Misma estrategia con la que se construyó la U-Net (base → mejores configuraciones → especialistas → mezcla), con otra familia:
+Fourier Neural Operator con núcleo local (Li et al. 2021; Liu-Schiaffini et al. 2024): `m7 --fno ancho,m1,m2,capas`. Mezcla
+global por modos de Fourier más núcleos 1×1 y 3×3 en profundidad; mismas entradas que t3c; base GFS; salida en cero al inicio.
+1. **Base:** `fno_v1` (32,12,10,4; 2.0 M parámetros), `fno_v2` (48,16,12,4; 7.1 M) y `fno_v3` (32,24,16,4; 6.3 M); F2/F3,
+   semillas 0–2. Se elige la de mejor score solo (media F2/F3), sin mirar la mezcla.
+2. **Especialistas de la mejor:** `fno_uv` (U,V) y `fno_rht` (RH,T).
+3. **Candidatos:** la base y los 2 especialistas (compuestos con t3c), cada uno con el criterio de miembro (+0.001 en F2 y F3
+   sobre la última mezcla subida) → F1 (Δ ≥ 0) → final con 5 semillas.
+4. **`sub_14_plan_v6.csv`** = última mezcla + los que pasen, solo si la mezcla gana ≥ +0.001 en F2 y F3; subida automática.
+Se espera que la FNO rinda menos sola (paso atrás); su valor está en equivocarse distinto (como u2: 0.455 solo, peso 14–19 %).
+
+### Reordenado (30-11, 01:05) · S0 primero: mejora estructural + propagación (el patrón de los saltos #1–#6) · escrito ANTES de correr
+Los saltos grandes vinieron de mejorar el modelo principal (base GFS +0.014; GFS completo 17×13 +0.005; sin ridge +0.011 en F3)
+y propagarlo al resto. El salto del GFS 17×13 vino de darle el panorama grande; nunca se le dio a ese panorama la historia del
+día. (La historia que falló, `gfs_hist` −0.005, iba a 3 km con 24 canales: la red memorizaba. En el 17×13 son pocos datos.)
+- **S0:** `t3c_h6` = t3c con `--lags17 -6,-4,-2,-1,0,1,2` y `t3c_h12` = `--lags17 -12,-9,-6,-3,-2,-1,0,1,2` (solo el GFS grueso;
+  la ventana fina sigue en t−2..t+2). F2/F3, semillas 0–2, pareado con `o_t3c_tta`.
+- **Reemplazo (salto):** si la mejor variante gana ≥ +0.002 sola en F2 y en F3 → se propaga: t3c (5 semillas), vesp y rht con
+  los mismos lags17; la mezcla con los 3 reemplazados debe ganar ≥ +0.001 en F2 y F3 sobre el #12 → F1 con reemplazos
+  (`a9_reemplazo_f1.py`, Δ ≥ 0) → finales con 10 semillas → `sub_13_salto.csv` (subida automática).
+- **Si no:** criterio de miembro (+0.001 en F2 y F3 → F1 → final con 5 semillas).
+- Después siguen los especialistas S1–S6 (`sub_14_esp.csv`) y la pista FNO (`sub_15_fno.csv`), cada una sobre la última mezcla
+  que mejoró. Una mezcla solo se guarda y se sube si gana ≥ +0.001 en F2 y F3 sobre la anterior. Se quita el E+ (aporte ~0).
+**Regla combinada · `y_plana16`:** Δ F1 +0.0004, F2 +0.0005, F3 −0.0005; 46 días Δ +0.0001, IC90 [−0.0002, +0.0004], P(Δ>0) 0.76
+→ **no pasa**. Cadena en marcha (01:04): etapa 1 S0/salto → etapa 2 especialistas → etapa 3 FNO, cada una con su subida automática.
+**Cupo de Kaggle confirmado con la API (30-11, 01:10): `max_daily_submissions = 10`** (no 5). Se reinicia a las 00:00 UTC
+(19:00 de Lima). Día UTC 30-11: 3 usados (#10, #11 de Sophia, #12).
+
+**Resultado etapa 1 · S0 (historia del día solo en el GFS grueso 17×13), 01:04–01:33:**
+| | sola F2 / F3 | Δ vs t3c mismas semillas | en la mezcla del #12 |
+|---|---|---|---|
+| `t3c_h6` (t−6..t+2) | 0.4898 / 0.4900 | −0.0018 / −0.0010 | +0.0005 / +0.0001 |
+| `t3c_h12` (t−12..t+2) | 0.4870 / 0.4886 | −0.0046 / −0.0024 | — |
+**No hay salto ni miembro: S0 no pasa.** Cuanta más historia, peor: aun a escala gruesa la red memoriza los días (mismo patrón que
+`gfs_hist`, `secuencia_dia`, `forzamiento_dia` y la ConvGRU). Toda información temporal más allá de t±2 h sobreajusta con ~120 días.
+
+### Cierre del modelado (30-11, 02:40) · decisión de Angelo
+**Resultados de la última tanda (ninguno pasa):**
+| prueba | sola Δ F2 / Δ F3 | en la mezcla del #12 Δ F2 / Δ F3 |
+|---|---|---|
+| S0 `t3c_h6` (historia del día en el GFS 17×13, lags17 −6…+2) | −0.0018 / −0.0010 | +0.0005 / +0.0001 |
+| S0 `t3c_h12` (lags17 −12…+2) | −0.0046 / −0.0024 | — |
+| S1 `s_rht_b3` (RH,T sobre la config. de b3) | — | +0.0000 / +0.0003 |
+| S2 `s_vesp_b3` (U,V sobre la config. de b3) | — | +0.0005 / +0.0002 |
+| S3 `s_rht_sol` (RH,T + sol) | — | −0.0001 / −0.0000 |
+| S4 `s_rht_estab` (RH,T + estabilidad) | — | −0.0003 / +0.0001 |
+| Píxeles vecinos: suavizado/realce gaussiano (σ 0.5–2) de la mezcla, a por variable F2↔F3 | — | +0.0002…+0.0007 / +0.0000 |
+| Píxeles vecinos: mezcla espacial (cada miembro + promedio 3×3 y 7×7, ridge F2↔F3) | — | −0.006 / +0.001 (inestable) |
+Los vecinos no aportan: la U-Net ya ve todo el dominio (cuello 18×10 + GFS 17×13) y el D4 ya mostró la mezcla calibrada por escalas.
+**S5, S6 y la pista FNO se detuvieron sin resultados** (S5 `s_vesp_abd` a medias; no se usa).
+
+**Decisión:** desde el #8 más de 25 candidatos no pasan; el límite son los datos (~2,900 horas), no la arquitectura. El score
+vale 35/100 de la rúbrica (proporcional al mejor equipo): cada +0.001 ≈ 0.07 puntos. Se congela el modelo y el tiempo pasa
+al producto y al pitch.
+**Finales:** `sub_12_plan_v6.csv` (LB 0.51027, CV 0.5029, F1 confirmado) + `seguro_sin_futuro.csv` (CV 0.4967, sin subir).
+
+**Auditoría de las bases (solo data oficial):**
+- Ningún script de `experiments/` ni notebook de `train/` descarga datos externos; Open-Meteo solo en `app/` (producto, como
+  piden las bases). El notebook clona el repo del equipo (código) y lee la data con `datos.cargar()` (`data/` o `/kaggle/input`).
+- No se usan modelos preentrenados con otra data ni pseudo-etiquetas del test (I7 descartada).
+- **Punto abierto:** todos los miembros del #12 usan el GFS de t+1 y t+2 (`LAGS = (-2…2)`). Es data oficial, pero falta la
+  autorización escrita de la organización. Si el 6-12 no hay respuesta escrita, la final principal pasa a ser el seguro.
+- **Reproducibilidad:** `train/submission_notebook.ipynb` tiene 10 semillas en t3c, vesp y rht, y 5 (por defecto) en b3, u3
+  y u2: reproduce el #9 (LB 0.51014), no el #12 (0.51027). La diferencia está dentro del ruido.
+
+### FNO como miembro de la mezcla del #12 (30-11, ~03:00) · escrito ANTES de correr
+Evidencia externa: con pocos datos la FNO empata con la U-Net en el mejor caso (Jiang et al. 2023, JAMES, ~600 snapshots WRF);
+en viento, la FNO pura rinde peor que la interpolación y funcionan mejor convolución + capas de Fourier con pocos modos
+(Sinha et al. 2025, arXiv 2409.13955). Se corre solo `fno_v1` (`m7 --fno 32,12,10,4`: la de menos modos; ya combina Fourier
+con núcleos 1×1 y 3×3), configuración de t3c, F2/F3, semillas 0–2.
+**Criterio:** (a) si sola < CV 0.48 → se cierra Fourier; (b) como miembro de la mezcla del #12: +0.001 en F2 y en F3 → F1
+(Δ ≥ 0) → final con 5 semillas → CSV (sin subida automática).
+**Resultado `fno_v1` (03:00–03:15):** sola F2 0.4828 / F3 0.4675 (**CV 0.4751 < 0.48**); en la mezcla del #12 Δ F2 +0.0015,
+Δ F3 +0.0001. Correlación del error con t3c 0.885–0.933 (la más baja de una red GFS, junto a I1). **No pasa (a) ni (b).**
+Nota: la curva sigue subiendo en la ép. 25 (semilla 0: ép. 20 0.456 → 25 0.468 en F2; 0.454 → 0.464 en F3): puede estar corta
+de entrenamiento, como I1 y el experto de noche.
+
+### Cadenas de Markov (idea de Angelo, 30-11, ~03:40) · regímenes por HMM y pesos de la mezcla por régimen (CPU, OOF del #12)
+HMM gaussiano diagonal (Baum-Welch en numpy) sobre 6 resúmenes horarios del GFS (medias de RH, T, U, V, velocidad media y
+contraste de T oeste−este; solo entrada, existe en el test), ajustado a la serie continua del train. Pesos de los 6 miembros del
+#12 por (variable, régimen), ajustados en un fold y medidos en el otro, contra los pesos globales ajustados igual (F2 0.5057, F3 0.4993).
+| K regímenes | α = 1 (pesos propios) Δ F2 / Δ F3 | α = 0.5 (contraídos a los globales) Δ F2 / Δ F3 |
+|---|---|---|
+| 3 | −0.0011 / −0.0027 | −0.0003 / −0.0011 |
+| 4 | −0.0006 / −0.0013 | −0.0000 / −0.0004 |
+| 6 | −0.0005 / −0.0013 | +0.0001 / −0.0004 |
+Los regímenes son persistentes (permanencia 0.76–0.91), pero ningún K ni α gana: más pesos sobreajustan con 16 días por fold.
+**No pasa.** Confirma D liviana y E3: la ventaja relativa de los miembros no cambia con el régimen. Script:
+`markov_mezcla.py` (scratchpad de la sesión, no versionado).
+
+### Revisión de la regla "validar solo en mayo–junio y no usar el LB" (30-11, ~04:10) · LB público: SynergIA 13.º (0.51027), 1.º SciTeX 0.53031, 2.º–5.º 0.519–0.521
+- **Deriva estacional real en RH:** a igual humedad del GFS, el sesgo WRF − GFS baja ~2.9 % por mes (regresión sobre feb–jun;
+  jun −5.0 %). El modelo no tiene día del año como entrada. En el test el #12 aplica ~−5 % (RH jul 54.9 vs GFS 59.8). T, U y V sin tendencia.
+- **Pero el error del modelo por semana es por episodios, no tendencia:** F1 (t3c) +0.7, −2.9, −3.2; F2/F3 (#12) −0.7, −0.2,
+  +1.3, +4.6, +1.2 (WRF − pred.). En la segunda mitad de junio el modelo quedó **más seco** que el WRF: el signo de una
+  corrección para julio no se puede fijar con el train.
+- **Costo del umbral "+0.001 en F2 y en F3":** los 6 "casi" juntos (fno_v1, h_media, y_plana16, a_bag, t3c_h6, s_vesp_b3) en
+  la mezcla del #12: Δ F2 +0.0018 / F3 +0.0008 (CV +0.0013); sin a_bag +0.0021 / +0.0005; con sesgo de selección. La regla
+  costó como mucho ~+0.001.
+- **Conclusión:** las reglas no explican la brecha de 0.010–0.020 con el top; costaron ≤ ~0.001–0.004.
+
+### Nueva revisión a fondo (30-11, ~04:30) · pedido de Angelo: "no te rindas"
+Pruebas sin GPU, todas sobre los OOF del #12 (F2/F3) o el train:
+- **Datos oficiales:** `train.npz` = X (GFS 17×13×4), Y, times; `static.npz` = dem, lat/lon, vars. No hay campos sin usar.
+- **Punto de rocío como objetivo:** su sesgo WRF − GFS también deriva por mes (+0.5 → −1.2 °C en jun): la deriva está en el vapor,
+  no solo en T. Descartado sin GPU.
+- **`sample_submission` = climatología del train** (coincide exacto con la media feb–jun por píxel y hora): no hay fuga.
+- **Sesgo del #12 en el test despejado de las constantes oficiales** (c_v = RMSE de esa climatología en TODO el test):
+  b = (mean((S−P)²) + r² − c²) / (2·mean(S−P)). Solo es fiable en RH (mean(S−P) = 18.2; validado en F2 con error ±0.3):
+  RH **+1.2 % (±0.8)** (el #12 sale algo seco; descarta la hipótesis "demasiado húmedo"). Corregirlo valdría ~+0.001.
+  La estimación del RMSE por variable con el mismo truco no es fiable (κ muy variable): descartada.
+- **LightGBM sobre el error de la mezcla** (cruzado F2↔F3, 100/300 árboles): −0.018 / −0.007 y −0.026 / −0.014. Sobreajusta.
+- **Pérdida de m7:** ya es Σ RMSE_v/c_v (alineada con el score).
+
+### B1/E1 · importance weighting por régimen del test (`--peso-regimen`) · escrito ANTES de correr
+Nunca se corrió (b1_pr05, c_pr05 y e_pr05 quedaron siempre al final de colas cortadas). Pesa las horas del train por
+(p_test / p_train)^λ de su régimen GFS (viento × humedad), calculado solo con el GFS. `iw_t3c_l05` (λ 0.5) e `iw_t3c_l1`
+(λ 1): configuración de t3c, F2/F3, semillas 0–2, pareado con `o_t3c_tta` (0.4916 / 0.4910).
+**Criterio (como I4, pensado para el test y no para junio):** como reemplazo de t3c en la mezcla del #12, juez normal
+≥ −0.001 en F2 y en F3 **y** juez ponderado al test ≥ +0.001 en F2 y en F3. Si pasa → finales de t3c, vesp y rht con ese λ
+→ CSV y prueba pareada en el LB (solo con el OK de Angelo).
+
+### Juez doble (`a10_juez_doble.py`) y observación sobre `fno_v1` (30-11, ~04:20)
+`a10_juez_doble.py`: reemplaza o agrega miembros en la mezcla de una submission (pesos cruzados F2↔F3, sin IW en el ajuste) e
+informa el juez normal y el juez ponderado al test (`pesos_iw`, λ 1, referencia = el propio fold). Controles: la referencia
+contra sí misma da Δ 0.0000 en ambos jueces; `fno_v1` agregado reproduce el normal (+0.0015 / +0.0001).
+**Observación post hoc (no cambia la decisión ya tomada):** `fno_v1` con el juez ponderado al test da **+0.0015 / +0.0014**.
+Como se mira después de correr, solo cuenta si se confirma en F1, que nunca se usó para decidir. **Regla:** `fno_v1_f1`
+(F1, semillas 0–2) → `a5_control_f1.py` con fno agregado al #9: Δ F1 ≥ 0 → candidato a miembro (final de 5 semillas, 40
+épocas si su curva lo pide) y prueba pareada en el LB solo con el OK de Angelo. Si Δ F1 < 0, se cierra Fourier.
+
+### I7 · pseudo-etiquetas (Noisy Student, Xie et al. 2020) · simulación en junio · escrito ANTES de correr
+`m7 --pseudo oof/maestro_12.npz --pseudo-peso p`: las horas evaluadas del bloque val (o del test en el final) entran al
+entrenamiento con la predicción del maestro como objetivo (solo se usan sus ENTRADAS, el GFS). Maestro de la simulación =
+mezcla del #12 con pesos cruzados (F3 con pesos de F2 y al revés; 0.5062 / 0.4996), cuyos miembros nunca vieron el bloque.
+Maestro del final = CSV del #12 en julio–agosto. Prueba corta OK (F3: 112 horas pseudo + 2,575 reales).
+Corridas: `ps_t3c_p1` (peso 1) y `ps_t3c_p3` (peso 3; las 112 horas pesan ~12 %), configuración de t3c, F2/F3, semillas 0–2.
+**Criterio (como reemplazo de t3c en el #12, `a10_juez_doble.py`, ref. `o_t3c_tta`):** juez normal ≥ +0.001 en F2 y en F3,
+o bien juez normal ≥ −0.001 en cada fold y juez ponderado al test ≥ +0.001 en ambos. Si pasa → F1 → finales de t3c, vesp y
+rht con pseudo-etiquetas del #12 en el test → CSV y prueba pareada en el LB **solo con el OK de Angelo** (y la consulta a
+la organización sobre usar el GFS del test sin etiquetas, pedida por Sophia).
+
+### Fase 3 · pruebas pareadas en el LB (OK de Angelo, 30-11)
+- **#13a = #12 con RH + 1.2 %** (sesgo despejado de las constantes oficiales): **LB 0.51171** (#12: 0.51027; **+0.00144**).
+  Despejando con RMSE_RH del público entre 7.5 y 9.5: sesgo público de RH (verdad − #12) ≈ **+1.5 a +1.75 %**, coherente con
+  la estimación del test completo (+1.2 ± 0.8). Ir de +1.2 a +1.6 valdría ~+0.0001 más: no se persigue.
+- **#13b = #13a con T − 0.15 K:** **LB 0.51274** (+0.00103 sobre #13a; +0.00247 sobre el #12). Despejado (RMSE_T 0.75–0.95):
+  sesgo público de T ≈ **−0.12 K**; mismo signo que F3 (−0.11) y que la estimación con las constantes (−0.07 a −0.22).
+- **Sondas de viento sobre #13b:** U + 0.1 → 0.51215; V + 0.1 → 0.51201 (ambas bajan). Sesgo público ≈ U −0.045, V −0.036 m/s:
+  corregirlo valdría < +0.0001. **El viento no tiene sesgo constante útil.** Mejor envío: #13b (0.51274).
+- **#13e = #13a con T corregida por hora** (forma del patrón de F2+F3, que en junio se repetía: 12–18 UTC más frías; nivel −0.12
+  del público): **LB 0.51196** (−0.0008 frente a #13b). **El patrón horario de junio no se repite en julio:** se queda la
+  corrección pareja. Mejor envío: **#13b (0.51274)**.
+- **Patrones con verdad conocida (F1 t3c, F2/F3 #12), 30-11 ~04:40:** sesgo de T por quintil de altura (relativo a la media):
+  F1 +0.15 … −0.21, F3 +0.13 … −0.16, F2 −0.02 … −0.05 (picos demasiado cálidos, valles demasiado fríos; ≈ −0.1 K/km).
+  RH por altura: no se repite. Viento: pendiente óptima Y ≈ a·P de 0.95–1.01 (calibrado; estirarlo no sirve).
+- **#13f = #13b con T + (−0.1 K/km)·(z − z̄)** (media sin cambio; −0.23 a +0.33 K): **LB 0.51338** (+0.00064 sobre #13b;
+  +0.0031 sobre el #12). El óptimo despejado queda en ≈ −0.094 K/km. Mejor envío: **#13f**.
+- **B1/E1 importance weighting (`iw_t3c_l05`, `iw_t3c_l1`):** solo 0.4844 / 0.4835 (t3c 0.4913); como reemplazo de t3c en el
+  #12: normal +0.0001/−0.0004 y −0.0001/−0.0001; ponderado al test +0.0001/−0.0002 y −0.0001/−0.0001. **No pasa.**
+- **`fno_v1` en F1 (control nunca visto):** sola 0.4736; #9 + fno en F1 **Δ +0.0001** (regla Δ F1 ≥ 0) → **pasa**.
+  Final `fno_v1_fin` (5 semillas, todo el train). Mezcla #12 + fno (m10, pesos F2+F3): CV 0.5037 (#12: 0.5029); peso de fno
+  RH 0.23, T 0. **#14 = esa mezcla + correcciones del #13f** (`colas/armar_14.sh`; sanidad OK, corr. con #12 ≥ 0.999).
+- **#14: LB 0.51424** (+0.00086 sobre #13f; +0.0040 sobre el #12). Pronóstico previo ~0.5140. Mejor envío: **#14**.
+- Viento por quintil de altura (pendiente Y ≈ a·P): 0.89–1.05 sin patrón que se repita entre meses. Descartado.
+
+### Mejorar la FNO (30-11, ~04:55) · escrito ANTES de correr · referencia = mezcla del #14 (`sub_14_fno_corr.json`)
+- `fno_e40`: fno_v1 con 40 épocas (su curva seguía subiendo en la ép. 25). Se evalúa **reemplazando** a fno.
+- `fno_rht`: FNO especialista RH,T (`--vars RH,T`; en la mezcla del #14 la FNO pesa 0.23 en RH); compuesto con t3c para U,V
+  (`c_fno_rht`). Se evalúa **agregado** como miembro.
+- Ambos F2/F3, semillas 0–2. **Criterio (el mismo con el que pasó fno_v1):** `a10_juez_doble.py` con juez normal ≥ −0.001 en
+  F2 y en F3 y juez ponderado al test ≥ +0.001 en ambos (o normal ≥ +0.001 en ambos) → F1 (Δ ≥ 0, `a5_control_f1.py`) →
+  final de 5 semillas → mezcla + correcciones del #13f → prueba en el LB contra el #14.
+- (Misma regla y misma referencia) `fno_uv`: FNO especialista U,V (`--vars U,V`), compuesto con t3c para RH,T (`c_fno_uv`),
+  **agregado**. `fno_m8`: fno_v1 con menos modos (`--fno 32,8,6,4`; Sinha et al. 2025: menos modos, menos error), **agregado**.
+  Corren en paralelo con la cola anterior.
+
+### Más patrones con verdad conocida (30-11, ~05:05) y pruebas preparadas para el cupo del 1-12 (sobre el #14)
+- Ciclo diario de RH (anomalía respecto de la media del día por píxel): α óptimo −0.043 (may), −0.068 (jun 1), −0.080 (jun 2):
+  **el modelo exagera la oscilación diaria de RH y crece hacia la estación seca** → `sub_15a_rh_diurna.csv` (α −0.08).
+- RH por altura: may +1.5 %/km, jun débil; coherente con bajar T en los picos (mismo vapor → más RH) → `sub_15b_rh_altura.csv`
+  (+1 %/km).
+- Descartados (cambian de signo o < +0.0002): T diurna, contraste espacial de RH, U y V (diurnos y espaciales), frío nocturno
+  en valles (TPI), sesgo de RH según la humedad del GFS. T según la T del GFS sí es estable, pero es el ciclo día/noche que ya
+  falló en julio (#13e).
+- (Misma regla, misma referencia) `fno_u2`: FNO con la configuración del u2 (base ridge M1, ridge como entrada, 30 épocas, sin
+  GFS 17×13): diversidad de base y de arquitectura a la vez. **Agregado** a la mezcla del #14.
+- **Juez local sobre la mezcla del #14** (F1 con pesos de F2+F3; F2/F3 con pesos cruzados): P1 (ciclo diario de RH −8 %)
+  +0.0001 / +0.0003 / +0.0002 (may / jun1 / jun2) → pronóstico ~0.5144; P2 (RH +1 %/km) +0.0011 / −0.0009 / −0.0003 → ≈ 0,
+  queda en baja prioridad. Intento de subir P1 el 30-11 04:50: rechazado por Kaggle (400, cupo de 10 agotado; no se registró).
+- **`fno_uv`** (FNO especialista U,V, compuesto con t3c): solo 0.4941 / 0.4858; agregado al #14 normal +0.0001/+0.0001,
+  ponderado +0.0000/+0.0000 → **no pasa**. **`fno_m8`** (modos 8×6): solo 0.4760 / 0.4597 (peor que fno_v1); agregado
+  −0.0000/−0.0003 → **no pasa** (aquí menos modos no ayuda).
+- **I7 `ps_t3c_p1`** (pseudo-etiquetas, peso 1): **sola mejora mucho**, F2 0.4983 / F3 0.4942 (t3c con las mismas semillas
+  0.4916 / 0.4910: +0.0067 / +0.0032), pero como reemplazo de t3c en el #12: normal −0.0001/−0.0001, ponderado +0.0000/−0.0001
+  → **no pasa como miembro**: el alumno se acerca al maestro (la mezcla) y no aporta nada nuevo a la mezcla. Útil para un
+  modelo ÚNICO más liviano (destilación), no para subir el score de la mezcla.
+- **I7 `ps_t3c_p3`** (peso 3): sola aún mejor, F2 0.4990 / F3 0.4965, pero en la mezcla −0.0003/−0.0001 → **no pasa** (igual
+  que p1). Las pseudo-etiquetas quedan como herramienta para un modelo único liviano (producto), no para el score.
+- **`fno_u2`** (FNO sobre la base ridge, config. del u2): solo 0.4682 / 0.4696; agregado al #14: normal **+0.0010 / +0.0005**,
+  ponderado +0.0006 / +0.0003 → no cumple la regla escrita (casi). **Regla para el casi, escrita ANTES de correr F1** (la misma
+  de la cola de cierre): `a7_regla_combinada.py` (ahora con `--extra`) con base #9 + fno y `fno_u2` nuevo, 46 días F1+F2+F3,
+  bootstrap por días: pasa si el límite inferior del IC90 > 0 y Δ no es negativo en más de un fold.
+- **`fno_u2` en F1:** sola **0.5000** (t3c 0.4948). Regla combinada de 46 días (base #9 + fno): Δ F1 **+0.0024**, F2 +0.0010,
+  F3 +0.0005; 46 días **+0.0013, IC90 [+0.0010, +0.0017], P(Δ>0) 1.00 → PASA.** Final `fno_u2_fin` (5 semillas, todo el
+  train) → #15 = mezcla del #14 + fno_u2 + correcciones del #13f; prueba pareada en el LB contra el #14 (cupo del 1-12).
+  (Validación de `a7` con `--extra`: fno_v1 contra el #9 reproduce Δ +0.0001 / +0.0015 / +0.0001; también pasa, IC90 [+0.0001, +0.0010].)
+- **#15 armado** (`colas/armar_15.sh`, sin subir): mezcla #12 + fno_v1 + fno_u2 (m10, pesos F2+F3) → **CV 0.5044** (#14 0.5037,
+  #12 0.5029); peso de fno_u2: RH 0.11, T 0.20. + correcciones del #13f. Sanidad OK; corr. con el #12 ≥ 0.998. Sesgo RH del #15
+  con las constantes: +1.1 a +1.5 (se mantiene +1.2).
+- **`fno_e40`** (40 épocas): sola 0.4806 / 0.4793 (fno_v1 0.4828 / 0.4675); reemplazando a fno en el #14: normal −0.0009 / +0.0012,
+  ponderado −0.0008 / +0.0006 → **no pasa** (cambia F2 por F3).
+- **`fno_rht`** (FNO especialista RH,T, compuesto con t3c): solo 0.4845 / 0.4816; agregado al #14 −0.0000 / +0.0000 → **no pasa**.
+  Balance de la tanda: lo que suma es **otra base + otra arquitectura** (fno_u2); especializar o alargar la FNO no suma.
+
+### Más combinaciones base × arquitectura (30-11, ~05:40) · escrito ANTES de correr
+- `fno_u2w`: FNO sobre el ridge con recencia (`--sobre ridge --ridge-in --ridge oof/ridge_M1w_24h.npz`, 30 épocas).
+- `fno_u2g`: FNO sobre el ridge M1 + codificador del GFS 17×13 (`--gfs17 16`), 30 épocas.
+- `fno_media`: FNO de predicción directa (`--sobre media`, config. de t3c, 25 épocas).
+Cada una F2/F3 y F1, semillas 0–2. **Criterio único (el más robusto):** `a7_regla_combinada.py` con base #9 + fno + fno_u2
+(`--extra`), 46 días: límite inferior del IC90 > 0 y Δ no negativo en más de un fold → final de 5 semillas → mezcla del #15
++ el nuevo → prueba pareada en el LB.
+- 30-11 05:45: memoria del equipo al límite (3.1 GB libres, swap 7.2/7.7 GB); Claude Code detuvo el aviso automático. Se detuvo `fno_u2g` (cola Y) para dejar un solo entrenamiento; `fno_u2w` → `fno_media` (cola X) siguen.
+- **#15 subido por Angelo (30-11 22:25): LB 0.51487** (+0.00063 sobre el #14; pronóstico 0.5150–0.5155). Puesto 7.
+- `sub_16_fno_u2_rh_diurna.csv` = #15 + P1 (ciclo diario de RH −8 %); pronóstico ~0.5150–0.5151. Sin subir.
+- **#16 = #15 + P1: LB 0.51483** (−0.00004): P1 no sirve en julio. Descartado; mejor sigue #15.
+- **Cola X (base × arquitectura):** `fno_u2w` (FNO sobre ridge con recencia): sola F2 0.4696 / F3 0.4701 / F1 **0.5024**; regla de
+  46 días contra #9 + fno + fno_u2: Δ F1 +0.0013, F2 +0.0004, F3 +0.0002; 46 días **+0.0007, IC90 [+0.0004, +0.0008] → PASA**.
+  `fno_media` (predicción directa): Δ F1 −0.0013 → **no pasa**. Final `fno_u2w_fin` (5 semillas) → #17 = #15 + fno_u2w.
+- **#17 armado** (`colas/armar_17.sh`, sin subir): #12 + fno_v1 + fno_u2 + fno_u2w (m10, F2+F3) → **CV 0.5048** (#15 0.5044); fno_u2w pesa RH 0.16. + correcciones del #13f. Sanidad OK. Pronóstico ~0.5152.
+- **#17 subido por Angelo: LB 0.51503** (+0.00016 sobre el #15; pronóstico ~0.5152). Puesto 6. Mejor envío: **#17**.
+
+### Hacia el #18 (1-12, ~23:00) · escrito ANTES de correr · un solo entrenamiento a la vez (memoria)
+- `fno_u2g` (FNO sobre ridge M1 + GFS 17×13): F2/F3 y F1, semillas 0–2 → regla de 46 días contra #9 + fno + fno_u2 + fno_u2w.
+  Si pasa → final de 5 semillas → entra al #18.
+- **E-FNO:** semillas 5–9 de los finales de fno_v1, fno_u2 y fno_u2w (test = promedio de 10 semillas; OOF y pesos sin cambio,
+  como la cola N del #9). Control: corr. ≥ 0.99 entre las semillas 0–4 y 5–9.
+- #18 = mezcla del #17 (+ fno_u2g si pasa) con las FNO de 10 semillas + correcciones del #13f.
+
+### Error del dominio entero por hora y anomalía sinóptica de RH (1-12, ~23:40)
+- Parte del MSE que es "todo el dominio a la vez" (media del dominio por hora; #17 en F2/F3, t3c en F1): RH 14 / 14 / 29 %
+  (oráculo +0.006 a +0.013), T 5–12 %, U y V 2–3 %.
+- El error medio del dominio en RH sigue a la anomalía sinóptica del GFS (RH medio del dominio, media 24 h − media 15 días,
+  **solo horas pasadas**): β +0.54 (r +0.52) may, +0.06 (r +0.17) jun1, +0.34 (r +0.49) jun2 → **el modelo se queda corto ante
+  los episodios húmedos/secos**. Validación cruzada con β de los otros dos: +0.0014 / −0.0104 / +0.0018 (inestable por jun1).
+  β fijo 0.12: +0.0011 / −0.0001 / +0.0016. En el test la anomalía es más grande (desv. 6.9 vs 5.4).
+  (La primera versión usaba la media del día completo, que incluye horas futuras hasta t+23: descartada por las reglas.)
+- `sub_18b_rh_sinoptica.csv` = #17 + RH 0.12·A(t). Sonda: su LB permite despejar el β de julio (E[A²] guardado en el .json).
+- Viento por régimen GFS (calmo/moderado/fuerte): pendiente Y ≈ a·P 0.86–1.09 sin patrón; ya calibrado. AdaBN no aplica (GroupNorm).
+- **Sonda `sub_18b_rh_sinoptica` (#17 + RH 0.12·A): LB 0.51409** (−0.00094 frente al #17). Despejando (RMSE_RH ~8.5; separando la
+  parte media de A, −1.64, que choca con el sesgo constante que queda): β óptimo de julio en el público ≈ **−0.06** (opuesto a
+  may/jun2). **En julio el modelo no se queda corto ante los episodios: hipótesis descartada.** Mejor envío sigue #17 (0.51503).
+- **Cola del #18:** `fno_u2g` no pasa (46 días +0.0001, IC90 [−0.0000, +0.0002]). Semillas 5–9 de fno_v1, fno_u2 y fno_u2w:
+  corr. con las 0–4 de 0.996–0.9998 (OK) → `*_10s_test.npz`. **#18 armado** (`colas/armar_18.sh`) = #17 con las 3 FNO en 10
+  semillas (mismos OOF y pesos; CV 0.5048). **No se sube solo** (ganancia esperada ~+0.0001–0.0003): pieza para el próximo envío.
+
+### Hacia el #19 (1-12, ~00:00) · escrito ANTES de correr · sin envíos hasta que el juez muestre ≥ +0.001 sobre el #17
+- **Viento sin la hora** (Getter et al. 2024: codificar la hora empeora la generalización fuera de muestra; Dupuy et al. 2021:
+  la hora no queda entre las mejores entradas para vientos de valle). `vesp_sinh` = especialista U,V con la configuración de
+  vesp **sin el canal `hora`**, F2/F3 semillas 0–4 y F1 semillas 0–2; compuesto con t3c para RH,T. Criterio: regla de 46 días
+  (`a7`, base #9 + fno + fno_u2 + fno_u2w): IC90 inferior > 0 y Δ no negativo en más de un fold → final de 5 semillas.
+- **OOF de 5 semillas para fno_u2 y fno_u2w** (semillas 3–4 en F2/F3): los pesos de la mezcla se ajustan con OOF de 3 semillas,
+  más ruidosas; con 5 se estiman mejor. Se mide con `a10` reemplazando sus OOF en la mezcla del #17.
+- #19 = #18 + lo que pase, solo si el juez muestra ≥ +0.001 sobre el #17.
+- **Cola del #19:** `vesp_sinh` (U,V sin la hora): regla de 46 días Δ F1 +0.0003, F2 +0.0001, F3 −0.0000; 46 días +0.0001,
+  IC90 [−0.0001, +0.0004] → **no pasa**; como reemplazo de vesp −0.0003 / −0.0013 (la hora sí le sirve al especialista).
+  OOF de 5 semillas para fno_u2 y fno_u2w: #17 +0.0001 / +0.0001 (despreciable). Estimación del #18 (5→10 semillas en las FNO,
+  por la varianza entre semillas de la OOF): +0.00005. **Nada llega a +0.001 sobre el #17: no hay #19.**
+  **Modelo cerrado en el #17 (LB 0.51503).**

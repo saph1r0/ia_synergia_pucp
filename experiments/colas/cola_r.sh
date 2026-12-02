@@ -1,13 +1,11 @@
 #!/bin/bash
-# Cola R (I4 de propuestas_sub10.md): pesos de la mezcla del #9 ajustados con el juez ponderado al test (IWCV).
-# Solo CPU, minutos. Cada corrida imprime la mezcla sin IW y con IW, ambas con el juez normal y con el ponderado.
-P=.venv/bin/python; S=experiments/m10_ensamble.py; L=experiments/oof
-M9="t3c=oof/t3c_5s.npz:oof/t3c_10s_test.npz b3=oof/b3_gfs17.npz:oof/b3_final_test.npz u3=oof/t3a_5s.npz:oof/t3a_final_test.npz u2=oof/unet_ema_5s_full.npz vesp=oof/f_vesp_uv5.npz:oof/vesp_10s_uv_test.npz rht=oof/rht_5s_only.npz:oof/rht_10s_only_test.npz"
-for lam in 0.5 1; do
-  echo "$(date +%H:%M) --iw $lam"
-  $P $S $M9 --iw $lam > $L/r_iw${lam}_log.txt 2>&1
-  grep -E "ENSAMBLE|I4|Error|Traceback" $L/r_iw${lam}_log.txt
-done
-# Si pasa el criterio de registor.md (cola R), el CSV #10 sale con el λ elegido:
-#   $P $S $M9 --iw <λ> --csv submissions/sub_10_9_con_iw.csv
+# Cola R (29-11, plan v5.1): I5 · par de U-Net (configuración t3c) con aprendizaje de correlación negativa, λ = 0.3.
+# 3 semillas en F2/F3; el miembro es el promedio del par. Criterio: +0.001 en F2 y F3 dentro de la mezcla.
+P=.venv/bin/python; S=experiments/m7_unet_residual.py; L=experiments/oof
+LOG_Q="$1"
+until grep -q "COLA_Q_TERMINADA" "$LOG_Q" 2>/dev/null; do sleep 20; done
+F="--feats gfs_ventana,dem,hora,dem_desc,viento_relieve,dem_abrigo"
+G0="--sobre gfs --static 8 --coords --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 $F"
+corre () { echo "$(date +%H:%M) inicia $1"; $P $S "${@:2}" --nombre $1 > $L/$1_log.txt 2>&1; echo "$(date +%H:%M) fin $1: $(grep -E '^CV|Guardado|Error|Traceback' $L/$1_log.txt | head -2)"; }
+corre r_ncl03 $G0 --ncl 0.3 --folds F2,F3 --semillas 0,1,2
 echo "$(date +%H:%M) COLA_R_TERMINADA"

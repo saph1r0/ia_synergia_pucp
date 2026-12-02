@@ -1,0 +1,54 @@
+{
+ "modelos": [
+  "t3c=oof/t3c_5s.npz:oof/t3c_10s_test.npz",
+  "b3=oof/b3_gfs17.npz:oof/b3_final_test.npz",
+  "u3=oof/t3a_5s.npz:oof/t3a_final_test.npz",
+  "u2=oof/unet_ema_5s_full.npz",
+  "vesp=oof/f_vesp_uv5.npz:oof/vesp_10s_uv_test.npz",
+  "rht=oof/rht_5s_only.npz:oof/rht_10s_only_test.npz"
+ ],
+ "pesos": {
+  "RH": {
+   "t3c": 0.1644,
+   "b3": 0.2081,
+   "u3": 0.0,
+   "u2": 0.0186,
+   "vesp": 0.1644,
+   "rht": 0.4445
+  },
+  "T": {
+   "t3c": 0.0442,
+   "b3": 0.0,
+   "u3": 0.1363,
+   "u2": 0.1337,
+   "vesp": 0.0442,
+   "rht": 0.6417
+  },
+  "U": {
+   "t3c": 0.0767,
+   "b3": 0.0849,
+   "u3": 0.0096,
+   "u2": 0.1861,
+   "vesp": 0.5659,
+   "rht": 0.0767
+  },
+  "V": {
+   "t3c": 0.1583,
+   "b3": 0.0983,
+   "u3": 0.0,
+   "u2": 0.1742,
+   "vesp": 0.4109,
+   "rht": 0.1583
+  }
+ },
+ "metodo": "simplex",
+ "grupos": "",
+ "recal_viento": false,
+ "iw": 1.0,
+ "cv": 0.5034285455608412,
+ "folds": [
+  0.5068301202101428,
+  0.5000269709115396
+ ],
+ "recal": null
+}

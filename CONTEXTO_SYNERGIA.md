@@ -137,7 +137,7 @@ $$\text{score} = 1 - \frac{1}{4}\left(\frac{RMSE_{RH}}{25.360} + \frac{RMSE_T}{2
 - **Leaderboard público:** ~30% de los días del test. **Privado:** ~70% restante, se revela al cierre y es el resultado final.
 
 ### Submissions
-- **Límite: 5 por día por equipo** (según la página de Kaggle; las diapositivas decían 10 y Sophia mencionó 9 → usar 5 hasta confirmar). El cupo se reinicia a las 00:00 UTC (19:00 de Lima).
+- **Límite: 10 por día por equipo** (confirmado con la API de Kaggle el 30-11: `max_daily_submissions = 10`). El cupo se reinicia a las 00:00 UTC (19:00 de Lima).
 - Al cierre se eligen **2 finales**; cuenta la mejor de esas dos en el **privado**. Las submissions **no se acumulan**: solo cuenta el score.
 - **Formato CSV** (~30 MB, se puede subir en .zip):
 

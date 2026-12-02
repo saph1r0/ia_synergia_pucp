@@ -81,61 +81,6 @@ def hora(t) -> np.ndarray:
     return np.array([int(k[-2:]) for k in np.asarray(t, dtype=str)])
 
 
-# ----------------------------------------------------------------------------- I3: GFS desplazado (TTA)
-# Desplazamiento activo del GFS crudo, en fracciones de celda GFS (filas hacia el norte, columnas hacia el este).
-# Solo lo cambia `desplazado()`; con (0, 0) todo es idéntico a antes.
-_DESPL: tuple[float, float] = (0.0, 0.0)
-
-
-def _desplazar_eje(X: np.ndarray, d: float, eje: int) -> np.ndarray:
-    """X'(i) = X(i − d) a lo largo de `eje`, con interpolación lineal; en los bordes se repite la última celda."""
-    n = X.shape[eje]
-    pos = np.clip(np.arange(n, dtype=np.float64) - d, 0, n - 1)
-    i0 = np.minimum(np.floor(pos).astype(int), n - 2)
-    f = (pos - i0).astype(np.float32)
-    forma = [1] * X.ndim; forma[eje] = n; f = f.reshape(forma)
-    return (1 - f) * np.take(X, i0, axis=eje) + f * np.take(X, i0 + 1, axis=eje)
-
-
-def desplazar_gfs(X: np.ndarray, di: float, dj: float) -> np.ndarray:
-    """Corre el campo del GFS (n,17,13,c), fila 0 = sur, `di` celdas al norte y `dj` celdas al este."""
-    if di:
-        X = _desplazar_eje(X, di, 1)
-    if dj:
-        X = _desplazar_eje(X, dj, 2)
-    return X.astype(np.float32)
-
-
-def gfs_bruto(base: str) -> np.ndarray:
-    """GFS crudo (n,17,13,4) de 'train' o 'test' con el desplazamiento activo (I3). Sin desplazamiento = cargar()."""
-    d = _datos()
-    X = d["Xtr"] if base == "train" else d["Xte"]
-    return X if _DESPL == (0.0, 0.0) else desplazar_gfs(X, *_DESPL)
-
-
-class desplazado:
-    """I3 · `with D.desplazado(0.25, 0): ...` → todo lo que se derive del GFS (gfs_interp de las features, ventana,
-    viento_relieve, abrigo_dinamico, rama 17×13 de m7) usa el GFS corrido ese tanto. La normalización de pedir()
-    se sigue calculando SIN desplazar. Al salir se borran de la caché las features desplazadas."""
-
-    def __init__(self, di: float, dj: float):
-        self.d = (float(di), float(dj))
-
-    def __enter__(self):
-        global _DESPL
-        self.previo, _DESPL = _DESPL, self.d
-        return self
-
-    def __exit__(self, *exc):
-        global _DESPL
-        _DESPL = self.previo
-        if self.d != (0.0, 0.0) and self.d != self.previo:
-            c = _datos()
-            for k in [k for k in c if isinstance(k, tuple) and k[:1] == ("_F",) and k[-1] == self.d]:
-                del c[k]
-        return False
-
-
 # ----------------------------------------------------------------------------- GFS -> grilla WRF
 def gfs_interp(X: np.ndarray) -> np.ndarray:
     """Interpolación bilineal del GFS (n,17,13,c) a la grilla WRF -> (n,70,35,c) float32.
@@ -240,10 +185,10 @@ def _base(conjunto: str) -> str:
 def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], bool]:
     """Devuelve (array, nombres_de_canales, es_estatica). Dinámicas: (n,70,35,c). Estáticas: (70,35,c)."""
     d = _datos()
-    key = ("_F", nombre, base, tuple(lags), _DESPL)       # I3: cada desplazamiento del GFS tiene su caché
+    key = ("_F", nombre, base, tuple(lags))
     if key in d:
         return d[key]
-    X, t = gfs_bruto(base), (d["ttr"] if base == "train" else d["tte"])
+    X, t = (d["Xtr"], d["ttr"]) if base == "train" else (d["Xte"], d["tte"])
     if nombre == "gfs":                                   # GFS interpolado en t (4)
         A, nm, est = gfs_interp(X), [f"gfs_{v}_t0" for v in VARS], False
     elif nombre == "gfs_ventana":                         # GFS interpolado en t+lag (4·len(lags))
@@ -289,7 +234,13 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     elif nombre == "viento_relieve":                      # interacción viento GFS(t)–relieve (2), D11
         A = viento_relieve(_feature("gfs", base)[0])
         nm, est = ["flujo_pendiente", "viento_valle"], False
-    elif nombre == "abrigo_dinamico":                     # I2: Sx en la dirección del viento GFS(t) (2)
+    elif nombre == "estabilidad":                         # G (plan v6): gradiente vertical de T del GFS en la hora t (1)
+        A, nm, est = estabilidad_gfs(X), ["gamma_gfs_K_km"], False
+    elif nombre == "sol":                                 # F (plan v6): sol directo y memoria del calentamiento (2)
+        A, nm, est = sol_dinamico(t), ["sol_directo", "sol_memoria_6h"], False
+    elif nombre == "cielo_visible":                       # F (plan v6): fracción de cielo visible (1)
+        A, nm, est = _terreno_solar()["svf"][..., None].astype(np.float32), ["cielo_visible"], True
+    elif nombre == "abrigo_dinamico":                     # I2: abrigo a barlovento y sotavento según GFS(t) (2)
         A = abrigo_dinamico(_feature("gfs", base)[0])
         nm, est = ["abrigo_barlovento", "abrigo_sotavento"], False
     elif nombre == "dem":                                 # altura del terreno en m (1)
@@ -300,8 +251,8 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     return d[key]
 
 
-FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "forzamiento_dia", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo", "viento_relieve",
-            "abrigo_dinamico"]
+FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "forzamiento_dia", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo",
+            "viento_relieve", "abrigo_dinamico", "sol", "cielo_visible", "estabilidad"]
 # Features que NO se normalizan (ya están acotadas en [-1, 1]).
 _SIN_NORMALIZAR = {"hora"}
 
@@ -389,8 +340,7 @@ def pedir(conjunto: str = "train", fold=None, horas=None, pixeles=None,
             fn = None if base == "test" or fold is None else (fold["nombre"] if isinstance(fold, dict) else fold)
             kn = ("_N", nm, fn, tuple(lags))
             if kn not in d:
-                with desplazado(0.0, 0.0):                    # I3: la normalización nunca usa el GFS desplazado
-                    ref = A if est else _feature(nm, "train", lags)[0][idx_norm]
+                ref = A if est else _feature(nm, "train", lags)[0][idx_norm]
                 ref = ref.reshape(-1, ref.shape[-1]).astype(np.float64)
                 d[kn] = (ref.mean(0).astype(np.float32), (ref.std(0) + 1e-6).astype(np.float32))
             mu, sd = d[kn]
@@ -468,65 +418,6 @@ def _abrigo(z: np.ndarray, sentido: int, dmax: int = 6) -> np.ndarray:
     return np.where(out == -90.0, 0.0, out)
 
 
-def _abrigo_azimut(z: np.ndarray, az: float, dmax: int = 6) -> np.ndarray:
-    """I2 · Sx de Winstral en un azimut cualquiera (grados desde el norte, horario; 90 = mirar al este):
-    ángulo máximo (grados) del terreno visto desde cada píxel a lo largo de ese rayo, hasta dmax pasos de una
-    celda (~18 km). El relieve se lee con interpolación bilineal; los puntos fuera del dominio no cuentan.
-    Con az = 90 / 270 coincide con _abrigo(z, +1 / −1)."""
-    dy, dx = _paso_m()
-    H, W = z.shape
-    z = z.astype(np.float64)
-    paso = min(abs(dy), abs(dx))
-    fi, co = np.meshgrid(np.arange(H, dtype=np.float64), np.arange(W, dtype=np.float64), indexing="ij")
-    out = np.full((H, W), -90.0)
-    for k in range(1, dmax + 1):
-        s = k * paso                                        # distancia recorrida (m)
-        r = fi + s * np.cos(np.radians(az)) / dy            # fila 0 = sur: el norte suma filas
-        c = co + s * np.sin(np.radians(az)) / dx            # col 0 = oeste: el este suma columnas
-        e = 1e-6                                            # cos(270°) ≈ −1.8e-16 no debe sacar la fila 0
-        dentro = (r >= -e) & (r <= H - 1 + e) & (c >= -e) & (c <= W - 1 + e)
-        r0 = np.clip(np.floor(r).astype(int), 0, H - 2); c0 = np.clip(np.floor(c).astype(int), 0, W - 2)
-        a, b = np.clip(r - r0, 0, 1), np.clip(c - c0, 0, 1)
-        zk = ((1 - a) * (1 - b) * z[r0, c0] + (1 - a) * b * z[r0, c0 + 1]
-              + a * (1 - b) * z[r0 + 1, c0] + a * b * z[r0 + 1, c0 + 1])
-        ang = np.degrees(np.arctan((zk - z) / s))
-        out = np.where(dentro, np.maximum(out, ang), out)
-    return np.where(out == -90.0, 0.0, out)
-
-
-SECTORES_ABRIGO = 8
-
-
-def _abrigo_sectores(n: int = SECTORES_ABRIGO) -> np.ndarray:
-    """Sx en n azimuts equiespaciados (0, 360/n, …) -> (n, 70, 35). Se calcula una vez y queda en caché."""
-    d = _datos()
-    if ("_Sx", n) not in d:
-        d[("_Sx", n)] = np.stack([_abrigo_azimut(d["dem"], 360.0 * i / n) for i in range(n)]).astype(np.float32)
-    return d[("_Sx", n)]
-
-
-def abrigo_dinamico(I: np.ndarray, n: int = SECTORES_ABRIGO) -> np.ndarray:
-    """I2 (propuestas_sub10.md): abrigo del relieve según la dirección del viento GFS(t) de cada hora y píxel
-    -> (h,70,35,2):
-        [0] abrigo_barlovento: Sx mirando hacia DONDE VIENE el viento (> 0: el terreno de ese lado es más alto y
-            resguarda el píxel; < 0: expuesto, como una cresta)
-        [1] abrigo_sotavento:  Sx mirando hacia donde VA el viento (> 0: el viento choca contra una subida)
-    Entre los 2 sectores vecinos se interpola linealmente en el ángulo (Winstral et al. 2002; Wind-Topo)."""
-    S = _abrigo_sectores(n)                                         # (n, H, W)
-    U, V = I[..., 2].astype(np.float64), I[..., 3].astype(np.float64)
-    az_de = np.degrees(np.arctan2(-U, -V)) % 360                   # convención meteorológica: de dónde viene
-    H, W = S.shape[1:]
-    ii, jj = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
-
-    def leer(az):
-        x = az / (360.0 / n)
-        k0 = np.floor(x).astype(int) % n
-        f = (x - np.floor(x)).astype(np.float32)
-        return (1 - f) * S[k0, ii, jj] + f * S[(k0 + 1) % n, ii, jj]
-
-    return np.stack([leer(az_de), leer((az_de + 180) % 360)], -1).astype(np.float32)
-
-
 def _celda_gfs() -> np.ndarray:
     """Para cada píxel WRF, el id de la celda GFS (0.25°) más cercana -> (70,35) int."""
     d = _datos()
@@ -581,6 +472,148 @@ def viento_relieve(I: np.ndarray) -> np.ndarray:
     tx, ty = -sy / n, sx / n                         # tangente a las curvas de nivel
     U, V = I[..., 2].astype(np.float64), I[..., 3].astype(np.float64)
     return np.stack([U * gx + V * gy, U * tx + V * ty], -1).astype(np.float32)
+
+
+def _abrigo_azimut(z: np.ndarray, az: float, dmax: int = 6) -> np.ndarray:
+    """Sx de Winstral (grados) mirando hacia el azimut `az` (0° = norte, 90° = este) hasta dmax pasos de ~3 km,
+    con muestreo bilineal del DEM. Generaliza _abrigo (az = 90 ≈ sentido +1, az = 270 ≈ sentido −1).
+    Los pasos que caen fuera del dominio no cuentan; sin ninguno válido, 0."""
+    from scipy.ndimage import map_coordinates
+    dy, dx = _paso_m()
+    paso = (dx + dy) / 2
+    H, W = z.shape
+    fi, co = np.meshgrid(np.arange(H, dtype=np.float64), np.arange(W, dtype=np.float64), indexing="ij")
+    out = np.full((H, W), -90.0)
+    for k in range(1, dmax + 1):
+        dist = k * paso
+        f2, c2 = fi + np.cos(np.radians(az)) * dist / dy, co + np.sin(np.radians(az)) * dist / dx
+        zk = map_coordinates(z.astype(np.float64), [f2, c2], order=1, mode="constant", cval=np.nan)
+        ang = np.degrees(np.arctan((zk - z) / dist))
+        out = np.where(np.isnan(ang), out, np.maximum(out, ang))
+    return np.where(out == -90.0, 0.0, out)
+
+
+SECTORES_ABRIGO = np.arange(0, 360, 45)
+
+
+def abrigo_dinamico(I: np.ndarray) -> np.ndarray:
+    """I2 (propuesta de Mauricio): abrigo según la dirección del viento GFS(t) de cada hora y píxel -> (n,70,35,2):
+        [0] abrigo a barlovento: Sx mirando hacia DE DONDE viene el viento (>0 resguardado, <0 expuesto)
+        [1] abrigo a sotavento: Sx mirando hacia donde va el viento
+    Sx se calcula una vez en 8 azimuts y se interpola linealmente (en círculo) entre los 2 vecinos."""
+    d = _datos()
+    if "_SX8" not in d:
+        z = d["dem"].astype(np.float64)
+        d["_SX8"] = np.stack([_abrigo_azimut(z, a) for a in SECTORES_ABRIGO], 0)   # (8, 70, 35)
+    S = d["_SX8"]
+    U, V = I[..., 2].astype(np.float64), I[..., 3].astype(np.float64)
+    az_de = np.degrees(np.arctan2(-U, -V)) % 360                  # azimut de donde viene el viento
+    out = []
+    for az in (az_de, (az_de + 180) % 360):
+        x = az / 45.0
+        k0 = np.floor(x).astype(int) % 8; k1 = (k0 + 1) % 8; f = x - np.floor(x)
+        fi, co = np.indices(az.shape[1:])
+        out.append((1 - f) * S[k0, fi, co] + f * S[k1, fi, co])
+    return np.stack(out, -1).astype(np.float32)
+
+
+# ----------------------------------------------------------------------------- forzamiento solar (plan v6, F)
+RADIO_TIERRA = 6.371e6
+
+
+def _horizonte(z: np.ndarray, az: float, dmax: int = 25) -> np.ndarray:
+    """Ángulo del horizonte del terreno (grados, ≥ 0) mirando hacia el azimut `az` (0° = norte, 90° = este), hasta dmax
+    pasos de ~3 km, con caída por curvatura terrestre. Fuera del dominio no cuenta (se asume abierto)."""
+    from scipy.ndimage import map_coordinates
+    dy, dx = _paso_m()
+    paso = (dx + dy) / 2
+    H, W = z.shape
+    fi, co = np.meshgrid(np.arange(H, dtype=np.float64), np.arange(W, dtype=np.float64), indexing="ij")
+    out = np.zeros((H, W))
+    for k in range(1, dmax + 1):
+        dist = k * paso
+        f2, c2 = fi + np.cos(np.radians(az)) * dist / dy, co + np.sin(np.radians(az)) * dist / dx
+        zk = map_coordinates(z, [f2, c2], order=1, mode="constant", cval=np.nan)
+        ang = np.degrees(np.arctan((zk - z - dist ** 2 / (2 * RADIO_TIERRA)) / dist))
+        out = np.where(np.isnan(ang), out, np.maximum(out, ang))
+    return out
+
+
+AZ_HORIZONTE = np.arange(0, 360, 10)
+
+
+def _terreno_solar() -> dict:
+    """Normal del terreno (E, N, U), horizonte en 36 azimuts y fracción de cielo visible. Se calcula una vez."""
+    d = _datos()
+    if "_TERRENO_SOL" not in d:
+        z = d["dem"].astype(np.float64)
+        gx, gy = _gradiente(z)
+        n = np.stack([-gx, -gy, np.ones_like(z)], 0)
+        n = n / np.linalg.norm(n, axis=0, keepdims=True)
+        Hz = np.stack([_horizonte(z, a) for a in AZ_HORIZONTE], 0)                     # (36, 70, 35) grados
+        svf = (np.cos(np.radians(Hz)) ** 2).mean(0)                                     # aprox. cielo visible
+        d["_TERRENO_SOL"] = {"n": n, "Hz": Hz, "svf": svf}
+    return d["_TERRENO_SOL"]
+
+
+def _sol_en(ts: pd.DatetimeIndex) -> np.ndarray:
+    """Sol directo de cielo despejado sobre cada ladera (n, 70, 35), adimensional en [0, 1]. Posición solar con las
+    fórmulas de NOAA (declinación y ecuación del tiempo); latitud y longitud de cada píxel; sombras por el horizonte."""
+    d = _datos(); T = _terreno_solar()
+    lat = np.radians(d["wrf_lats"])[:, None]; lon = d["wrf_lons"][None, :]
+    doy = ts.dayofyear.to_numpy(np.float64); hr = (ts.hour + ts.minute / 60).to_numpy(np.float64)
+    g = 2 * np.pi / 365 * (doy - 1 + (hr - 12) / 24)
+    eqt = 229.18 * (0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g) - 0.014615 * np.cos(2 * g)
+                    - 0.040849 * np.sin(2 * g))
+    dec = (0.006918 - 0.399912 * np.cos(g) + 0.070257 * np.sin(g) - 0.006758 * np.cos(2 * g) + 0.000907 * np.sin(2 * g)
+           - 0.002697 * np.cos(3 * g) + 0.00148 * np.sin(3 * g))
+    out = np.zeros((len(ts), *d["dem"].shape), np.float32)
+    for i in range(len(ts)):
+        ha = np.radians((hr[i] * 60 + eqt[i] + 4 * lon) / 4 - 180)                      # ángulo horario (1, 35)
+        E = -np.cos(dec[i]) * np.sin(ha) * np.ones_like(lat)
+        N = np.cos(lat) * np.sin(dec[i]) - np.sin(lat) * np.cos(dec[i]) * np.cos(ha)
+        U = np.sin(lat) * np.sin(dec[i]) + np.cos(lat) * np.cos(dec[i]) * np.cos(ha)
+        if U.max() <= 0:
+            continue                                                                    # de noche en todo el dominio
+        elev = np.degrees(np.arcsin(np.clip(U, -1, 1)))
+        az = np.degrees(np.arctan2(E, N)) % 360
+        x = az / 10.0; k0 = np.floor(x).astype(int) % 36; k1 = (k0 + 1) % 36; f = x - np.floor(x)
+        fi, co = np.indices(az.shape)
+        horiz = (1 - f) * T["Hz"][k0, fi, co] + f * T["Hz"][k1, fi, co]
+        cos_i = T["n"][0] * E + T["n"][1] * N + T["n"][2] * U
+        masa = 1 / np.maximum(U, 0.05)
+        out[i] = np.where((U > 0) & (elev > horiz), np.maximum(cos_i, 0) * 0.75 ** masa, 0)
+    return out
+
+
+def sol_dinamico(t, tau_h: float = 6.0) -> np.ndarray:
+    """F (plan v6) -> (n, 70, 35, 2): [0] sol directo en la hora t; [1] memoria del calentamiento = sol directo de las
+    24 h previas (pasos de 15 min) con decaimiento exponencial de tau_h horas, en horas-equivalentes de sol pleno."""
+    ts = pd.to_datetime(np.asarray(t, dtype=str), format="%Y%m%d%H")
+    paso = pd.Timedelta(minutes=15)
+    eje = pd.date_range(ts.min() - pd.Timedelta(hours=24), ts.max(), freq=paso)
+    I = _sol_en(eje)                                                                     # (m, 70, 35)
+    a = np.exp(-0.25 / tau_h)
+    C = np.zeros_like(I)
+    for k in range(1, len(eje)):
+        C[k] = C[k - 1] * a + I[k] * 0.25
+    pos = ((ts - eje[0]) / paso).astype(int)
+    return np.stack([I[pos], C[pos]], -1).astype(np.float32)
+
+
+def estabilidad_gfs(X: np.ndarray) -> np.ndarray:
+    """G (plan v6; Dutra et al. 2020, Dupuy et al. 2021): gradiente vertical efectivo de la temperatura del GFS en cada
+    hora (K/km), por regresión de T2 del GFS contra la altura media del DEM de cada celda GFS que cubre el dominio WRF.
+    Negativo y grande = mezcla (día); cerca de 0 o positivo = estable / inversión (noche). -> (n, 70, 35, 1)."""
+    d = _datos()
+    cel = _celda_gfs()
+    z = d["dem"].astype(np.float64)
+    ids = np.unique(cel)
+    zc = np.array([z[cel == i].mean() for i in ids]) / 1000.0                     # km
+    T = X[..., 1].reshape(len(X), -1)[:, ids].astype(np.float64)                   # (n, celdas)
+    zc_c = zc - zc.mean()
+    gam = ((T - T.mean(1, keepdims=True)) * zc_c).sum(1) / (zc_c ** 2).sum()       # K/km
+    return np.broadcast_to(gam[:, None, None, None].astype(np.float32), (len(X), *z.shape, 1))
 
 
 # ----------------------------------------------------------------------------- catálogos
