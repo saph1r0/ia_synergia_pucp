@@ -74,6 +74,16 @@ compatible con EMA y con la U-Net y la FNO sin cambiar la arquitectura.
 
 `--sam ρ` (probar 0.05 y 0.02).
 
+## Cómo correrlo de punta a punta
+
+1. **En la máquina que tiene `experiments/oof/` del #17** (la de Angelo): `git pull` de esta rama.
+2. `bash experiments/colas/cola_plan_j.sh j1` (o `j2`, `j3`, `todo`). Deja los logs en `experiments/oof/<nombre>_log.txt`
+   e imprime la regla de cada miembro; si J1 pasa, entrena solo su final de 5 semillas.
+3. Si algún J1 dio `-> PASA`: `bash experiments/colas/armar_19_j.sh j1_t3c_mm` (o los que pasaron) →
+   `submissions/sub_19_plan_j.csv` con la sanidad hecha.
+4. Si la mezcla gana ≥ +0.001 sobre el #17 (CV 0.5048, lo imprime m10) y el equipo está de acuerdo, se sube:
+   `kaggle competitions submit -c hackathon-ia-pucp-2026 -f submissions/sub_19_plan_j.csv -m "#19 plan J"`.
+
 ## Comandos (F2/F3, 3 semillas, pareados con `o_t3c_tta`: F2 0.4916, F3 0.4910)
 
 ```bash
