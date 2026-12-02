@@ -1,0 +1,35 @@
+# Historial del leaderboard público · SynergIA
+
+Resumen de todas las submissions a Kaggle y su score en el LB público (~30 % de los días del test).
+El resultado final lo decide el **privado** (~70 % restante), así que las diferencias pequeñas (< ~0.0005) son ruido.
+
+| # | Cambio | LB | |
+|---|---|---|---|
+| 1 | primera submission | 0.42943 | |
+| 2 | U-Net + LightGBM (`sub_02_unet_lgbm`) | 0.46977 | ✅ |
+| 3 | U-Net sobre GFS (`sub_03_unet_gfs`) | 0.48164 | ✅ |
+| 4 | mezcla u3 + u2 (`sub_04_mezcla_u3_u2`) | 0.48684 | ✅ |
+| 5 | + b3 (`sub_05_mezcla_b3_u3_u2`) | 0.49564 | ✅ |
+| 6 | + t3c (`sub_06_mezcla_t3c_b3_u3_u2`) | 0.50479 | ✅ |
+| 7 | + especialista de viento U,V (`vesp`) | 0.50624 | ✅ |
+| 8 | + especialista RH,T (`rht`) | 0.50954 | ✅ |
+| 9 | 10 semillas en los 3 miembros principales | 0.51014 | ✅ |
+| 10 | #9 con pesos I4 (juez ponderado al test) | 0.51004 | ❌ igual, dentro del ruido |
+| 11 | plan v3 de Sophia (`sub_11_t3c_vesp_rht_pasos`) | 0.50390 | ❌ |
+| 12 | plan v6: 10 semillas en los 6 miembros | 0.51027 | ✅ |
+| 13a | RH + 1.2 % | 0.51171 | ✅ |
+| 13b | + T − 0.15 K | 0.51274 | ✅ |
+| 13c / 13d | U + 0.1 / V + 0.1 (sondas) | 0.51215 / 0.51201 | ❌ el viento no tiene sesgo constante |
+| 13e | T por hora (patrón de junio) | 0.51196 | ❌ no se repite en julio |
+| 13f | + T por altura (−0.1 K/km) | 0.51338 | ✅ |
+| 14 | + FNO (`fno_v1`) | 0.51424 | ✅ |
+| 15 | + `fno_u2` | 0.51487 | ✅ |
+| 16 | + ciclo diario de RH −8 % | 0.51483 | ❌ |
+| **17** | **+ `fno_u2w`** | **0.51503** | ✅ **mejor (puesto 6)** |
+| 18b | + RH según la anomalía sinóptica | 0.51409 | ❌ funcionaba en may/jun, no en julio |
+
+## Dónde está el detalle
+
+- `experiments/registor.md`: registro cronológico de cada experimento y submission, con la regla de aceptación escrita antes de correr.
+- `experiments/MODELO_17.md`: composición del #17, cómo reproducirlo y lista de lo que **no** funcionó.
+- `submissions/*.json`: miembros de la mezcla y pesos por variable de cada envío.
