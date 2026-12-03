@@ -33,7 +33,7 @@ ESPACIO = {   # nombre -> función(trial) ; los rangos están en el plan v2
     "lr": lambda t: t.suggest_float("lr", 5e-4, 4e-3, log=True),
     "wd": lambda t: t.suggest_float("wd", 1e-3, 0.2, log=True),
     "drop": lambda t: t.suggest_float("drop", 0.1, 0.5),
-    "epocas": lambda t: t.suggest_categorical("epocas", [20, 30, 45]),
+    "epocas": lambda t: t.suggest_categorical("epocas", [20, 25, 30, 45]),   # 25 = T3c (A3)
     "base": lambda t: t.suggest_categorical("base", [32, 48]),
     "ema": lambda t: t.suggest_categorical("ema", [0.995, 0.999]),
     "lote": lambda t: t.suggest_categorical("lote", [16, 32]),
@@ -57,9 +57,11 @@ def objetivo(a, base_args, R, cache):
         M7.MASCARA_VARS = torch.ones(4)
         clave = "Dt"
         if clave not in cache:                       # las entradas no dependen de los hps: se preparan 1 vez
-            cache[clave] = M7.preparar("F3", R, tuple(args.feats.split(",")), args.ridge_in, args.coords, args.glob,
+            # mismas entradas que m7.main(): el GFS 17×13 se prepara también con --gfs17 (T3c), no solo con --glob
+            cache[clave] = M7.preparar("F3", R, tuple(args.feats.split(",")), args.ridge_in, args.coords,
+                                       args.glob or args.gfs17 > 0,
                                        sobre=args.sobre, lead=args.lead, vida_media=args.vida_media,
-                                       lags=tuple(int(x) for x in args.lags.split(",")),
+                                       lags=tuple(int(x) for x in args.lags.split(",")), ctx=args.contexto,
                                        peso_regimen=args.peso_regimen, peso_viento=args.peso_viento)
         t0 = time.time()
         net, curva = M7.entrenar(cache[clave], args, a.semilla)
@@ -72,8 +74,10 @@ def objetivo(a, base_args, R, cache):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--estudio", required=True)
-    ap.add_argument("--base-args", default="--ridge-in --coords --wd 0.05 --drop 0.3 --ema 0.999 --epocas 30 "
-                    "--feats gfs_ventana,dem,hora,dem_desc,viento_relieve,dem_abrigo --ridge oof/ridge_M1_24h.npz")
+    # por defecto: base T3c (referencia vigente) sin los hiperparámetros que busca Optuna (lr, wd, drop, epocas,
+    # base, ema, lote). Si se incluyen, no rompe nada (Optuna los sobrescribe), pero confunde al leer el estudio
+    ap.add_argument("--base-args", default="--sobre gfs --static 8 --coords --gfs17 16 --amp "
+                    "--feats gfs_ventana,dem,hora,dem_desc,viento_relieve,dem_abrigo")
     ap.add_argument("--pruebas", type=int, default=30)
     ap.add_argument("--semilla", type=int, default=0)
     ap.add_argument("--resumen", action="store_true")

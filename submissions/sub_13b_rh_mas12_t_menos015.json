@@ -1,0 +1,5 @@
+{
+ "base": "sub_13a_rh_mas12.csv",
+ "cambio": "T - 0.15 K",
+ "esperado_LB": "+0.0016 si el sesgo de T es ~-0.15 K; -0.0016 si es ~0"
+}

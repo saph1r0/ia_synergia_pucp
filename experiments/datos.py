@@ -203,6 +203,22 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
         I = _feature("gfs", base)[0]
         lh = (-12, -9, -6, -4, -3, 3)
         A, nm, est = ventana(I, t, lh), [f"gfs_{v}_t{L:+d}" for L in lh for v in VARS], False
+    elif nombre == "forzamiento_dia":                     # 8.2 (backlog de Mauricio): forzamiento térmico del día (4)
+        # Resúmenes del GFS del día UTC completo (el WRF corre de 00 a 23 UTC): amplitud de la T media del dominio,
+        # RH media, velocidad media y contraste de T oeste (Pacífico) − este del GFS crudo 17×13. Solo GFS (entrada).
+        I = _feature("gfs", base)[0]
+        Xc = X                                            # GFS crudo (n, 17, 13, 4), fila 0 = sur, col 0 = oeste
+        t_m = I[..., 1].astype(np.float64).mean((1, 2))
+        rh_m = I[..., 0].astype(np.float64).mean((1, 2))
+        vel_m = np.hypot(I[..., 2].astype(np.float64), I[..., 3].astype(np.float64)).mean((1, 2))
+        contr = Xc[:, :, :3, 1].astype(np.float64).mean((1, 2)) - Xc[:, :, -3:, 1].astype(np.float64).mean((1, 2))
+        df = pd.DataFrame({"dia": [k[:8] for k in t], "t": t_m, "rh": rh_m, "vel": vel_m, "c": contr})
+        g = df.groupby("dia")
+        resumen = np.stack([(g["t"].transform("max") - g["t"].transform("min")).to_numpy(),
+                            g["rh"].transform("mean").to_numpy(), g["vel"].transform("mean").to_numpy(),
+                            g["c"].transform("mean").to_numpy()], -1).astype(np.float32)
+        A = np.broadcast_to(resumen[:, None, None, :], (len(t), *d["dem"].shape, 4))
+        nm, est = ["dia_amp_T", "dia_rh_media", "dia_vel_media", "dia_contraste_T"], False
     elif nombre == "secuencia_dia":                       # GFS desde el reinicio de 00 UTC (12)
         I = _feature("gfs", base)[0]
         A = secuencia_dia(I, t)
@@ -218,6 +234,15 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     elif nombre == "viento_relieve":                      # interacción viento GFS(t)–relieve (2), D11
         A = viento_relieve(_feature("gfs", base)[0])
         nm, est = ["flujo_pendiente", "viento_valle"], False
+    elif nombre == "estabilidad":                         # G (plan v6): gradiente vertical de T del GFS en la hora t (1)
+        A, nm, est = estabilidad_gfs(X), ["gamma_gfs_K_km"], False
+    elif nombre == "sol":                                 # F (plan v6): sol directo y memoria del calentamiento (2)
+        A, nm, est = sol_dinamico(t), ["sol_directo", "sol_memoria_6h"], False
+    elif nombre == "cielo_visible":                       # F (plan v6): fracción de cielo visible (1)
+        A, nm, est = _terreno_solar()["svf"][..., None].astype(np.float32), ["cielo_visible"], True
+    elif nombre == "abrigo_dinamico":                     # I2: abrigo a barlovento y sotavento según GFS(t) (2)
+        A = abrigo_dinamico(_feature("gfs", base)[0])
+        nm, est = ["abrigo_barlovento", "abrigo_sotavento"], False
     elif nombre == "dem":                                 # altura del terreno en m (1)
         A, nm, est = d["dem"][..., None], ["dem"], True
     else:
@@ -226,7 +251,8 @@ def _feature(nombre: str, base: str, lags=LAGS) -> tuple[np.ndarray, list[str], 
     return d[key]
 
 
-FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo", "viento_relieve"]
+FEATURES = ["gfs", "gfs_ventana", "gfs_hist", "forzamiento_dia", "secuencia_dia", "hora", "dem", "dem_desc", "dem_abrigo",
+            "viento_relieve", "abrigo_dinamico", "sol", "cielo_visible", "estabilidad"]
 # Features que NO se normalizan (ya están acotadas en [-1, 1]).
 _SIN_NORMALIZAR = {"hora"}
 
@@ -448,6 +474,205 @@ def viento_relieve(I: np.ndarray) -> np.ndarray:
     return np.stack([U * gx + V * gy, U * tx + V * ty], -1).astype(np.float32)
 
 
+def _micromet_terreno() -> dict:
+    """Términos de relieve de MicroMet (Liston & Elder 2006, J. Hydrometeorol. 7:217-234), en la grilla WRF:
+        beta    pendiente (rad); gx, gy gradiente (m/m); asp azimut de la bajada (rad, 0 = norte, horario)
+        omc     curvatura de Liston normalizada a [-0.5, 0.5] (>0 cresta, <0 valle): media de (z − media de los dos
+                vecinos opuestos) / (2·distancia) en las 4 direcciones (E–O, N–S y las 2 diagonales)."""
+    d = _datos()
+    if "_MM" in d:
+        return d["_MM"]
+    z = d["dem"].astype(np.float64)
+    gx, gy = _gradiente(z)
+    dy, dx = _paso_m()
+    dd = np.hypot(dx, dy)
+    p = np.pad(z, 1, mode="edge")
+    c = p[1:-1, 1:-1]
+    vec = lambda a, b: p[1 + a:p.shape[0] - 1 + a, 1 + b:p.shape[1] - 1 + b]
+    curv = ((c - (vec(0, -1) + vec(0, 1)) / 2) / (2 * dx) + (c - (vec(-1, 0) + vec(1, 0)) / 2) / (2 * dy)
+            + (c - (vec(-1, -1) + vec(1, 1)) / 2) / (2 * dd) + (c - (vec(-1, 1) + vec(1, -1)) / 2) / (2 * dd)) / 4
+    d["_MM"] = {"beta": np.arctan(np.hypot(gx, gy)), "gx": gx, "gy": gy, "asp": np.arctan2(-gx, -gy),
+                "omc": curv / (2 * np.abs(curv).max())}
+    return d["_MM"]
+
+
+def viento_micromet(I: np.ndarray, gs: float = 0.5, gc: float = 0.5, gd: float = 0.5) -> np.ndarray:
+    """Viento del GFS interpolado ajustado al relieve con MicroMet (Liston & Elder 2006) -> (n,70,35,2) U, V.
+        velocidad: s' = s · (1 + gs·Ωs + gc·Ωc), Ωs = pendiente en la dirección del viento (>0 sube la ladera,
+                   barlovento), normalizada a [-0.5, 0.5]; Ωc = curvatura (>0 cresta)
+        dirección: θ' = θ − gd·Ωs·sin(2(ξ − θ))  (Ryan 1977; ξ = azimut de la bajada, θ = de dónde viene)
+    gs, gc, gd = 0.5 son los valores del paper; calibrar_micromet() los ajusta con el train."""
+    m = _micromet_terreno()
+    U, V = I[..., 2].astype(np.float32), I[..., 3].astype(np.float32)
+    s = np.hypot(U, V) + 1e-6
+    g = np.hypot(m["gx"], m["gy"]) + 1e-12
+    oms = (m["beta"] * (U * m["gx"] + V * m["gy"]) / (s * g)).astype(np.float32)   # β·cos(viento, subida)
+    oms = oms / (2 * float(m["beta"].max()))
+    w = np.maximum(1 + gs * oms + gc * m["omc"].astype(np.float32), 0.0)
+    theta = np.arctan2(-U, -V)                                # dirección meteorológica (de dónde viene)
+    dl = -gd * oms * np.sin(2 * (m["asp"].astype(np.float32) - theta))
+    cs, sn = np.cos(dl), np.sin(dl)                           # giro horario de dl radianes
+    return np.stack([w * (U * cs + V * sn), w * (-U * sn + V * cs)], -1).astype(np.float32)
+
+
+GRILLA_MICROMET = [(gs, gc, gd) for gs in (0, 0.25, 0.5, 0.75, 1.0) for gc in (0, 0.25, 0.5, 0.75, 1.0)
+                   for gd in (-0.5, 0, 0.5)]
+
+
+def calibrar_micromet(I: np.ndarray, Y: np.ndarray, grilla=GRILLA_MICROMET) -> tuple:
+    """(gs, gc, gd) de la grilla que minimiza el error de U y V (Σ MSE_v / c_v²) frente a Y. Usar SOLO el train."""
+    c2 = np.asarray(CONST[2:4], np.float64) ** 2
+    mejor, arg = np.inf, None
+    for gs, gc, gd in grilla:
+        e = viento_micromet(I, gs, gc, gd) - Y[..., 2:4]
+        f = float(((e.astype(np.float64) ** 2).mean((0, 1, 2)) / c2).sum())
+        if f < mejor:
+            mejor, arg = f, (gs, gc, gd)
+    return arg
+
+
+def _abrigo_azimut(z: np.ndarray, az: float, dmax: int = 6) -> np.ndarray:
+    """Sx de Winstral (grados) mirando hacia el azimut `az` (0° = norte, 90° = este) hasta dmax pasos de ~3 km,
+    con muestreo bilineal del DEM. Generaliza _abrigo (az = 90 ≈ sentido +1, az = 270 ≈ sentido −1).
+    Los pasos que caen fuera del dominio no cuentan; sin ninguno válido, 0."""
+    from scipy.ndimage import map_coordinates
+    dy, dx = _paso_m()
+    paso = (dx + dy) / 2
+    H, W = z.shape
+    fi, co = np.meshgrid(np.arange(H, dtype=np.float64), np.arange(W, dtype=np.float64), indexing="ij")
+    out = np.full((H, W), -90.0)
+    for k in range(1, dmax + 1):
+        dist = k * paso
+        f2, c2 = fi + np.cos(np.radians(az)) * dist / dy, co + np.sin(np.radians(az)) * dist / dx
+        zk = map_coordinates(z.astype(np.float64), [f2, c2], order=1, mode="constant", cval=np.nan)
+        ang = np.degrees(np.arctan((zk - z) / dist))
+        out = np.where(np.isnan(ang), out, np.maximum(out, ang))
+    return np.where(out == -90.0, 0.0, out)
+
+
+SECTORES_ABRIGO = np.arange(0, 360, 45)
+
+
+def abrigo_dinamico(I: np.ndarray) -> np.ndarray:
+    """I2 (propuesta de Mauricio): abrigo según la dirección del viento GFS(t) de cada hora y píxel -> (n,70,35,2):
+        [0] abrigo a barlovento: Sx mirando hacia DE DONDE viene el viento (>0 resguardado, <0 expuesto)
+        [1] abrigo a sotavento: Sx mirando hacia donde va el viento
+    Sx se calcula una vez en 8 azimuts y se interpola linealmente (en círculo) entre los 2 vecinos."""
+    d = _datos()
+    if "_SX8" not in d:
+        z = d["dem"].astype(np.float64)
+        d["_SX8"] = np.stack([_abrigo_azimut(z, a) for a in SECTORES_ABRIGO], 0)   # (8, 70, 35)
+    S = d["_SX8"]
+    U, V = I[..., 2].astype(np.float64), I[..., 3].astype(np.float64)
+    az_de = np.degrees(np.arctan2(-U, -V)) % 360                  # azimut de donde viene el viento
+    out = []
+    for az in (az_de, (az_de + 180) % 360):
+        x = az / 45.0
+        k0 = np.floor(x).astype(int) % 8; k1 = (k0 + 1) % 8; f = x - np.floor(x)
+        fi, co = np.indices(az.shape[1:])
+        out.append((1 - f) * S[k0, fi, co] + f * S[k1, fi, co])
+    return np.stack(out, -1).astype(np.float32)
+
+
+# ----------------------------------------------------------------------------- forzamiento solar (plan v6, F)
+RADIO_TIERRA = 6.371e6
+
+
+def _horizonte(z: np.ndarray, az: float, dmax: int = 25) -> np.ndarray:
+    """Ángulo del horizonte del terreno (grados, ≥ 0) mirando hacia el azimut `az` (0° = norte, 90° = este), hasta dmax
+    pasos de ~3 km, con caída por curvatura terrestre. Fuera del dominio no cuenta (se asume abierto)."""
+    from scipy.ndimage import map_coordinates
+    dy, dx = _paso_m()
+    paso = (dx + dy) / 2
+    H, W = z.shape
+    fi, co = np.meshgrid(np.arange(H, dtype=np.float64), np.arange(W, dtype=np.float64), indexing="ij")
+    out = np.zeros((H, W))
+    for k in range(1, dmax + 1):
+        dist = k * paso
+        f2, c2 = fi + np.cos(np.radians(az)) * dist / dy, co + np.sin(np.radians(az)) * dist / dx
+        zk = map_coordinates(z, [f2, c2], order=1, mode="constant", cval=np.nan)
+        ang = np.degrees(np.arctan((zk - z - dist ** 2 / (2 * RADIO_TIERRA)) / dist))
+        out = np.where(np.isnan(ang), out, np.maximum(out, ang))
+    return out
+
+
+AZ_HORIZONTE = np.arange(0, 360, 10)
+
+
+def _terreno_solar() -> dict:
+    """Normal del terreno (E, N, U), horizonte en 36 azimuts y fracción de cielo visible. Se calcula una vez."""
+    d = _datos()
+    if "_TERRENO_SOL" not in d:
+        z = d["dem"].astype(np.float64)
+        gx, gy = _gradiente(z)
+        n = np.stack([-gx, -gy, np.ones_like(z)], 0)
+        n = n / np.linalg.norm(n, axis=0, keepdims=True)
+        Hz = np.stack([_horizonte(z, a) for a in AZ_HORIZONTE], 0)                     # (36, 70, 35) grados
+        svf = (np.cos(np.radians(Hz)) ** 2).mean(0)                                     # aprox. cielo visible
+        d["_TERRENO_SOL"] = {"n": n, "Hz": Hz, "svf": svf}
+    return d["_TERRENO_SOL"]
+
+
+def _sol_en(ts: pd.DatetimeIndex) -> np.ndarray:
+    """Sol directo de cielo despejado sobre cada ladera (n, 70, 35), adimensional en [0, 1]. Posición solar con las
+    fórmulas de NOAA (declinación y ecuación del tiempo); latitud y longitud de cada píxel; sombras por el horizonte."""
+    d = _datos(); T = _terreno_solar()
+    lat = np.radians(d["wrf_lats"])[:, None]; lon = d["wrf_lons"][None, :]
+    doy = ts.dayofyear.to_numpy(np.float64); hr = (ts.hour + ts.minute / 60).to_numpy(np.float64)
+    g = 2 * np.pi / 365 * (doy - 1 + (hr - 12) / 24)
+    eqt = 229.18 * (0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g) - 0.014615 * np.cos(2 * g)
+                    - 0.040849 * np.sin(2 * g))
+    dec = (0.006918 - 0.399912 * np.cos(g) + 0.070257 * np.sin(g) - 0.006758 * np.cos(2 * g) + 0.000907 * np.sin(2 * g)
+           - 0.002697 * np.cos(3 * g) + 0.00148 * np.sin(3 * g))
+    out = np.zeros((len(ts), *d["dem"].shape), np.float32)
+    for i in range(len(ts)):
+        ha = np.radians((hr[i] * 60 + eqt[i] + 4 * lon) / 4 - 180)                      # ángulo horario (1, 35)
+        E = -np.cos(dec[i]) * np.sin(ha) * np.ones_like(lat)
+        N = np.cos(lat) * np.sin(dec[i]) - np.sin(lat) * np.cos(dec[i]) * np.cos(ha)
+        U = np.sin(lat) * np.sin(dec[i]) + np.cos(lat) * np.cos(dec[i]) * np.cos(ha)
+        if U.max() <= 0:
+            continue                                                                    # de noche en todo el dominio
+        elev = np.degrees(np.arcsin(np.clip(U, -1, 1)))
+        az = np.degrees(np.arctan2(E, N)) % 360
+        x = az / 10.0; k0 = np.floor(x).astype(int) % 36; k1 = (k0 + 1) % 36; f = x - np.floor(x)
+        fi, co = np.indices(az.shape)
+        horiz = (1 - f) * T["Hz"][k0, fi, co] + f * T["Hz"][k1, fi, co]
+        cos_i = T["n"][0] * E + T["n"][1] * N + T["n"][2] * U
+        masa = 1 / np.maximum(U, 0.05)
+        out[i] = np.where((U > 0) & (elev > horiz), np.maximum(cos_i, 0) * 0.75 ** masa, 0)
+    return out
+
+
+def sol_dinamico(t, tau_h: float = 6.0) -> np.ndarray:
+    """F (plan v6) -> (n, 70, 35, 2): [0] sol directo en la hora t; [1] memoria del calentamiento = sol directo de las
+    24 h previas (pasos de 15 min) con decaimiento exponencial de tau_h horas, en horas-equivalentes de sol pleno."""
+    ts = pd.to_datetime(np.asarray(t, dtype=str), format="%Y%m%d%H")
+    paso = pd.Timedelta(minutes=15)
+    eje = pd.date_range(ts.min() - pd.Timedelta(hours=24), ts.max(), freq=paso)
+    I = _sol_en(eje)                                                                     # (m, 70, 35)
+    a = np.exp(-0.25 / tau_h)
+    C = np.zeros_like(I)
+    for k in range(1, len(eje)):
+        C[k] = C[k - 1] * a + I[k] * 0.25
+    pos = ((ts - eje[0]) / paso).astype(int)
+    return np.stack([I[pos], C[pos]], -1).astype(np.float32)
+
+
+def estabilidad_gfs(X: np.ndarray) -> np.ndarray:
+    """G (plan v6; Dutra et al. 2020, Dupuy et al. 2021): gradiente vertical efectivo de la temperatura del GFS en cada
+    hora (K/km), por regresión de T2 del GFS contra la altura media del DEM de cada celda GFS que cubre el dominio WRF.
+    Negativo y grande = mezcla (día); cerca de 0 o positivo = estable / inversión (noche). -> (n, 70, 35, 1)."""
+    d = _datos()
+    cel = _celda_gfs()
+    z = d["dem"].astype(np.float64)
+    ids = np.unique(cel)
+    zc = np.array([z[cel == i].mean() for i in ids]) / 1000.0                     # km
+    T = X[..., 1].reshape(len(X), -1)[:, ids].astype(np.float64)                   # (n, celdas)
+    zc_c = zc - zc.mean()
+    gam = ((T - T.mean(1, keepdims=True)) * zc_c).sum(1) / (zc_c ** 2).sum()       # K/km
+    return np.broadcast_to(gam[:, None, None, None].astype(np.float32), (len(X), *z.shape, 1))
+
+
 # ----------------------------------------------------------------------------- catálogos
 CAT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalogos")
 
@@ -633,11 +858,34 @@ def climatologia(Y: np.ndarray, t) -> dict:
     return {k: Y[h == k].mean(0) for k in np.unique(h)}
 
 
-def score(P: np.ndarray, Y: np.ndarray, P_clim: np.ndarray | None = None) -> dict:
+CELDAS_IW = ("regimen_viento", "regimen_humedad")
+
+
+def pesos_iw(idx_train, lam: float = 1.0, celdas=CELDAS_IW, clip=(0.1, 10.0)) -> np.ndarray:
+    """Pesos de importancia (Sugiyama et al. 2007) para horas del TRAIN (índices en Xtr): cuánto más (o menos)
+    frecuente es su régimen del GFS en las horas evaluadas del TEST que en este conjunto de horas.
+    w = (p_test(celda) / p_conjunto(celda)) ** lam, con suavizado +1 por celda, recorte `clip` y media 1.
+    Solo usa el GFS (entrada oficial); nunca la respuesta del test."""
+    cat = catalogo_horas()
+    tr = cat[cat.conjunto == "train"].set_index("idx").loc[np.asarray(idx_train)]
+    te = cat[(cat.conjunto == "test") & cat.evaluada]
+    clave = lambda df: df[list(celdas)].astype(str).agg("|".join, axis=1)
+    k_tr, k_te = clave(tr), clave(te)
+    todas = sorted(set(k_tr) | set(k_te))
+    n_tr = k_tr.value_counts().reindex(todas, fill_value=0) + 1
+    n_te = k_te.value_counts().reindex(todas, fill_value=0) + 1
+    ratio = (n_te / n_te.sum()) / (n_tr / n_tr.sum())
+    w = np.clip(ratio.loc[k_tr].to_numpy(np.float64) ** lam, *clip)
+    return w / w.mean()
+
+
+def score(P: np.ndarray, Y: np.ndarray, P_clim: np.ndarray | None = None, w: np.ndarray | None = None) -> dict:
     """Métrica oficial sobre arrays alineados (n,70,35,4) (pasar solo horas evaluadas).
     Devuelve RMSE por variable, la pérdida por variable (RMSE/c_v), el score oficial y, si se da
-    P_clim (predicción de la climatología del fold), el score local."""
-    r = np.sqrt(((P.astype(np.float64) - Y) ** 2).mean(axis=(0, 1, 2)))
+    P_clim (predicción de la climatología del fold), el score local.
+    w (n,) opcional: peso por hora (p. ej. pesos_iw) → score ponderado a la mezcla de días del test (IWCV)."""
+    e2 = ((P.astype(np.float64) - Y) ** 2).mean(axis=(1, 2))           # (n, 4)
+    r = np.sqrt(e2.mean(0) if w is None else (e2 * w[:, None]).sum(0) / w.sum())
     out = {f"rmse_{v}": float(x) for v, x in zip(VARS, r)}
     out.update({f"loss_{v}": float(x) for v, x in zip(VARS, r / CONST)})
     out["score_oficial"] = float(1 - (r / CONST).mean())

@@ -1,0 +1,39 @@
+{
+ "modelos": [
+  "sf_t3c=oof/k_sf_t3c.npz",
+  "sf_vesp=oof/k_sf_vesp_uv.npz",
+  "sf_rht=oof/k_sf_rht_only.npz"
+ ],
+ "pesos": {
+  "RH": {
+   "sf_t3c": 0.1859,
+   "sf_vesp": 0.1859,
+   "sf_rht": 0.6282
+  },
+  "T": {
+   "sf_t3c": 0.1088,
+   "sf_vesp": 0.1088,
+   "sf_rht": 0.7823
+  },
+  "U": {
+   "sf_t3c": 0.2196,
+   "sf_vesp": 0.5608,
+   "sf_rht": 0.2196
+  },
+  "V": {
+   "sf_t3c": 0.2718,
+   "sf_vesp": 0.4564,
+   "sf_rht": 0.2718
+  }
+ },
+ "metodo": "simplex",
+ "grupos": "",
+ "recal_viento": false,
+ "iw": null,
+ "cv": 0.4967315679381253,
+ "folds": [
+  0.4985700544535516,
+  0.49489308142269894
+ ],
+ "recal": null
+}
