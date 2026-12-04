@@ -45,7 +45,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sub", default="submissions/sub_17_fno_u2w_corr.json")
     ap.add_argument("--hora", type=int, default=0)
+    ap.add_argument("--mas", action="append", default=[], help="candidato extra a la hora: nombre=oof/X.npz (repetible)")
     a = ap.parse_args()
+    EXTRAS.update(dict(m.split("=", 1) for m in a.mas))
     d = D.cargar()
     fs = {x["nombre"]: x for x in D.folds()}
     idx = np.concatenate([fs["F2"]["val_eval"], fs["F3"]["val_eval"]])
