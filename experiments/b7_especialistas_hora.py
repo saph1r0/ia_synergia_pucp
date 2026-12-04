@@ -11,6 +11,7 @@ Pesos y α ajustados en un fold y evaluados en otro (F2 con F3, F3 con F2, F1 co
 
 Con --bandas n (iteración 33) el esquema α usa un α por variable y por banda de altura (n terciles/cuantiles del DEM).
 Con --solo-alfa se omite la variante «mezcla».
+Con --mas00 oof23.npz,oof1.npz (iteración 38) la variante agrega ese candidato a la mezcla propia de las 00 UTC (la base no).
 
 Uso: python experiments/b7_especialistas_hora.py 3=oof/h03.npz,oof/h03_f1.npz [9=oof/h09.npz,oof/h09_f1.npz ...] [--bandas 3]
 """
@@ -33,6 +34,7 @@ H00 = ("oof/h00.npz", "oof/h00_f1.npz")
 
 
 def main():
+    mas00 = sys.argv[sys.argv.index("--mas00") + 1].split(",") if "--mas00" in sys.argv else None
     args = [a for a in sys.argv[1:] if "=" in a]
     nb = int(sys.argv[sys.argv.index("--bandas") + 1]) if "--bandas" in sys.argv else 1
     esp = {int(a.split("=")[0]): a.split("=")[1].split(",") for a in args}
@@ -52,6 +54,8 @@ def main():
         M[F] = [D.recorte_fisico(m) for m in Mf.values()]
         X[F] = [D.recorte_fisico(leer_f1(r, i)) for r in EXTRAS.values()]
         S[F] = {0: D.recorte_fisico(leer(H00[F == "F1"], i))}
+        if mas00:
+            S[F]["m00"] = D.recorte_fisico(leer(mas00[F == "F1"], i))
         for h, (r23, r1) in esp.items():
             S[F][h] = D.recorte_fisico(leer(r1 if F == "F1" else r23, i))
         Y[F] = d["Ytr"][i]; H[F] = ch.loc[i, "hora_utc"].to_numpy(); dias[F] = np.array([f"{F}{t[:8]}" for t in d["ttr"][i]])
@@ -65,12 +69,15 @@ def main():
         Mt = [cat(M, tr, j) for j in range(nM)]; Xt = [cat(X, tr, j) for j in range(len(EXTRAS))]
         Yt, Ht = cat(Y, tr), cat(H, tr)
         St = {h: np.concatenate([S[F][h] for F in tr]) for h in S[te]}
+        x00 = mas00 is not None and modo != "base"
         P = mezcla(M[te], [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
         horas = [0] + (list(esp) if modo != "base" else [])
         for h in horas:
             he, ht = H[te] == h, Ht == h
             if h == 0 or modo == "mezcla":
                 C = Mt + Xt + [St[h]]; Ce = M[te] + X[te] + [S[te][h]]
+                if h == 0 and x00:
+                    C = C + [St["m00"]]; Ce = Ce + [S[te]["m00"]]
                 W = [E.mejores_pesos(C, Yt, ht, k) for k in range(4)]
                 P[he] = mezcla([c[he] for c in Ce], W)
             else:                                            # alfa sobre la base de esa hora
@@ -102,7 +109,7 @@ def main():
             bs.append(sc(A1[m], YY[m]) - sc(A0[m], YY[m]))
         lo, hi = np.percentile(bs, [5, 95]); neg = sum(v < 0 for v in dk.values())
         porh = []
-        for h in esp:
+        for h in ([0] if mas00 else []) + list(esp):
             e0 = np.concatenate([base[te][H[te] == h] for te, _ in planes]); e1 = np.concatenate([var[te][H[te] == h] for te, _ in planes])
             yh = np.concatenate([Y[te][H[te] == h] for te, _ in planes])
             porh.append(f"{h:02d} UTC {sc(e0, yh):.4f}→{sc(e1, yh):.4f}")
