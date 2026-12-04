@@ -1083,4 +1083,14 @@ mezcla vigente) → commit, push y fila en `HISTORIAL_LB.md`. Punto de partida: 
 | 21 | Pesos de las 00 UTC del #20: ¿con F1 o sin F1? (en F2: pesos de 00 UTC de F1+F3 vs de F3; en F3: F1+F2 vs F2) | sin F1 − con F1: F2 −0.00025, F3 +0.00003 → a las 00 UTC mayo no estorba; el #20 queda igual | ❌ (sin cambio) |
 | 22 | Especialista h00 con 6 corridas (3 locales + 3 de Kaggle) como candidato de las 00 UTC | 46 días +0.00230 (= #20) | ❌ |
 | 23 | Análogos con recencia (`m_analogos.py --ventana 45`: solo análogos a ≤ 45 días de la consulta; para julio = mayo-junio, como el ridge con recencia que sí pasó en T3a) → FNO sobre ellos (`fno_anw`) | análogos ±45 d: F1 0.422, F2 0.418, F3 0.403 (≈ sin recencia); fno_anw sola F2 0.4772, F3 0.4702, F1 0.5083; encima del #20: 46 días +0.0001 → redundante con fno_an | ❌ |
-| 24 | FNO sobre análogos con la receta de fno_v1 (`--static 8 --gfs17 16`, 25 épocas; fno_v1 es la FNO de más peso en la mezcla) → `fno_an_v1` (`cola_fno_an_v1.sh`) | regla: a7 encima del #20 (con fno_an5) PASA y 46 días ≥ +0.001 | ⏳ |
+| 24 | FNO sobre análogos con la receta de fno_v1 (`--static 8 --gfs17 16`, 25 épocas; fno_v1 es la FNO de más peso en la mezcla) → `fno_an_v1` (`cola_fno_an_v1.sh`) | sola F2 0.4819, F3 0.4774 (mejor FNO sobre análogos en junio), F1 0.5042; encima del #20: 46 días +0.0000 | ❌ |
+| 25 | Reemplazo de fno_an5 por fno_an_v1 en el paquete del #20 (`b4_hora00.py --nuevo fno_an_v1 --mas h00`) | 46 días +0.00231 (= #20): F1 +0.0023, F2 +0.0033, F3 +0.0013 | ❌ |
+
+**Cierre del objetivo 0.53 (4-12, 25 iteraciones):** no se llegó a 0.53. Mejor LB: **#20 = 0.51605** (desde 0.51506 del #18:
++0.00099). Lo que funcionó: (1) la mezcla propia de las 00 UTC (#19, +0.00058 LB): el WRF se reinicia a las 00 UTC y ahí
+los pesos globales no sirven; (2) la FNO sobre análogos (`fno_an`) + el especialista `h00` (#20, +0.00041 LB). Lo que no:
+DANN (sin confirmación de la organización y < +0.001), posproceso del viento, pesos por hora o día/noche, suavizado,
+persistencia de RH, más bases (mezclada, con recencia, receta fno_v1), pesos con mayo (mayo se parece menos al test que
+junio). Techo de las 00 UTC: +0.0041 (ya se usa ~+0.0023). Lo que falta está en las horas 06–12 y 21 UTC (viento de
+noche y de la tarde: techo ~+0.04 por hora), donde ningún cambio de mezcla ni de base movió la aguja.
+Finales candidatas: #20 (mejor) y la que decida el equipo según la respuesta sobre el GFS de t+1/t+2.
