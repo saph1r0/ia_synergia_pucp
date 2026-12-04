@@ -1,0 +1,161 @@
+{
+ "modelos": [
+  "t3c=oof/t3c_5s.npz:oof/t3c_10s_test.npz",
+  "b3=oof/b3_gfs17.npz:oof/b3_10s_test.npz",
+  "u3=oof/t3a_5s.npz:oof/u3_10s_test.npz",
+  "u2=oof/unet_ema_5s_full.npz:oof/u2_10s_test.npz",
+  "vesp=oof/f_vesp_uv5.npz:oof/vesp_10s_uv_test.npz",
+  "rht=oof/rht_5s_only.npz:oof/rht_10s_only_test.npz",
+  "fno=oof/fno_v1.npz:oof/fno_v1_10s_test.npz",
+  "fno_u2=oof/fno_u2.npz:oof/fno_u2_10s_test.npz",
+  "fno_u2w=oof/fno_u2w.npz:oof/fno_u2w_10s_test.npz",
+  "fno_an=oof/fno_an5.npz:oof/fno_an_fin_test.npz"
+ ],
+ "pesos": {
+  "RH": {
+   "t3c": 0.1099,
+   "b3": 0.0843,
+   "u3": 0.0,
+   "u2": 0.0,
+   "vesp": 0.1099,
+   "rht": 0.3817,
+   "fno": 0.1546,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.1596,
+   "fno_an": 0.0
+  },
+  "T": {
+   "t3c": 0.031,
+   "b3": 0.0,
+   "u3": 0.0083,
+   "u2": 0.0,
+   "vesp": 0.031,
+   "rht": 0.5666,
+   "fno": 0.0,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.1437,
+   "fno_an": 0.2192
+  },
+  "U": {
+   "t3c": 0.0573,
+   "b3": 0.0,
+   "u3": 0.048,
+   "u2": 0.0799,
+   "vesp": 0.4592,
+   "rht": 0.0573,
+   "fno": 0.164,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.0337,
+   "fno_an": 0.1006
+  },
+  "V": {
+   "t3c": 0.1267,
+   "b3": 0.006,
+   "u3": 0.0,
+   "u2": 0.0476,
+   "vesp": 0.3632,
+   "rht": 0.1267,
+   "fno": 0.2169,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.0946,
+   "fno_an": 0.0183
+  }
+ },
+ "metodo": "simplex",
+ "grupos": "",
+ "recal_viento": false,
+ "iw": null,
+ "cv": 0.5050522250929801,
+ "folds": [
+  0.5098130315315792,
+  0.500291418654381
+ ],
+ "recal": null,
+ "base": "submissions/sub_20_global.csv",
+ "hora00": {
+  "candidatos": [
+   "t3c=oof/t3c_5s.npz:oof/t3c_10s_test.npz",
+   "b3=oof/b3_gfs17.npz:oof/b3_10s_test.npz",
+   "u3=oof/t3a_5s.npz:oof/u3_10s_test.npz",
+   "u2=oof/unet_ema_5s_full.npz:oof/u2_10s_test.npz",
+   "vesp=oof/f_vesp_uv5.npz:oof/vesp_10s_uv_test.npz",
+   "rht=oof/rht_5s_only.npz:oof/rht_10s_only_test.npz",
+   "fno=oof/fno_v1.npz:oof/fno_v1_10s_test.npz",
+   "fno_u2=oof/fno_u2.npz:oof/fno_u2_10s_test.npz",
+   "fno_u2w=oof/fno_u2w.npz:oof/fno_u2w_10s_test.npz",
+   "fno_an=oof/fno_an5.npz:oof/fno_an_fin_test.npz",
+   "ridge=oof/ridge_M1_24h.npz:test",
+   "ridge_w=oof/ridge_M1w_24h.npz:test",
+   "analogos=oof/analogos_v2_24h.npz:final_val",
+   "h00=oof/h00_fin_test.npz:test"
+  ],
+  "pesos": {
+   "RH": {
+    "t3c": 0.0,
+    "b3": 0.0,
+    "u3": 0.0,
+    "u2": 0.0,
+    "vesp": 0.0,
+    "rht": 0.0,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.0892,
+    "fno_an": 0.0898,
+    "ridge": 0.0,
+    "ridge_w": 0.1326,
+    "analogos": 0.0,
+    "h00": 0.6884
+   },
+   "T": {
+    "t3c": 0.0,
+    "b3": 0.0,
+    "u3": 0.0,
+    "u2": 0.0,
+    "vesp": 0.0,
+    "rht": 0.0098,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.1879,
+    "fno_an": 0.0558,
+    "ridge": 0.0,
+    "ridge_w": 0.1545,
+    "analogos": 0.4742,
+    "h00": 0.1178
+   },
+   "U": {
+    "t3c": 0.0,
+    "b3": 0.0,
+    "u3": 0.0,
+    "u2": 0.0,
+    "vesp": 0.0,
+    "rht": 0.0,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.0364,
+    "fno_an": 0.0448,
+    "ridge": 0.0,
+    "ridge_w": 0.0,
+    "analogos": 0.0946,
+    "h00": 0.8241
+   },
+   "V": {
+    "t3c": 0.0,
+    "b3": 0.0,
+    "u3": 0.0,
+    "u2": 0.0495,
+    "vesp": 0.0139,
+    "rht": 0.0,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.0,
+    "fno_an": 0.0,
+    "ridge": 0.018,
+    "ridge_w": 0.0,
+    "analogos": 0.0509,
+    "h00": 0.8677
+   }
+  },
+  "ajuste": "00 UTC de F1+F2+F3",
+  "validacion": "b4_hora00.py: 46 días Δ +0.0013 IC90 [+0.0008, +0.0021]"
+ }
+}

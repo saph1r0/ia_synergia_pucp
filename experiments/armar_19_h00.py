@@ -7,8 +7,13 @@ Pesos a las 00 UTC: por variable, ajustados en las 00 UTC de F1 + F2 + F3 (46 d�
 b4: Δ +0.0013, IC90 [+0.0008, +0.0021]) con los 9 miembros del #18 + ridge, ridge_w y análogos.
 Después, las mismas correcciones del #13f que lleva el #18 (RH +1.2 %, T −0.15 K, T −0.1 K/km sobre la altura media).
 
-Uso: python experiments/armar_19_h00.py
+Generalizado para el #20: --base (submission con la mezcla global y las correcciones ya aplicadas), --salida,
+--f1 nombre=oof_F1.npz (F1 de un miembro global nuevo) y --mas nombre=oof_F2F3.npz,oof_F1.npz,test.npz (candidato extra
+solo a las 00 UTC, p. ej. el especialista h00).
+
+Uso: python experiments/armar_19_h00.py [--base submissions/sub_18_fno10s_corr --salida submissions/sub_19_h00]
 """
+import argparse
 import json
 import os
 import sys
@@ -23,7 +28,7 @@ import datos as D  # noqa: E402
 import m10_ensamble as E  # noqa: E402
 from a5_control_f1 import CANALES, F1_MIEMBROS  # noqa: E402
 from b1_posproceso import mezcla  # noqa: E402
-from b4_hora00 import EXTRAS, F1_FNO, leer_f1  # noqa: E402
+from b4_hora00 import EXTRAS, F1_EXTRA, F1_FNO, leer_f1  # noqa: E402
 
 BASE = "submissions/sub_18_fno10s_corr"
 SALIDA = "submissions/sub_19_h00"
@@ -32,6 +37,18 @@ EXTRAS_TEST = {"ridge": ("oof/ridge_M1_24h.npz", "test"), "ridge_w": ("oof/ridge
 
 
 def main():
+    global BASE, SALIDA
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--base", default=BASE)
+    ap.add_argument("--salida", default=SALIDA)
+    ap.add_argument("--f1", action="append", default=[])
+    ap.add_argument("--mas", action="append", default=[])
+    a = ap.parse_args()
+    F1_FNO.update(dict(x.split("=", 1) for x in a.f1))
+    for x in a.mas:
+        n, r = x.split("=", 1); r23, r1, rt = r.split(",")
+        EXTRAS[n] = r23; F1_EXTRA[r23] = r1; EXTRAS_TEST[n] = (rt, "test")
+    BASE, SALIDA = a.base, a.salida
     d = D.cargar()
     j = json.load(open(os.path.join(RAIZ, BASE + ".json")))
     mods = [m.split("=", 1) for m in j["modelos"]]
