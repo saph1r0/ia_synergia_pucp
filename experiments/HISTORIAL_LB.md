@@ -25,8 +25,9 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 | 14 | + FNO (`fno_v1`) | 0.51424 | ✅ |
 | 15 | + `fno_u2` | 0.51487 | ✅ |
 | 16 | + ciclo diario de RH −8 % | 0.51483 | ❌ |
-| **17** | **+ `fno_u2w`** | **0.51503** | ✅ **mejor (puesto 6)** |
+| 17 | + `fno_u2w` | 0.51503 | ✅ (puesto 6) |
 | 18b | + RH según la anomalía sinóptica | 0.51409 | ❌ funcionaba en may/jun, no en julio |
+| **18** | **#17 con 10 semillas en las 3 FNO** (`sub_18_fno10s_corr`, subido el 3-12) | **0.51506** | ✅ **mejor** (+0.00003: igual que el #17 dentro del ruido; candidato a final por las semillas extra) |
 
 ## Dónde está el detalle
 
