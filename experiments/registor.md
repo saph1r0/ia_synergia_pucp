@@ -1094,3 +1094,15 @@ persistencia de RH, más bases (mezclada, con recencia, receta fno_v1), pesos co
 junio). Techo de las 00 UTC: +0.0041 (ya se usa ~+0.0023). Lo que falta está en las horas 06–12 y 21 UTC (viento de
 noche y de la tarde: techo ~+0.04 por hora), donde ningún cambio de mezcla ni de base movió la aguja.
 Finales candidatas: #20 (mejor) y la que decida el equipo según la respuesta sobre el GFS de t+1/t+2.
+
+## Objetivo 0.53 · segunda tanda (iteraciones 26–50, pedido de Mauricio 4-12) · punto de partida #20 (LB 0.51605)
+Mismas reglas: cada iteración con su regla escrita antes de correr; envío solo si mejora ≥ +0.001 sobre la mezcla vigente.
+Análisis previo (mezcla del #20, F2+F3): del MSE del viento, 3 % es sesgo de todo el dominio, ~27 % persiste en el día
+(≈12.5 % sería ruido de promediar 8 horas) y ~70 % es local y cambia hora a hora; lo peor es la ladera de 1500–3000 m
+(U 1.90, V 1.72 m/s). Lo que falta son flujos locales de ladera y valle, no información sinóptica.
+
+| # | idea | resultado | |
+|---|---|---|---|
+| 26 | Persistencia del estado inicial con h00 (0.885 a las 00 UTC): corrección lineal por hora con (h00 − GFS00); techo con la verdad de las 00 UTC | correlación con el residuo de RH 0.15 (verdad 0.20); corrección cruzada: h00 −0.0015 / +0.0004, verdad −0.0048 / +0.0034 → ni el techo es estable | ❌ |
+| 27 | Especialista del arranque del WRF (t3c con `--horas-ent 1-5`, 120 épocas) como candidato a las 03 UTC (`b4_hora00.py --hora 3`) | regla: 46 días Δ ≥ +0.001 sobre el #20 e IC90 > 0 | ⏳ |
+| 28 | Apilado afín de la mezcla global del #20 (`b6_apilado_afin.py`): Y ≈ a + Σ w·P por variable, pesos libres o ≥ 0, sin suma 1 | libre: F1 −0.0033, F2 −0.0066, F3 +0.0007 (46 días −0.0032); ≥ 0: 46 días −0.0026. El intercepto ajustado en una quincena (RH +3.0, T −0.5 a −0.9) no se traslada: los sesgos cambian entre períodos; la suma 1 protege | ❌ |

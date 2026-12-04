@@ -26,7 +26,8 @@ from a4_miembro_nuevo import leer  # noqa: E402
 from b1_posproceso import mezcla  # noqa: E402
 from a5_control_f1 import CANALES, F1_MIEMBROS  # noqa: E402
 
-F1_FNO = {"fno": "oof/fno_v1_f1.npz", "fno_u2": "oof/fno_u2_f1.npz", "fno_u2w": "oof/fno_u2w_f1.npz"}
+F1_FNO = {"fno": "oof/fno_v1_f1.npz", "fno_u2": "oof/fno_u2_f1.npz", "fno_u2w": "oof/fno_u2w_f1.npz",
+          "fno_an": "oof/fno_an5_f1.npz"}
 
 
 F1_EXTRA = {}                                       # ruta F2F3 -> ruta F1 (candidatos de --mas con F1 aparte)
