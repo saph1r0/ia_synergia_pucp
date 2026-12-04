@@ -9,7 +9,10 @@ Variantes, solo en las horas con especialista (las demás quedan como el #20):
   alfa     P = P_base + α_v·(S_h − P_base), un α por variable y hora (mínimos cuadrados, recortado a [0, 1])
 Pesos y α ajustados en un fold y evaluados en otro (F2 con F3, F3 con F2, F1 con F2+F3); regla de 46 días como a7.
 
-Uso: python experiments/b7_especialistas_hora.py 3=oof/h03.npz,oof/h03_f1.npz [9=oof/h09.npz,oof/h09_f1.npz ...]
+Con --bandas n (iteración 33) el esquema α usa un α por variable y por banda de altura (n terciles/cuantiles del DEM).
+Con --solo-alfa se omite la variante «mezcla».
+
+Uso: python experiments/b7_especialistas_hora.py 3=oof/h03.npz,oof/h03_f1.npz [9=oof/h09.npz,oof/h09_f1.npz ...] [--bandas 3]
 """
 import json
 import os
@@ -30,8 +33,12 @@ H00 = ("oof/h00.npz", "oof/h00_f1.npz")
 
 
 def main():
-    esp = {int(a.split("=")[0]): a.split("=")[1].split(",") for a in sys.argv[1:]}
+    args = [a for a in sys.argv[1:] if "=" in a]
+    nb = int(sys.argv[sys.argv.index("--bandas") + 1]) if "--bandas" in sys.argv else 1
+    esp = {int(a.split("=")[0]): a.split("=")[1].split(",") for a in args}
     d = D.cargar()
+    dem = d["dem"].astype(np.float64)
+    banda = np.digitize(dem, np.quantile(dem, np.linspace(0, 1, nb + 1)[1:-1])) if nb > 1 else np.zeros(dem.shape, int)
     fs = {x["nombre"]: x["val_eval"] for x in D.folds()}
     ch = D.catalogo_horas(); ch = ch[ch.conjunto == "train"].set_index("idx")
     mods = [m.split("=", 1) for m in json.load(open(os.path.join(AQUI, "..", "submissions/sub_20_global.json")))["modelos"]]
@@ -69,10 +76,14 @@ def main():
             else:                                            # alfa sobre la base de esa hora
                 Pt = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
                 for k in range(4):
-                    dlt = (St[h][ht][..., k] - Pt[ht][..., k]).astype(np.float64)
-                    r = (Yt[ht][..., k] - Pt[ht][..., k]).astype(np.float64)
-                    a = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
-                    P[he, ..., k] = P[he, ..., k] + a * (S[te][h][he][..., k] - P[he, ..., k])
+                    for g in range(nb):
+                        m = banda == g
+                        dlt = (St[h][ht][..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
+                        r = (Yt[ht][..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
+                        a = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
+                        Pk = P[he, ..., k]
+                        Pk[:, m] = Pk[:, m] + a * (S[te][h][he][..., k][:, m] - Pk[:, m])
+                        P[he, ..., k] = Pk
         return D.recorte_fisico(P)
 
     planes = (("F2", ["F3"]), ("F3", ["F2"]), ("F1", ["F2", "F3"]))
@@ -80,7 +91,7 @@ def main():
     base = {te: predecir(te, tr, "base") for te, tr in planes}
     YY = np.concatenate([Y[te] for te, _ in planes]); DD = np.concatenate([dias[te] for te, _ in planes])
     ud = np.unique(DD); pos = {x: np.where(DD == x)[0] for x in ud}
-    for modo in ("mezcla", "alfa"):
+    for modo in (("alfa",) if "--solo-alfa" in sys.argv else ("mezcla", "alfa")):
         var = {te: predecir(te, tr, modo) for te, tr in planes}
         dk = {te: sc(var[te], Y[te]) - sc(base[te], Y[te]) for te, _ in planes}
         A0 = np.concatenate([base[te] for te, _ in planes]); A1 = np.concatenate([var[te] for te, _ in planes])
