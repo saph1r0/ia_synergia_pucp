@@ -1067,3 +1067,6 @@ mezcla vigente) → commit, push y fila en `HISTORIAL_LB.md`. Punto de partida: 
 | 5 | DANN λ 0.05 en t3c (Kaggle T4) | miembro solo normal +0.0003 / +0.0013, ponderado +0.0019 / +0.0030; mezcla +0.0002 / +0.0004 | ❌ |
 | 6 | DANN etapa 2: rht (Kaggle) y vesp (local) con DANN λ 0.1, reemplazos en la mezcla | t3c+vesp: normal +0.0004 / +0.0007, ponderado +0.0005 / +0.0005; + rht: −0.0008 / +0.0004 (RH de rht_dann empeora: 8.756 vs 8.64) | ❌ |
 | 7 | DANN λ 0.1 en la FNO (fno_v1) | miembro solo F2 −0.0188, F3 +0.0002 (la FNO pierde estabilidad con el gradiente invertido) | ❌ |
+| 8 | B3 · mezcla con el tiempo (`b3_mezcla_tiempo.py`): pesos día/noche, pesos por hora UTC, suavizado ±3 h con β por variable | día/noche −0.0011 / −0.0002; por hora −0.0007 / −0.0015 (sobreajuste); suavizado +0.0002 / +0.0001 (β ≈ 0.03 en RH, ~0 en viento) | ❌ |
+| 9 | Paquete de lo consistente: t3c y vesp con DANN + suavizado ±3 h | normal +0.0005 / +0.0007, ponderado +0.0006 / +0.0008 → no llega a +0.001 | ❌ |
+| 10 | FNO sobre análogos (`cola_analogos.sh`; P1 variante (b) pendiente; base distinta como fno_u2/fno_u2w) | regla escrita en la cola: a7 "-> PASA" y Δ ≥ +0.001 | ⏳ |
