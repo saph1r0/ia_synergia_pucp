@@ -1020,3 +1020,9 @@ perder en el juez ponderado al test).
   Δ −0.0001, IC90 [−0.0002, −0.0000] → **no pasa**. `j1_fno_mm` F2 0.4826 / F3 0.4677; 46 días Δ +0.0000, IC90 [−0.0000,
   +0.0000] → **no pasa**. Con la U-Net encima, la base MicroMet no aporta diversidad (el riesgo previsto: la red ya aprende el
   ajuste al relieve con `viento_relieve` y `dem_desc`). Sin finales de J1 → no hay #19 por J1. Quedan J2 (C-Mixup) y J3 (SAM).
+- **Cola J2/J3 (3-12 21:40 → 4-12 00:18, RTX 3050):** cribado pareado contra `o_t3c_tta` (F2 0.4916 / F3 0.4910), 3 semillas.
+  - `j2_t3c_cmix01` (C-Mixup σ 0.1): F2 0.4951 / F3 0.4767; pareada F2 +0.0077, **F3 −0.0081** → **no pasa** (gana junio 1-15
+    y pierde lo mismo en 16-30: no generaliza). `j2_t3c_cmix03`: F2 0.4848 / F3 0.4686 → **no pasa**.
+  - `j3_t3c_sam05` (SAM ρ 0.05): F2 0.4858 / F3 0.4840, pareada −0.0083 → **no pasa**. `j3_t3c_sam02`: F2 0.4872 / F3 0.4848,
+    pareada −0.0084 → **no pasa** (SAM pierde ajuste en ambos folds; con EMA ya hay suficiente regularización).
+  - **Plan J cerrado: ninguna de las tres ideas pasa. No hay #19. Modelo final: #18 (LB 0.51506), con #17 (0.51503) como 2.º.**
