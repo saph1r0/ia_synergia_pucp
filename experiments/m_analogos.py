@@ -43,7 +43,7 @@ def proyectar(Z, pca):
     return ((Z - mu) / sd) @ V.T
 
 
-def predecir(Zq, hq, Gq, Zp, hp, Rp, k, excluir=None):
+def predecir(Zq, hq, Gq, Zp, hp, Rp, k, excluir=None, tq=None, tp=None, ventana=None):
     """Análogos de la misma hora UTC. excluir(i_query) -> máscara booleana sobre el pool (True = no usar)."""
     P = np.empty(Gq.shape, np.float32)
     for h in np.unique(hq):
@@ -54,6 +54,8 @@ def predecir(Zq, hq, Gq, Zp, hp, Rp, k, excluir=None):
             dd = d[a].copy()
             if excluir is not None:
                 dd[excluir(q)[pi]] = np.inf
+            if ventana:                                   # recencia: solo análogos a ≤ ventana días de la consulta
+                dd[np.abs(tq[q] - tp[pi]) > np.timedelta64(int(ventana * 24), "h")] = np.inf
             sel = np.argsort(dd)[:k]
             sel = sel[np.isfinite(dd[sel])]
             w = 1.0 / (dd[sel] + 1e-6); w = w / w.sum()
@@ -65,6 +67,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--k", type=int, default=20)
     ap.add_argument("--pca", type=int, default=30)
+    ap.add_argument("--ventana", type=float, default=None, help="días: análogos solo a ≤ ventana días de la consulta")
     ap.add_argument("--contextos", default="F2,F3,final", help="p. ej. F1,F2,F3,final (F1 para la regla de 46 días)")
     ap.add_argument("--salida", default=os.path.join(AQUI, "oof", "analogos_24h.npz"))
     a = ap.parse_args()
@@ -91,13 +94,15 @@ def main():
         def excluir(q):
             return (tsp_np >= lim_ini[q]) & (tsp_np <= lim_fin[q])
 
-        P_trn = predecir(Zp, h_tr[trn], G_tr[trn], Zp, h_tr[trn], Rp, a.k, excluir)
+        tt = ts.to_numpy(); tte = pd.to_datetime(d["tte"], format="%Y%m%d%H").to_numpy()
+        kv = dict(tp=tt[trn], ventana=a.ventana)
+        P_trn = predecir(Zp, h_tr[trn], G_tr[trn], Zp, h_tr[trn], Rp, a.k, excluir, tq=tt[trn], **kv)
         if c == "final":
             vidx = np.arange(len(d["tte"]))
-            P_val = predecir(proyectar(Z_te_all, pca), h_te, G_te, Zp, h_tr[trn], Rp, a.k)
+            P_val = predecir(proyectar(Z_te_all, pca), h_te, G_te, Zp, h_tr[trn], Rp, a.k, tq=tte, **kv)
         else:
             vidx = folds[c]["val"]
-            P_val = predecir(proyectar(Z_tr_all[vidx], pca), h_tr[vidx], G_tr[vidx], Zp, h_tr[trn], Rp, a.k)
+            P_val = predecir(proyectar(Z_tr_all[vidx], pca), h_tr[vidx], G_tr[vidx], Zp, h_tr[trn], Rp, a.k, tq=tt[vidx], **kv)
         P_trn[..., 0] = np.clip(P_trn[..., 0], 0, 100); P_val[..., 0] = np.clip(P_val[..., 0], 0, 100)
         out[f"{c}_trn_idx"], out[f"{c}_trn_P"] = trn, P_trn
         out[f"{c}_val_idx"], out[f"{c}_val_P"] = vidx, P_val
