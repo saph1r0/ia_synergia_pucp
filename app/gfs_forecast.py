@@ -28,6 +28,7 @@ No la uses para bajar más data de entrenamiento ni para la submission de Kaggle
 import json
 import os
 import time
+from tempfile import NamedTemporaryFile
 from datetime import datetime, timezone
 
 import numpy as np
@@ -86,8 +87,10 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
     if cache_path and not start_date and os.path.exists(cache_path):
         age_h = (time.time() - os.path.getmtime(cache_path)) / 3600
         if age_h < cache_max_age_h:
-            d = np.load(cache_path)
-            return d["X"], d["times"]
+            with np.load(cache_path) as d:
+                if ("forecast_hours" in d and "past_hours" in d
+                        and d["forecast_hours"] == forecast_hours and d["past_hours"] == past_hours):
+                    return d["X"], d["times"]
 
     LA, LO = np.meshgrid(LATS, LONS, indexing="ij")
     pts = list(zip(LA.ravel().tolist(), LO.ravel().tolist()))
@@ -98,8 +101,12 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
                           start_date, end_date)
         if start_date and i + chunk < len(pts):
             time.sleep(5)   # rangos largos pesan más en el límite de la API
+        if len(js) != len(sub):
+            raise ValueError("Open-Meteo devolvió una grilla incompleta.")
         for (a, b), j in zip(sub, js):
             h = j["hourly"]
+            if times is not None and times != h["time"]:
+                raise ValueError("Las horas UTC difieren entre puntos de la grilla.")
             times = h["time"]
             ws = np.array(h["wind_speed_10m"], dtype=float)
             wd = np.deg2rad(np.array(h["wind_direction_10m"], dtype=float))
@@ -115,11 +122,21 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
     t = np.array([s.replace("-", "").replace("T", "")[:10] for s in times])
 
     # Horas incompletas (pasa a veces en el último tramo del pronóstico): se descartan
-    ok = ~np.isnan(X).any(axis=(1, 2, 3))
+    ok = np.isfinite(X).all(axis=(1, 2, 3))
     X, t = X[ok], t[ok]
 
     if cache_path and not start_date:
-        np.savez_compressed(cache_path, X=X, times=t)
+        if not len(t):
+            raise ValueError("El pronóstico no contiene horas completas.")
+        with NamedTemporaryFile(dir=os.path.dirname(os.path.abspath(cache_path)), delete=False) as tmp:
+            tmp_path = tmp.name
+        try:
+            with open(tmp_path, "wb") as out:
+                np.savez_compressed(out, X=X, times=t, forecast_hours=forecast_hours, past_hours=past_hours)
+            os.replace(tmp_path, cache_path)
+        finally:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
     return X, t
 
 

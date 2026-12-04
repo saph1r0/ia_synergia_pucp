@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Qasa · Mañanas en la escuela</title><link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script></head>
+<body>
+<a class="skip-link" href="#consulta">Saltar a la consulta</a>
+<header class="topbar"><a class="brand" href="/" aria-label="Qasa, inicio"><span class="brand-mark">Q</span> qasa<span class="brand-note">SynergIA</span></a><span class="topnote">CORDILLERA BLANCA · ÁNCASH</span></header>
+<main>
+<div class="intro">
+  <div><h1>Ingreso escolar</h1><p class="lede">Revisa las condiciones de 06:00 a 08:00 y prepara el aviso para las familias.</p></div>
+  <div class="mode-card"><span class="pill" id="mode">Cargando datos</span><p id="modeDescription" role="status">Preparando escuelas y fechas.</p></div>
+</div>
+<nav class="section-nav" aria-label="Secciones de Qasa"><a href="#consulta">Consulta escolar</a><a href="#ugel">Vista UGEL</a><a href="#observacion">Observación</a></nav>
+<noscript><p class="error">Activa JavaScript para consultar las escuelas.</p></noscript>
+<p id="queryStatus" class="sr-only" role="status"></p>
+<p id="error" class="error" role="alert" hidden></p>
+<section class="workspace" id="consulta" aria-label="Consulta escolar">
+<aside class="panel controls"><h2>Elegir escuela y fecha</h2><label for="province">Provincia</label><select id="province"><option value="">Todas las provincias</option></select><label for="school">Escuela</label><select id="school" disabled><option>Cargando escuelas…</option></select><label for="date">Fecha de la mañana</label><select id="date" disabled><option>Cargando fechas…</option></select><p class="helper">Todas las horas se muestran en hora de Perú (UTC−5).</p><button id="consult" class="primary" disabled>Actualizar consulta</button><div class="source-note"><strong>Ubicaciones del padrón oficial</strong><p id="catalogNote">Cargando fuente.</p><a id="sourceLink" target="_blank" rel="noopener">Ver fuente MINEDU</a></div></aside>
+<div class="results" id="results" aria-busy="true" hidden>
+<section class="panel school-card"><div><p class="eyebrow" id="schoolPlace">ESCUELA SELECCIONADA</p><h2 id="schoolTitle" tabindex="-1">Elige una escuela</h2><p id="schoolMeta" class="muted"></p><p class="print-source" id="printSource"></p></div><div class="source-tags"><span class="date-tag" id="dateTag">—</span><span class="source-tag" id="resultSource"></span></div></section>
+<div class="metrics"><article class="panel metric"><span>Temperatura mínima</span><strong id="temp">—</strong><small id="tempAt">Entre 06:00 y 08:00</small></article><article class="panel metric"><span>Mínima en el entorno</span><strong id="nearTemp">—</strong><small>Centros de celdas a 5 km</small></article><article class="panel metric"><span>Viento máximo</span><strong id="wind">—</strong><small>En la celda de la escuela</small></article></div>
+<section class="panel chart-panel"><div class="section-head"><div><h2>Condiciones por hora</h2></div><span class="legend"><i></i> Temperatura de la celda</span></div><div id="chart" class="chart"></div><div class="table-wrap"><table><caption class="sr-only">Condiciones por hora en la escuela</caption><thead><tr><th>Hora</th><th>Temperatura</th><th>Humedad</th><th>Viento</th></tr></thead><tbody id="hourRows"></tbody></table></div></section>
+<section class="panel message-panel" aria-labelledby="messageTitle">
+  <h2 id="messageTitle">Preparar aviso para las familias</h2>
+  <p id="decisionHelp" class="helper"></p>
+  <div class="decision-fields">
+    <div><label for="decision">Decisión de la escuela</label>
+      <select id="decision"><option value="">Solo condiciones meteorológicas</option><option value="habitual">Mantener el horario habitual</option><option value="ajustado">Comunicar un horario ajustado</option></select>
+    </div>
+    <div id="arrivalField" hidden><label for="arrival">Nueva hora de ingreso</label><input type="time" id="arrival" aria-describedby="decisionHelp"></div>
+  </div>
+  <p class="message-label">Vista previa del aviso</p>
+  <pre id="message">Consulta una escuela para preparar el aviso.</pre>
+  <div class="actions">
+    <button id="copy" class="primary" disabled>Copiar aviso</button>
+    <button id="share" class="secondary" hidden disabled>Compartir aviso</button>
+    <button id="print" class="text-button" disabled>Imprimir / guardar PDF</button>
+    <button id="download" class="text-button" disabled>Descargar datos</button>
+  </div>
+  <p id="copyStatus" class="helper" role="status"></p>
+</section>
+<details class="panel details"><summary>Qué representa esta consulta</summary><p id="gridNote"></p><ul id="limitations"></ul></details>
+</div></section>
+<section class="panel overview" id="ugel"><div class="section-head"><div><h2>Vista UGEL</h2></div><span id="schoolCount" class="date-tag">—</span></div><p class="helper">Ordenadas por temperatura mínima de la fecha consultada. Es una comparación de condiciones, sin semáforo de riesgo calibrado.</p><div class="overview-grid"><div id="map" class="map"></div><div class="table-wrap overview-table"><table><caption class="sr-only">Escuelas ordenadas por temperatura</caption><thead><tr><th>Escuela / distrito</th><th>Mínima</th><th></th></tr></thead><tbody id="overviewRows"></tbody></table></div></div></section>
+<section class="panel feedback" id="observacion"><div><h2>¿Qué ocurrió en esa mañana?</h2><p class="helper">Registro local voluntario para la escuela y fecha consultadas. No se usa para entrenar el modelo ni se envía a terceros.</p></div><form id="feedbackForm"><p id="feedbackContext" class="helper"></p><label for="frost">Escarcha observada</label><select id="frost"><option value="sin_registro">Sin registro</option><option value="si">Sí hubo escarcha</option><option value="no">No hubo escarcha</option></select><label for="schedule">Horario de ingreso</label><select id="schedule"><option value="sin_registro">Sin registro</option><option value="habitual">Se mantuvo el horario</option><option value="retrasado">Se retrasó el ingreso</option></select><button id="saveFeedback" class="secondary" disabled>Guardar observación local</button><p id="feedbackStatus" role="status" class="helper"></p></form></section>
+<footer><strong>Qasa · SynergIA</strong><span>Hora de Perú · UTC−5</span></footer>
+</main></body></html>
