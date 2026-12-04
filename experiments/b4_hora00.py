@@ -135,7 +135,7 @@ def main():
             m = np.concatenate([pos[ud[i]] for i in rng.integers(0, len(ud), len(ud))])
             bs.append(sc(P1[m], YY[m]) - sc(P0[m], YY[m]))
         lo, hi = np.percentile(bs, [5, 95]); neg = sum(v < 0 for v in dk.values())
-        print(f"{nom}: Δ F1 {dk['F1']:+.4f}  Δ F2 {dk['F2']:+.4f}  Δ F3 {dk['F3']:+.4f} | 46 días Δ {obs:+.4f} "
+        print(f"{nom}: Δ F1 {dk['F1']:+.4f}  Δ F2 {dk['F2']:+.4f}  Δ F3 {dk['F3']:+.4f} | 46 días Δ {obs:+.5f} "
               f"IC90 [{lo:+.4f}, {hi:+.4f}] P(Δ>0) {np.mean(np.array(bs) > 0):.2f} -> "
               f"{'PASA' if lo > 0 and neg <= 1 else 'NO PASA'}", flush=True)
 
