@@ -29,9 +29,14 @@ from a5_control_f1 import CANALES, F1_MIEMBROS  # noqa: E402
 F1_FNO = {"fno": "oof/fno_v1_f1.npz", "fno_u2": "oof/fno_u2_f1.npz", "fno_u2w": "oof/fno_u2w_f1.npz"}
 
 
+F1_EXTRA = {}                                       # ruta F2F3 -> ruta F1 (candidatos de --mas con F1 aparte)
+
+
 def leer_f1(ruta, i1):
     """Lee las horas i1 de un .npz de miembro (oof_idx) o de un archivo de base con {F}_val_idx/{F}_val_P."""
     z = np.load(os.path.join(AQUI, ruta))
+    if ruta in F1_EXTRA and not np.isin(i1, z["oof_idx"]).all():
+        return leer(F1_EXTRA[ruta], i1)
     for F in ("F1", "F2", "F3"):
         if f"{F}_val_idx" in z.files and np.isin(i1, z[f"{F}_val_idx"]).all():
             pos = {k: i for i, k in enumerate(z[f"{F}_val_idx"])}
@@ -47,7 +52,10 @@ def main():
     ap.add_argument("--hora", type=int, default=0)
     ap.add_argument("--mas", action="append", default=[], help="candidato extra a la hora: nombre=oof/X.npz (repetible)")
     a = ap.parse_args()
-    EXTRAS.update(dict(m.split("=", 1) for m in a.mas))
+    for m in a.mas:                                  # nombre=oof_F2F3.npz[,oof_F1.npz]
+        n, r = m.split("=", 1); EXTRAS[n] = r.split(",")[0]
+        if "," in r:
+            F1_EXTRA[r.split(",")[0]] = r.split(",")[1]
     d = D.cargar()
     fs = {x["nombre"]: x for x in D.folds()}
     idx = np.concatenate([fs["F2"]["val_eval"], fs["F3"]["val_eval"]])
