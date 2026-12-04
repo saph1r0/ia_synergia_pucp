@@ -246,8 +246,11 @@ class FNO2d(nn.Module):
     """Pista 2 (paso atrás): Fourier Neural Operator con núcleo local (Li et al. 2021; Liu-Schiaffini et al. 2024).
     Cada capa: x + drop(GELU(espectral(x) + 1×1(x) + 3×3 en profundidad(x))). Ve todo el dominio por frecuencias en vez
     de vecindarios y escalas como la U-Net. Mismas entradas extra (mapa estático, codificador GFS 17×13); salida en cero."""
-    def __init__(self, cin, ancho=32, m1=12, m2=10, capas=4, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, pad=8, **_):
+    def __init__(self, cin, ancho=32, m1=12, m2=10, capas=4, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, pad=8,
+                 dann=False, **_):
         super().__init__()
+        # DANN: mismo clasificador de dominio que la U-Net, sobre las features de la última capa espectral promediadas
+        self.dom = nn.Sequential(nn.LayerNorm(ancho), nn.Linear(ancho, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
         self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
         cin = cin + n_static
         self.enc17 = None
@@ -265,7 +268,8 @@ class FNO2d(nn.Module):
         self.proj = nn.Sequential(nn.Conv2d(ancho, 128, 1), nn.GELU(), nn.Conv2d(128, 4, 1))
         nn.init.zeros_(self.proj[-1].weight); nn.init.zeros_(self.proj[-1].bias)
 
-    def forward(self, x, g=None):
+    def cuello(self, x, g=None):
+        """Features de la última capa espectral, recortadas al dominio (DANN)."""
         if self.enc17 is not None:
             z = self.enc17(g)
             z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
@@ -275,7 +279,12 @@ class FNO2d(nn.Module):
         x = F.pad(self.lift(x), (0, self.pad, 0, self.pad))          # relleno contra la periodicidad de la FFT
         for e, p, l in zip(self.esp, self.pw, self.loc):
             x = x + self.drop(F.gelu(e(x) + p(x) + l(x)))
-        return self.proj(x[..., :70, :35])
+        return x[..., :70, :35]
+
+    def forward(self, x, g=None, con_cuello=False):
+        c = self.cuello(x, g)
+        o = self.proj(c)
+        return (o, c) if con_cuello else o
 
 
 class ConvGRU(nn.Module):
@@ -604,7 +613,8 @@ def entrenar(Dt, args, semilla, evaluar=True):
     fno = [int(v) for v in getattr(args, "fno", "").split(",") if v]
     if fno:
         net = FNO2d(Xa.shape[1], ancho=fno[0], m1=fno[1], m2=fno[2], capas=fno[3], drop=args.drop, n_static=args.static,
-                    n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1]).to(DEV)
+                    n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
+                    dann=bool(getattr(args, "dann", 0.0))).to(DEV)
     else:
         dann, film = getattr(args, "dann", 0.0), getattr(args, "film_hora", False)
         extra = {"film_hora": Dt["i_hora"] if film else None, "dann": bool(dann)} if (dann or film) else {}
@@ -612,7 +622,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
                                     n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                                     n_atencion=getattr(args, "atencion", 0),
                                     **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {}), **extra).to(DEV)
-    dann = 0.0 if fno else getattr(args, "dann", 0.0)
+    dann = getattr(args, "dann", 0.0)
     if dann:                                                  # DANN: pool del dominio objetivo y su propio generador
         XT = Dt["XT"].to(DEV); GT = None if Dt["GT"] is None else Dt["GT"].to(DEV)
         g_dom = torch.Generator(device="cpu").manual_seed(10_000 + semilla)   # no altera el orden de los lotes
@@ -935,8 +945,9 @@ def main():
               peso_regimen=a.peso_regimen, todas=a.pred_todas, peso_viento=a.peso_viento,
               pseudo=a.pseudo, pseudo_peso=a.pseudo_peso, dann_obj=a.dann_objetivo if a.dann else "")
     if a.dann or a.film_hora:                            # implementados solo en la U-Net y la rama de pérdida estándar
-        assert not (a.fno or a.plana or a.ncl or a.recurrente or a.cmixup or a.sam), \
-            "--dann / --film-hora solo con la U-Net (sin --fno, --plana, --ncl, --recurrente, --cmixup ni --sam)"
+        assert not (a.plana or a.ncl or a.recurrente or a.cmixup or a.sam), \
+            "--dann / --film-hora no se combinan con --plana, --ncl, --recurrente, --cmixup ni --sam"
+        assert not (a.film_hora and a.fno), "--film-hora solo con la U-Net (DANN sí funciona con la FNO)"
     if a.film_hora:
         assert "hora" in feats, "--film-hora necesita el feature 'hora' en --feats"
     if a.dann:

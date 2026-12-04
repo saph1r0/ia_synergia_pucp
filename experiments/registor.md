@@ -1044,3 +1044,21 @@ t3c, F2/F3, semillas 0–2, pareado con `o_t3c_tta`; `a10` ahora también inform
   ≥ −0.001 en cada fold y ponderado ≥ +0.001 en ambos → F1 → finales.
   **Ningún envío con DANN sin confirmar antes con la organización** que se puede usar el GFS del test sin etiquetas en el
   entrenamiento: las bases públicas (README del repo del evento) no lo dicen; es la misma consulta pendiente de I7.
+- **Resultado FiLM con la hora (`pd_t3c_film`):** sola F2 0.4924 / F3 0.4846; pareada con `o_t3c_tta` −0.0005 / **−0.0066**
+  → **no pasa**. En el #17 (reemplazando t3c) +0.0001 / −0.0006. La hora ya entra bien como canal; modularla empeora F3.
+- **Resultado DANN λ 0.1 (`pd_t3c_dann01`):** pérdida de dominio 0.680–0.690 (el clasificador ya no separa train y test).
+  Sola F2 0.4934 / F3 0.4934; pareada +0.0006 / +0.0021 (cribado de c6 no pasa), pero **el miembro solo contra
+  `o_t3c_tta` da juez normal +0.0018 / +0.0024 y ponderado al test +0.0025 / +0.0045 → pasa la etapa 1 por (b)**.
+  En el #17 reemplazando t3c (peso chico): normal +0.0004 / +0.0006, ponderado +0.0006 / +0.0006. → **Etapa 2**:
+  `vesp_dann01` (U,V) y `rht_dann01` (RH,T), 5 semillas como sus referencias (`f_vesp_uv5`, `rht_5s_only`); el de RH,T en
+  la T4 de Kaggle (`train/kaggle_cola.ipynb`, trabajo `rht_dann01`). Además DANN en la FNO (`m7 --fno ... --dann`, ahora
+  implementado): `fno_dann01` pareado con `fno_v1`, misma regla de la etapa 1 (miembro solo contra su referencia).
+
+## Objetivo 0.53 en el LB (4-12, pedido de Mauricio) · hasta 25 iteraciones
+Cada iteración: idea → implementación → juez local (reglas de arriba) → envío solo si mejora (≥ +0.001 del juez sobre la
+mezcla vigente) → commit, push y fila en `HISTORIAL_LB.md`. Punto de partida: #18 (LB 0.51506), mezcla del #17 (CV 0.5048).
+
+| # | idea | resultado | |
+|---|---|---|---|
+| 1 | B1 · posproceso del viento sobre los OOF (`b1_posproceso.py`): mezcla polar, α global, por hora, por régimen, por velocidad; GFS como miembro | todas ≤ +0.0002 en un fold y negativas en el otro; α ajustado ≤ 1 (0.968 / 1.000): la velocidad corta de la mezcla es la contracción que minimiza el MSE | ❌ |
+| 2 | DANN λ 0.1 en t3c (D.1) | pasa la etapa 1 (miembro solo: normal +0.0018 / +0.0024, ponderado +0.0025 / +0.0045) → etapa 2 | ⏳ |
