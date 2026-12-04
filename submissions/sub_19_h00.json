@@ -1,0 +1,146 @@
+{
+ "modelos": [
+  "t3c=oof/t3c_5s.npz:oof/t3c_10s_test.npz",
+  "b3=oof/b3_gfs17.npz:oof/b3_10s_test.npz",
+  "u3=oof/t3a_5s.npz:oof/u3_10s_test.npz",
+  "u2=oof/unet_ema_5s_full.npz:oof/u2_10s_test.npz",
+  "vesp=oof/f_vesp_uv5.npz:oof/vesp_10s_uv_test.npz",
+  "rht=oof/rht_5s_only.npz:oof/rht_10s_only_test.npz",
+  "fno=oof/fno_v1.npz:oof/fno_v1_10s_test.npz",
+  "fno_u2=oof/fno_u2.npz:oof/fno_u2_10s_test.npz",
+  "fno_u2w=oof/fno_u2w.npz:oof/fno_u2w_10s_test.npz"
+ ],
+ "pesos": {
+  "RH": {
+   "t3c": 0.1099,
+   "b3": 0.0843,
+   "u3": 0.0,
+   "u2": 0.0,
+   "vesp": 0.1099,
+   "rht": 0.3817,
+   "fno": 0.1546,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.1596
+  },
+  "T": {
+   "t3c": 0.0475,
+   "b3": 0.0,
+   "u3": 0.0291,
+   "u2": 0.0,
+   "vesp": 0.0475,
+   "rht": 0.6421,
+   "fno": 0.0,
+   "fno_u2": 0.0248,
+   "fno_u2w": 0.2092
+  },
+  "U": {
+   "t3c": 0.061,
+   "b3": 0.0,
+   "u3": 0.053,
+   "u2": 0.0787,
+   "vesp": 0.4652,
+   "rht": 0.061,
+   "fno": 0.1997,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.0814
+  },
+  "V": {
+   "t3c": 0.128,
+   "b3": 0.0052,
+   "u3": 0.0,
+   "u2": 0.0485,
+   "vesp": 0.3645,
+   "rht": 0.128,
+   "fno": 0.2222,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.1036
+  }
+ },
+ "metodo": "simplex",
+ "grupos": "",
+ "recal_viento": false,
+ "iw": null,
+ "cv": 0.5047671282809545,
+ "folds": [
+  0.5091822150037072,
+  0.5003520415582017
+ ],
+ "recal": null,
+ "base": "submissions/sub_18_fno10s_corr.csv",
+ "hora00": {
+  "candidatos": [
+   "t3c=oof/t3c_5s.npz:oof/t3c_10s_test.npz",
+   "b3=oof/b3_gfs17.npz:oof/b3_10s_test.npz",
+   "u3=oof/t3a_5s.npz:oof/u3_10s_test.npz",
+   "u2=oof/unet_ema_5s_full.npz:oof/u2_10s_test.npz",
+   "vesp=oof/f_vesp_uv5.npz:oof/vesp_10s_uv_test.npz",
+   "rht=oof/rht_5s_only.npz:oof/rht_10s_only_test.npz",
+   "fno=oof/fno_v1.npz:oof/fno_v1_10s_test.npz",
+   "fno_u2=oof/fno_u2.npz:oof/fno_u2_10s_test.npz",
+   "fno_u2w=oof/fno_u2w.npz:oof/fno_u2w_10s_test.npz",
+   "ridge=oof/ridge_M1_24h.npz:test",
+   "ridge_w=oof/ridge_M1w_24h.npz:test",
+   "analogos=oof/analogos_v2_24h.npz:final_val"
+  ],
+  "pesos": {
+   "RH": {
+    "t3c": 0.0,
+    "b3": 0.0883,
+    "u3": 0.0,
+    "u2": 0.0,
+    "vesp": 0.0,
+    "rht": 0.2985,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.2474,
+    "ridge": 0.0,
+    "ridge_w": 0.2896,
+    "analogos": 0.0762
+   },
+   "T": {
+    "t3c": 0.0,
+    "b3": 0.0077,
+    "u3": 0.0,
+    "u2": 0.0,
+    "vesp": 0.0,
+    "rht": 0.056,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.2478,
+    "ridge": 0.0,
+    "ridge_w": 0.1119,
+    "analogos": 0.5766
+   },
+   "U": {
+    "t3c": 0.0187,
+    "b3": 0.144,
+    "u3": 0.0,
+    "u2": 0.0266,
+    "vesp": 0.0098,
+    "rht": 0.0187,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.0799,
+    "ridge": 0.0,
+    "ridge_w": 0.0,
+    "analogos": 0.7022
+   },
+   "V": {
+    "t3c": 0.0209,
+    "b3": 0.068,
+    "u3": 0.0554,
+    "u2": 0.0511,
+    "vesp": 0.0117,
+    "rht": 0.0209,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.0,
+    "ridge": 0.0,
+    "ridge_w": 0.1027,
+    "analogos": 0.6693
+   }
+  },
+  "ajuste": "00 UTC de F1+F2+F3",
+  "validacion": "b4_hora00.py: 46 días Δ +0.0013 IC90 [+0.0008, +0.0021]"
+ }
+}
