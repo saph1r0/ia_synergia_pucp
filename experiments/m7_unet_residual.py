@@ -359,6 +359,10 @@ def especializar(Dt, a):
         lo, hi = (int(x) for x in a.horas_ent.split("-"))
         h = Dt["ma"]["hora_utc"].to_numpy()
         Dt = filtrar(Dt, (h >= lo) & (h <= hi))
+        if getattr(a, "horas_sigma", 0):        # iteración 49: ventana con pesos gaussianos centrados en --horas-centro
+            hh = Dt["ma"]["hora_utc"].to_numpy().astype(np.float64)
+            w = Dt["w_rec"].numpy().astype(np.float64) * np.exp(-0.5 * ((hh - a.horas_centro) / a.horas_sigma) ** 2)
+            Dt = dict(Dt); Dt["w_rec"] = torch.from_numpy((w / w.mean()).astype(np.float32))
     if getattr(a, "peso_fuerte", 0):
         cat = D.catalogo_horas()
         r = cat[cat.conjunto == "train"].set_index("idx").loc[Dt["ma"]["idx"].to_numpy(), "regimen_viento"].to_numpy()
@@ -598,7 +602,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
     sdr = Dt["sdr"].to(DEV)
     Wa = ((1.0 + (args.peso_eval - 1.0) * Dt["eval_a"].float()) * Dt["w_rec"]).to(DEV)
     usar_w = args.peso_eval != 1 or bool(args.vida_media) or bool(args.peso_regimen) or bool(getattr(args, "peso_fuerte", 0)) \
-        or bool(getattr(args, "pseudo", ""))
+        or bool(getattr(args, "pseudo", "")) or bool(getattr(args, "horas_sigma", 0))
     Wv = Dt["wv"].to(DEV) if Dt.get("wv") is not None else None
     Raux = Dt["Raux"].to(DEV) if Dt.get("Raux") is not None else None
     DEMn = None
@@ -902,6 +906,8 @@ def parser():
     ap.add_argument("--aux-relieve", type=float, default=0.0, help="A (plan v6): peso de la tarea auxiliar de relieve")
     ap.add_argument("--plana", type=int, default=0, help="red plana de alta resolución con N bloques (en vez de la U-Net)")
     ap.add_argument("--horas-ent", default="", help="especialista por hora: entrena solo con horas UTC 'a-b' (p. ej. 4-14)")
+    ap.add_argument("--horas-sigma", type=float, default=0.0, help="con --horas-ent: pesos gaussianos por hora (σ en horas)")
+    ap.add_argument("--horas-centro", type=float, default=3.0, help="centro (hora UTC) de los pesos gaussianos")
     ap.add_argument("--peso-fuerte", type=float, default=0.0, help="especialista por régimen: peso de las horas de viento fuerte")
     ap.add_argument("--zona", default="", help="especialista por zona: 'oeste' o 'este' (la pérdida solo cuenta esa vertiente)")
     ap.add_argument("--atencion", type=int, default=0, help="A1: bloques de autoatención en el cuello de la U-Net")
