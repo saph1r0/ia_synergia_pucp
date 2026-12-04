@@ -27,7 +27,8 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 | 16 | + ciclo diario de RH −8 % | 0.51483 | ❌ |
 | 17 | + `fno_u2w` | 0.51503 | ✅ (puesto 6) |
 | 18b | + RH según la anomalía sinóptica | 0.51409 | ❌ funcionaba en may/jun, no en julio |
-| **18** | **#17 con 10 semillas en las 3 FNO** (`sub_18_fno10s_corr`, subido el 3-12) | **0.51506** | ✅ **mejor** (+0.00003: igual que el #17 dentro del ruido; candidato a final por las semillas extra) |
+| 18 | #17 con 10 semillas en las 3 FNO (`sub_18_fno10s_corr`, subido el 3-12) | 0.51506 | ✅ (+0.00003: igual que el #17 dentro del ruido; candidato a final por las semillas extra) |
+| **19** | **#18 + mezcla propia a las 00 UTC** (`sub_19_h00`, 4-12): el WRF se reinicia a las 00 UTC y ahí los pesos globales no sirven; pesos por variable solo para esa hora con ridge y análogos como candidatos (`b4_hora00.py`, `armar_19_h00.py`; 46 días +0.0013, IC90 [+0.0008, +0.0021]) | **0.51564** | ✅ **mejor** (+0.00058) |
 
 ## Dónde está el detalle
 
