@@ -1014,3 +1014,9 @@ ajustado al relieve (barlovento, crestas, desvío) como base nueva, `--sobre mic
 mixup entre horas con residuo parecido, `--cmixup σ`. **J3** SAM (Foret et al. 2021), `--sam ρ`. J1 se juzga como miembro
 nuevo (regla de 46 días contra el #17); J2 y J3, como reemplazo de t3c (≥ +0.002 en F2 y F3 frente a `o_t3c_tta`, y sin
 perder en el juez ponderado al test).
+- **#18 subido (3-12):** LB **0.51506** (#17: 0.51503; +0.00003, dentro del ruido). Mejor envío actual.
+- **Cola J1 (3-12, RTX 3050, ~55 min):** la calibración de MicroMet queda en (gs, gc, gd) = (0, 0, −0.5) en F1, F2 y F3, y la
+  base sola puntúa −0.10 a −0.13. `j1_t3c_mm` sola F2 0.4896 / F3 0.4901 (vs `o_t3c_tta` 0.4916 / 0.4910); regla de 46 días
+  Δ −0.0001, IC90 [−0.0002, −0.0000] → **no pasa**. `j1_fno_mm` F2 0.4826 / F3 0.4677; 46 días Δ +0.0000, IC90 [−0.0000,
+  +0.0000] → **no pasa**. Con la U-Net encima, la base MicroMet no aporta diversidad (el riesgo previsto: la red ya aprende el
+  ajuste al relieve con `viento_relieve` y `dem_desc`). Sin finales de J1 → no hay #19 por J1. Quedan J2 (C-Mixup) y J3 (SAM).
