@@ -67,10 +67,35 @@ class AtencionCuello(nn.Module):
         return c + self.escala * (t.transpose(1, 2).reshape(B, C, H, W) - c)
 
 
+class InvGrad(torch.autograd.Function):
+    """Inversión de gradiente (Ganin y Lempitsky 2015): identidad hacia adelante, −λ·gradiente hacia atrás."""
+    @staticmethod
+    def forward(ctx, x, lam):
+        ctx.lam = lam
+        return x.view_as(x)
+
+    @staticmethod
+    def backward(ctx, g):
+        return -ctx.lam * g, None
+
+
 class UNet(nn.Module):
-    def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0, n_gfs17=0, c_gfs17=20, n_atencion=0, n_aux=0):
+    def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0, n_gfs17=0, c_gfs17=20, n_atencion=0, n_aux=0,
+                 film_hora=None, dann=False):
         super().__init__()
         c1, c2, c3 = base, 2 * base, 4 * base
+        # FiLM con la hora del día (papers_2026 D.3; Perez et al. 2018): γ, β para cada nivel del codificador a partir de
+        # sen/cos de la hora UTC (canales constantes de la entrada, posiciones film_hora). Nunca el día del año: el test
+        # (jul–ago) queda fuera del rango del train. Última capa en cero: al empezar es la U-Net normal.
+        self.i_hora = list(film_hora) if film_hora else None
+        if self.i_hora:
+            self.cs = (c1, c2, c3)
+            self.film = nn.Sequential(nn.Linear(2, 64), nn.GELU(), nn.Linear(64, 2 * (c1 + c2 + c3)))
+            nn.init.zeros_(self.film[-1].weight); nn.init.zeros_(self.film[-1].bias)
+        # DANN (Ganin et al. 2016; Wang, Yadav y Ganguly 2026): clasificador de dominio sobre el cuello promediado.
+        # LayerNorm a la entrada: sin ella, la inversión de gradiente infla la magnitud de las features, el clasificador
+        # queda muy seguro y equivocado (pérdida 15–25 en la prueba de humo) y ese término domina el recorte del gradiente.
+        self.dom = nn.Sequential(nn.LayerNorm(c3), nn.Linear(c3, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
         # mapa estático aprendido (C4): n_static canales propios de cada píxel, empiezan en cero
         self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
         cin = cin + n_static
@@ -102,14 +127,29 @@ class UNet(nn.Module):
         nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
         self.att = AtencionCuello(c3, n_atencion) if n_atencion else None
 
-    def forward(self, x, g=None):                           # x: (b, c, 70, 35); g: (b, 20, 17, 13)
+    def forward(self, x, g=None, con_cuello=False):          # x: (b, c, 70, 35); g: (b, 20, 17, 13)
         a, b, c = self.codificar(x, g)
         c = self.e3(c)
         if self.att is not None:
             c = self.att(c)
-        return self.decodificar(a, b, c)
+        o = self.decodificar(a, b, c)
+        return (o, c) if con_cuello else o                  # DANN: además el cuello (b, c3, 18, 10)
+
+    def cuello(self, x, g=None):
+        """Solo el codificador y el cuello (DANN: features del dominio objetivo, sin decodificar)."""
+        _, _, c = self.codificar(x, g)
+        c = self.e3(c)
+        return self.att(c) if self.att is not None else c
+
+    @staticmethod
+    def _film(t, f):
+        gam, bet = f.chunk(2, 1)
+        return t * (1 + gam[..., None, None]) + bet[..., None, None]
 
     def codificar(self, x, g=None):
+        fh = None
+        if self.i_hora:                                     # sen/cos de la hora: iguales en todo el mapa
+            fh = self.film(x[:, self.i_hora, 0, 0].float()).split([2 * c for c in self.cs], 1)
         if self.enc17 is not None:
             z = self.enc17(g)                                   # (b, n, 17, 13)
             z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
@@ -118,8 +158,14 @@ class UNet(nn.Module):
             x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
         x = F.pad(x, (0, 5, 0, 2), mode="replicate")        # -> 72 × 40 (divisible por 4)
         a = self.e1(self.ent(x))
+        if fh is not None:
+            a = self._film(a, fh[0])
         b = self.e2(self.b1(a))
+        if fh is not None:
+            b = self._film(b, fh[1])
         c = self.b2(b)
+        if fh is not None:
+            c = self._film(c, fh[2])
         if self.glob is not None:
             gam, bet = self.glob(g).chunk(2, 1)
             c = c * (1 + gam[..., None, None]) + bet[..., None, None]
@@ -403,7 +449,7 @@ def pesos_viento(Y, alfa, ref=None):
 
 def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", lead=False, vida_media=None,
              lags=D.LAGS, ctx=False, peso_regimen=None, todas=False, peso_viento=0.0, lags17=None,
-             pseudo="", pseudo_peso=1.0):
+             pseudo="", pseudo_peso=1.0, dann_obj=""):
     """Tensores de entrada/objetivo para un contexto (F1/F2/F3 o 'final').
     sobre='ridge': la red corrige la predicción del ridge (como en la sub #2).
     sobre='gfs'  : la red corrige el GFS(t) interpolado (C1); su salida se escala por la desviación del
@@ -477,7 +523,10 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
            "wv": torch.from_numpy(pesos_viento(Ya, peso_viento)[:, None]) if peso_viento else None,
            "Ba": t(ba[..., 2:4]),                                  # base (ridge/GFS) de U, V en train (S3)
            "eval_a": torch.from_numpy(np.isin(ma["hora_utc"].to_numpy(), D.EVAL_H)),
-           "ev": np.isin(mv["hora_utc"].to_numpy(), D.EVAL_H)}
+           "ev": np.isin(mv["hora_utc"].to_numpy(), D.EVAL_H),
+           # FiLM con la hora: posiciones de sen/cos de la hora en la entrada (pedir() va primero, los extras después)
+           "i_hora": [ma.attrs["canales"].index(c) for c in ("hora_sin", "hora_cos")] if "hora" in feats else [],
+           "XT": None, "GT": None}
     if glob:
         l17 = lags17 or lags                               # S0: historia más larga solo en el GFS grueso 17×13
         Ga = gfs_crudo("train", ma["idx"].to_numpy(), l17)
@@ -485,7 +534,28 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         mu = Ga.astype(np.float64).mean((0, 2, 3), keepdims=True); sd = Ga.astype(np.float64).std((0, 2, 3), keepdims=True) + 1e-6
         out["Ga"] = torch.from_numpy(((Ga - mu) / sd).astype(np.float32))
         out["Gv"] = torch.from_numpy(((Gv - mu) / sd).astype(np.float32))
-    if pseudo:                                              # pseudo-etiquetas (Noisy Student, Xie et al. 2020)
+    if dann_obj:
+        # DANN: entradas del dominio objetivo SIN etiquetas. 'test' = GFS de jul–ago (en la CV también: es el cambio que
+        # interesa); 'val' = el bloque val del fold (simulación con un cambio pequeño). TODAS las horas: si el objetivo
+        # tuviera solo las 8 evaluadas y el train las 24, el clasificador separaría por la hora y DANN borraría esa
+        # información. Normalización: la misma del train del contexto (ma.attrs['norm']), canal por canal.
+        conj_t = "test" if (dann_obj == "test" or contexto == "final") else "val"
+        Xt, _, mt = D.pedir(conj_t, fold=None if conj_t == "test" else fold, features=feats, solo_eval=False,
+                            normalizar=False, lags=lags)
+        nrm = ma.attrs["norm"]
+        for j, cn in enumerate(mt.attrs["canales"]):
+            if cn in nrm:
+                Xt[..., j] = (Xt[..., j] - nrm[cn][0]) / nrm[cn][1]
+        if coords:
+            g = np.stack(np.meshgrid(np.linspace(-1, 1, 70), np.linspace(-1, 1, 35), indexing="ij"), -1)
+            Xt = np.concatenate([Xt, np.broadcast_to(g, (len(Xt), 70, 35, 2))], -1)
+        assert Xt.shape[-1] == Xa.shape[-1], f"DANN: {Xt.shape[-1]} canales en el objetivo vs {Xa.shape[-1]} en el train"
+        out["XT"] = t(Xt.astype(np.float32))
+        if glob:
+            Gt = gfs_crudo("test" if conj_t == "test" else "train", mt["idx"].to_numpy(), l17)
+            out["GT"] = torch.from_numpy(((Gt - mu) / sd).astype(np.float32))
+        print(f"DANN ({contexto}): dominio objetivo = {conj_t}, {len(Xt)} horas sin etiquetas", flush=True)
+    if pseudo:                                             # pseudo-etiquetas (Noisy Student, Xie et al. 2020)
         # Las horas evaluadas del bloque val/test entran al entrenamiento con la predicción de un maestro como objetivo.
         # Solo usa las ENTRADAS del val/test (GFS); el maestro nunca vio el objetivo de ese bloque.
         Z = np.load(pseudo if os.path.isabs(pseudo) else os.path.join(AQUI, pseudo))
@@ -536,10 +606,17 @@ def entrenar(Dt, args, semilla, evaluar=True):
         net = FNO2d(Xa.shape[1], ancho=fno[0], m1=fno[1], m2=fno[2], capas=fno[3], drop=args.drop, n_static=args.static,
                     n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1]).to(DEV)
     else:
+        dann, film = getattr(args, "dann", 0.0), getattr(args, "film_hora", False)
+        extra = {"film_hora": Dt["i_hora"] if film else None, "dann": bool(dann)} if (dann or film) else {}
         net = (ParNCL if ncl else (lambda *a_, **k_: RedPlana(*a_, n_bloques=plana, **k_)) if plana else UNet)(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
                                     n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                                     n_atencion=getattr(args, "atencion", 0),
-                                    **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
+                                    **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {}), **extra).to(DEV)
+    dann = 0.0 if fno else getattr(args, "dann", 0.0)
+    if dann:                                                  # DANN: pool del dominio objetivo y su propio generador
+        XT = Dt["XT"].to(DEV); GT = None if Dt["GT"] is None else Dt["GT"].to(DEV)
+        g_dom = torch.Generator(device="cpu").manual_seed(10_000 + semilla)   # no altera el orden de los lotes
+        n_lotes = int(np.ceil(len(Xa) / args.lote))
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
     pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
@@ -566,6 +643,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
     for ep in range(args.epocas):
         net.train()
         perm = torch.randperm(len(Xa), generator=g).to(DEV)
+        ld_ep = []                                            # DANN: pérdida de dominio de la época
         for i in range(0, len(Xa), args.lote):
             b = perm[i:i + args.lote]
             xb = Xa[b]
@@ -616,10 +694,25 @@ def entrenar(Dt, args, semilla, evaluar=True):
                 out = (o1 + o2) / 2
             else:
                 with torch.autocast(DEV, dtype=torch.float16, enabled=amp):
-                    out = net(xb, None if Ga is None else Ga[b])
+                    out = net(xb, None if Ga is None else Ga[b], con_cuello=True) if dann else \
+                        net(xb, None if Ga is None else Ga[b])
+                if dann:
+                    out, cu = out
                 out = out.float()
                 aux, out = out[:, 4:], out[:, :4] * sdr
                 loss = perdida(out, Ra[b], Wa[b] if usar_w else None, None if Wv is None else Wv[b])
+                if dann:                                  # DANN: clasificador de dominio con inversión de gradiente
+                    p_ = (ep * n_lotes + i // args.lote) / (args.epocas * n_lotes)
+                    lam = dann * (2 / (1 + np.exp(-10 * p_)) - 1)          # rampa de Ganin et al. (2016): 0 -> λ
+                    jt = torch.randint(len(XT), (len(b),), generator=g_dom).to(DEV)
+                    with torch.autocast(DEV, dtype=torch.float16, enabled=amp):
+                        ct = net.cuello(XT[jt], None if GT is None else GT[jt])
+                    zs = net.dom(InvGrad.apply(cu.float().mean((2, 3)), lam))
+                    zt = net.dom(InvGrad.apply(ct.float().mean((2, 3)), lam))
+                    ld = 0.5 * (F.binary_cross_entropy_with_logits(zs, torch.zeros_like(zs)) +
+                                F.binary_cross_entropy_with_logits(zt, torch.ones_like(zt)))
+                    loss = loss + ld
+                    ld_ep.append(ld.detach())
                 if aux.shape[1]:                          # A (plan v6): tareas auxiliares
                     k = 0
                     if args.aux_t:                        # residuo de t−1 y t+1 (misma pérdida alineada con el juez)
@@ -645,6 +738,9 @@ def entrenar(Dt, args, semilla, evaluar=True):
                     trial.report(curva[-1][1], ep + 1)
                     if trial.should_prune():
                         raise optuna.TrialPruned()
+    if dann and ld_ep:                                        # ln 2 = 0.693: el clasificador ya no distingue los dominios
+        print(f"  DANN λ={dann} (semilla {semilla}): pérdida de dominio en la última época "
+              f"{torch.stack(ld_ep).mean().item():.3f} (ln 2 = 0.693)", flush=True)
     return (net if ema is None else ema.module), curva
 
 
@@ -768,6 +864,12 @@ def parser():
                     help="J2: ancho de banda σ de C-Mixup (Yao et al. 2022) sobre la media del dominio de Y/c_v; 0 = sin mixup")
     ap.add_argument("--cmixup-alfa", type=float, default=2.0, help="J2: λ ~ Beta(α, α)")
     ap.add_argument("--sam", type=float, default=0.0, help="J3: radio ρ de Sharpness-Aware Minimization (Foret et al. 2021); 0 = sin SAM")
+    ap.add_argument("--dann", type=float, default=0.0,
+                    help="papers_2026 D.1: λ máximo de la inversión de gradiente (DANN, Ganin et al. 2016); 0 = sin DANN")
+    ap.add_argument("--dann-objetivo", default="test", choices=["test", "val"],
+                    help="dominio objetivo sin etiquetas: GFS del test (jul–ago) o el bloque val del fold (simulación)")
+    ap.add_argument("--film-hora", action="store_true",
+                    help="papers_2026 D.3: FiLM del codificador con sen/cos de la hora UTC (requiere el feature 'hora')")
     ap.add_argument("--ridge", default=RIDGE24, help="archivo del ridge de 24 h (p. ej. oof/ridge_M1w_24h.npz)")
     ap.add_argument("--lead", action="store_true", help="canal h/23 de horas desde el reinicio del WRF (C2)")
     ap.add_argument("--static", type=int, default=0, help="canales del mapa estático aprendido (C4)")
@@ -831,7 +933,15 @@ def main():
     kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, ctx=a.contexto,
               lags17=tuple(int(x) for x in a.lags17.split(",")) if a.lags17 else None,
               peso_regimen=a.peso_regimen, todas=a.pred_todas, peso_viento=a.peso_viento,
-              pseudo=a.pseudo, pseudo_peso=a.pseudo_peso)
+              pseudo=a.pseudo, pseudo_peso=a.pseudo_peso, dann_obj=a.dann_objetivo if a.dann else "")
+    if a.dann or a.film_hora:                            # implementados solo en la U-Net y la rama de pérdida estándar
+        assert not (a.fno or a.plana or a.ncl or a.recurrente or a.cmixup or a.sam), \
+            "--dann / --film-hora solo con la U-Net (sin --fno, --plana, --ncl, --recurrente, --cmixup ni --sam)"
+    if a.film_hora:
+        assert "hora" in feats, "--film-hora necesita el feature 'hora' en --feats"
+    if a.dann:
+        assert not (a.pseudo or a.ridge_in or a.lead or a.contexto or a.bolsas or a.tta or a.perdida_viento), \
+            "--dann no se combina con --pseudo, --ridge-in, --lead, --contexto, --bolsas, --tta ni --perdida-viento"
     if a.pseudo:                                         # combinaciones no implementadas con pseudo-etiquetas
         assert not (a.bolsas or a.aux_t or a.peso_viento or a.recurrente or a.tta or a.pred_todas), \
             "--pseudo no se combina con --bolsas, --aux-t, --peso-viento, --recurrente, --tta ni --pred-todas"

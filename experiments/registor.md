@@ -1026,3 +1026,21 @@ perder en el juez ponderado al test).
   - `j3_t3c_sam05` (SAM ρ 0.05): F2 0.4858 / F3 0.4840, pareada −0.0083 → **no pasa**. `j3_t3c_sam02`: F2 0.4872 / F3 0.4848,
     pareada −0.0084 → **no pasa** (SAM pierde ajuste en ambos folds; con EMA ya hay suficiente regularización).
   - **Plan J cerrado: ninguna de las tres ideas pasa. No hay #19. Modelo final: #18 (LB 0.51506), con #17 (0.51503) como 2.º.**
+
+### Pendientes de papers_2026.md (4-12, ~03:30) · escrito ANTES de correr
+Implementado en `m7`: **`--film-hora`** (D.3: FiLM de los 3 niveles del codificador con sen/cos de la hora UTC, nunca el
+día del año; última capa en cero) y **`--dann λ`** (D.1, Wang, Yadav y Ganguly 2026: clasificador de dominio con
+inversión de gradiente sobre el cuello promediado, rampa de Ganin 0 → λ, LayerNorm a la entrada del clasificador porque
+sin ella la pérdida de dominio se disparaba a 15–25 en la prueba de humo). Dominio objetivo por defecto: **el GFS del test
+(jul–ago), las 24 horas**, también en la CV, porque es el cambio que interesa (`--dann-objetivo val` = bloque val del fold).
+Diagnóstico D.2 en `experiments/d11_viento_descendente.py`. Cola: `experiments/colas/cola_papers.sh` (configuración de
+t3c, F2/F3, semillas 0–2, pareado con `o_t3c_tta`; `a10` ahora también informa el miembro solo contra su referencia).
+- **FiLM con la hora (reemplazo de t3c, como J2/J3):** cribado de `c6` ≥ +0.002 en F2 **y** en F3. Si pasa → vesp y rht
+  con `--film-hora` → mezcla con los reemplazos ≥ +0.001 en F2 y F3 sobre el #17 (`a10`, juez normal) → F1 (Δ ≥ 0) →
+  finales de 10 semillas.
+- **DANN λ 0.1 y 0.3 (la razón es el test):** pasa la etapa 1 si (a) el cribado de `c6` da ≥ +0.002 en F2 y F3, o (b) el
+  miembro solo contra `o_t3c_tta` da juez normal ≥ −0.001 en cada fold **y** juez ponderado al test ≥ +0.002 en ambos.
+  Etapa 2: vesp y rht con el mismo λ → mezcla del #17 con los reemplazos (`a10`): normal ≥ +0.001 en ambos, o normal
+  ≥ −0.001 en cada fold y ponderado ≥ +0.001 en ambos → F1 → finales.
+  **Ningún envío con DANN sin confirmar antes con la organización** que se puede usar el GFS del test sin etiquetas en el
+  entrenamiento: las bases públicas (README del repo del evento) no lo dicen; es la misma consulta pendiente de I7.

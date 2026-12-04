@@ -68,6 +68,12 @@ def main():
         n = spec.split("=", 1)[0]
         s = {nf: D.score(M1[n][fo == nf], Y[fo == nf])["score_oficial"] for nf in ("F2", "F3")}
         print(f"  {n} solo: F2 {s['F2']:.4f} F3 {s['F3']:.4f}")
+        if n in M0 and M0[n] is not M1[n]:                # el miembro solo contra su referencia, con los dos jueces
+            sc = lambda P, nf, w=None: D.score(P[fo == nf], Y[fo == nf], w=w)["score_oficial"]
+            dn = [sc(M1[n], nf) - sc(M0[n], nf) for nf in ("F2", "F3")]
+            dp = [sc(M1[n], nf, wj[fo == nf]) - sc(M0[n], nf, wj[fo == nf]) for nf in ("F2", "F3")]
+            print(f"  {n} solo vs su referencia: juez normal Δ F2 {dn[0]:+.4f} Δ F3 {dn[1]:+.4f} | "
+                  f"ponderado al test Δ F2 {dp[0]:+.4f} Δ F3 {dp[1]:+.4f}")
 
 
 if __name__ == "__main__":
