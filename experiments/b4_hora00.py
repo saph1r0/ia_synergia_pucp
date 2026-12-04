@@ -50,6 +50,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sub", default="submissions/sub_17_fno_u2w_corr.json")
     ap.add_argument("--hora", type=int, default=0)
+    ap.add_argument("--nuevo", action="append", default=[],
+                    help="miembro nuevo de la mezcla GLOBAL (todas las horas): nombre=oof_F2F3.npz,oof_F1.npz (repetible)")
     ap.add_argument("--mas", action="append", default=[], help="candidato extra a la hora: nombre=oof/X.npz (repetible)")
     a = ap.parse_args()
     for m in a.mas:                                  # nombre=oof_F2F3.npz[,oof_F1.npz]
@@ -103,16 +105,24 @@ def main():
     print("F1 (pesos de F2+F3): " + " | ".join(f"{k} {v:.4f} (Δ {v - f1['base']:+.4f}; {a.hora:02d} UTC {f1_00[k]:.4f})"
                                                 for k, v in f1.items()))
     # regla de 46 días (como a7): F2 con pesos de F3, F3 con pesos de F2, F1 con pesos de F2+F3; bootstrap por días
-    for nom, c, c1 in (("00 propio", M, M1), ("00 propio + extras", M + X, M1 + X1)):
+    # con --nuevo, la variante usa M + nuevos en la mezcla global (y como candidatos de la hora); la base sigue siendo M
+    N = [leer(r.split(",")[0], idx) for r in (x.split("=", 1)[1] for x in a.nuevo)]
+    N1 = [leer(r.split(",")[1], i1) for r in (x.split("=", 1)[1] for x in a.nuevo)]
+    if a.nuevo:
+        print("miembros nuevos de la mezcla global:", [x.split("=")[0] for x in a.nuevo])
+    MN, MN1 = M + N, M1 + N1
+    for nom, c, c1 in (("00 propio", MN, MN1), ("00 propio + extras", MN + X, MN1 + X1)):
         P0, P1, YY, dias, dk = [], [], [], [], {}
         for te, mt in (("F2", fo == "F3"), ("F3", fo == "F2"), ("F1", todo)):
             if te == "F1":
-                Mb, cb, he, Ye, ie = M1, c1, h1, Y1, i1
+                Mb, MNb, cb, he, Ye, ie = M1, MN1, c1, h1, Y1, i1
             else:
                 me = fo == te
-                Mb, cb, he, Ye, ie = [m[me] for m in M], [m[me] for m in c], h0[me], Y[me], idx[me]
+                Mb, MNb, cb = [m[me] for m in M], [m[me] for m in MN], [m[me] for m in c]
+                he, Ye, ie = h0[me], Y[me], idx[me]
             p0 = mezcla(Mb, [E.mejores_pesos(M, Y, mt, k) for k in range(4)])
-            p1 = p0.copy(); p1[he] = mezcla([m[he] for m in cb], [E.mejores_pesos(c, Y, mt & h0, k) for k in range(4)])
+            p1 = mezcla(MNb, [E.mejores_pesos(MN, Y, mt, k) for k in range(4)]) if N else p0.copy()
+            p1[he] = mezcla([m[he] for m in cb], [E.mejores_pesos(c, Y, mt & h0, k) for k in range(4)])
             p0, p1 = D.recorte_fisico(p0), D.recorte_fisico(p1)
             dk[te] = D.score(p1, Ye)["score_oficial"] - D.score(p0, Ye)["score_oficial"]
             P0.append(p0); P1.append(p1); YY.append(Ye); dias += [f"{te}{x[:8]}" for x in d["ttr"][ie]]
