@@ -1,0 +1,104 @@
+"""
+B7 · Paquete de especialistas por hora sobre el #20 (objetivo 0.53, 2.ª tanda). El especialista de la hora h (t3c entrenada
+solo con h−2..h+2) no es mejor que t3c en su hora, pero suma por diversidad en una mezcla de esa hora (iteración 27:
+03 UTC +0.0007 en 46 días). Este script evalúa varias horas a la vez.
+
+Base = #20: mezcla global (10 miembros, pesos por variable) + a las 00 UTC mezcla propia con ridge, ridge_w, análogos y h00.
+Variantes, solo en las horas con especialista (las demás quedan como el #20):
+  mezcla   pesos propios de la hora con los 10 miembros + ridge, ridge_w, análogos + el especialista
+  alfa     P = P_base + α_v·(S_h − P_base), un α por variable y hora (mínimos cuadrados, recortado a [0, 1])
+Pesos y α ajustados en un fold y evaluados en otro (F2 con F3, F3 con F2, F1 con F2+F3); regla de 46 días como a7.
+
+Uso: python experiments/b7_especialistas_hora.py 3=oof/h03.npz,oof/h03_f1.npz [9=oof/h09.npz,oof/h09_f1.npz ...]
+"""
+import json
+import os
+import sys
+
+import numpy as np
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import datos as D  # noqa: E402
+import m10_ensamble as E  # noqa: E402
+from a4_miembro_nuevo import leer  # noqa: E402
+from a5_control_f1 import CANALES, F1_MIEMBROS  # noqa: E402
+from b1_posproceso import mezcla  # noqa: E402
+from b4_hora00 import EXTRAS, F1_FNO, leer_f1  # noqa: E402
+
+H00 = ("oof/h00.npz", "oof/h00_f1.npz")
+
+
+def main():
+    esp = {int(a.split("=")[0]): a.split("=")[1].split(",") for a in sys.argv[1:]}
+    d = D.cargar()
+    fs = {x["nombre"]: x["val_eval"] for x in D.folds()}
+    ch = D.catalogo_horas(); ch = ch[ch.conjunto == "train"].set_index("idx")
+    mods = [m.split("=", 1) for m in json.load(open(os.path.join(AQUI, "..", "submissions/sub_20_global.json")))["modelos"]]
+    M, X, S, Y, H, dias = {}, {}, {}, {}, {}, {}
+    for F in ("F1", "F2", "F3"):
+        i = fs[F]
+        Mf = {n: leer_f1(r.split(":")[0] if F != "F1" else {**F1_MIEMBROS, **F1_FNO}[n], i) for n, r in mods}
+        if F == "F1":
+            for n, c in CANALES.items():
+                otros = [k for k in range(4) if k not in c]; Mf[n][..., otros] = Mf["t3c"][..., otros]
+        M[F] = [D.recorte_fisico(m) for m in Mf.values()]
+        X[F] = [D.recorte_fisico(leer_f1(r, i)) for r in EXTRAS.values()]
+        S[F] = {0: D.recorte_fisico(leer(H00[F == "F1"], i))}
+        for h, (r23, r1) in esp.items():
+            S[F][h] = D.recorte_fisico(leer(r1 if F == "F1" else r23, i))
+        Y[F] = d["Ytr"][i]; H[F] = ch.loc[i, "hora_utc"].to_numpy(); dias[F] = np.array([f"{F}{t[:8]}" for t in d["ttr"][i]])
+
+    def cat(dic, folds, j=None):
+        return np.concatenate([dic[F] if j is None else dic[F][j] for F in folds])
+
+    def predecir(te, tr, modo):
+        """Predicción de `te` con parámetros ajustados en los folds `tr`."""
+        nM = len(mods)
+        Mt = [cat(M, tr, j) for j in range(nM)]; Xt = [cat(X, tr, j) for j in range(len(EXTRAS))]
+        Yt, Ht = cat(Y, tr), cat(H, tr)
+        St = {h: np.concatenate([S[F][h] for F in tr]) for h in S[te]}
+        P = mezcla(M[te], [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+        horas = [0] + (list(esp) if modo != "base" else [])
+        for h in horas:
+            he, ht = H[te] == h, Ht == h
+            if h == 0 or modo == "mezcla":
+                C = Mt + Xt + [St[h]]; Ce = M[te] + X[te] + [S[te][h]]
+                W = [E.mejores_pesos(C, Yt, ht, k) for k in range(4)]
+                P[he] = mezcla([c[he] for c in Ce], W)
+            else:                                            # alfa sobre la base de esa hora
+                Pt = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+                for k in range(4):
+                    dlt = (St[h][ht][..., k] - Pt[ht][..., k]).astype(np.float64)
+                    r = (Yt[ht][..., k] - Pt[ht][..., k]).astype(np.float64)
+                    a = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
+                    P[he, ..., k] = P[he, ..., k] + a * (S[te][h][he][..., k] - P[he, ..., k])
+        return D.recorte_fisico(P)
+
+    planes = (("F2", ["F3"]), ("F3", ["F2"]), ("F1", ["F2", "F3"]))
+    sc = lambda P, Yk: D.score(P, Yk)["score_oficial"]
+    base = {te: predecir(te, tr, "base") for te, tr in planes}
+    YY = np.concatenate([Y[te] for te, _ in planes]); DD = np.concatenate([dias[te] for te, _ in planes])
+    ud = np.unique(DD); pos = {x: np.where(DD == x)[0] for x in ud}
+    for modo in ("mezcla", "alfa"):
+        var = {te: predecir(te, tr, modo) for te, tr in planes}
+        dk = {te: sc(var[te], Y[te]) - sc(base[te], Y[te]) for te, _ in planes}
+        A0 = np.concatenate([base[te] for te, _ in planes]); A1 = np.concatenate([var[te] for te, _ in planes])
+        obs = sc(A1, YY) - sc(A0, YY)
+        rng = np.random.default_rng(0); bs = []
+        for _ in range(400):
+            m = np.concatenate([pos[ud[i]] for i in rng.integers(0, len(ud), len(ud))])
+            bs.append(sc(A1[m], YY[m]) - sc(A0[m], YY[m]))
+        lo, hi = np.percentile(bs, [5, 95]); neg = sum(v < 0 for v in dk.values())
+        porh = []
+        for h in esp:
+            e0 = np.concatenate([base[te][H[te] == h] for te, _ in planes]); e1 = np.concatenate([var[te][H[te] == h] for te, _ in planes])
+            yh = np.concatenate([Y[te][H[te] == h] for te, _ in planes])
+            porh.append(f"{h:02d} UTC {sc(e0, yh):.4f}→{sc(e1, yh):.4f}")
+        print(f"{modo:6s} horas {sorted(esp)}: Δ F1 {dk['F1']:+.4f}  Δ F2 {dk['F2']:+.4f}  Δ F3 {dk['F3']:+.4f} | 46 días Δ "
+              f"{obs:+.5f} IC90 [{lo:+.4f}, {hi:+.4f}] P(Δ>0) {np.mean(np.array(bs) > 0):.2f} -> "
+              f"{'PASA' if lo > 0 and neg <= 1 else 'NO PASA'} | {'; '.join(porh)}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
