@@ -1061,4 +1061,9 @@ mezcla vigente) → commit, push y fila en `HISTORIAL_LB.md`. Punto de partida: 
 | # | idea | resultado | |
 |---|---|---|---|
 | 1 | B1 · posproceso del viento sobre los OOF (`b1_posproceso.py`): mezcla polar, α global, por hora, por régimen, por velocidad; GFS como miembro | todas ≤ +0.0002 en un fold y negativas en el otro; α ajustado ≤ 1 (0.968 / 1.000): la velocidad corta de la mezcla es la contracción que minimiza el MSE | ❌ |
-| 2 | DANN λ 0.1 en t3c (D.1) | pasa la etapa 1 (miembro solo: normal +0.0018 / +0.0024, ponderado +0.0025 / +0.0045) → etapa 2 | ⏳ |
+| 2 | DANN λ 0.1 en t3c (D.1) | etapa 1 pasa (miembro solo: normal +0.0018 / +0.0024, ponderado +0.0025 / +0.0045); F1 solo 0.4980 vs 0.4948 (+0.0032); reemplazo de t3c en la mezcla: F2 +0.0004, F3 +0.0006, F1 (a9) +0.0008 → consistente pero < +0.001 | ❌ (no envío) |
+| 3 | B2 · barrido de las OOF existentes como miembro extra (`b2_barrido_miembros.py`) | mejores `a_bag` +0.0005 / +0.0008 y `fno_media` +0.0003 / +0.0003; ambos negativos en F1 (a7: −0.0033, −0.0014) | ❌ |
+| 4 | DANN λ 0.3 en t3c | miembro solo F2 −0.0028, F3 +0.0016 | ❌ |
+| 5 | DANN λ 0.05 en t3c (Kaggle T4) | miembro solo normal +0.0003 / +0.0013, ponderado +0.0019 / +0.0030; mezcla +0.0002 / +0.0004 | ❌ |
+| 6 | DANN etapa 2: rht (Kaggle) y vesp (local) con DANN λ 0.1, reemplazos en la mezcla | t3c+vesp: normal +0.0004 / +0.0007, ponderado +0.0005 / +0.0005; + rht: −0.0008 / +0.0004 (RH de rht_dann empeora: 8.756 vs 8.64) | ❌ |
+| 7 | DANN λ 0.1 en la FNO (fno_v1) | miembro solo F2 −0.0188, F3 +0.0002 (la FNO pierde estabilidad con el gradiente invertido) | ❌ |

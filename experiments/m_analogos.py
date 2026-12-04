@@ -65,6 +65,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--k", type=int, default=20)
     ap.add_argument("--pca", type=int, default=30)
+    ap.add_argument("--contextos", default="F2,F3,final", help="p. ej. F1,F2,F3,final (F1 para la regla de 46 días)")
     ap.add_argument("--salida", default=os.path.join(AQUI, "oof", "analogos_24h.npz"))
     a = ap.parse_args()
     d = D.cargar()
@@ -74,7 +75,7 @@ def main():
     ts = pd.to_datetime(d["ttr"], format="%Y%m%d%H")
     out, filas = {}, []
     folds = {f["nombre"]: f for f in D.folds()}
-    for c in ["F2", "F3", "final"]:
+    for c in a.contextos.split(","):
         trn = folds[c]["trn"] if c != "final" else np.arange(len(d["ttr"]))
         pca = ajustar_pca(Z_tr_all[trn], a.pca)
         Zp = proyectar(Z_tr_all[trn], pca)
