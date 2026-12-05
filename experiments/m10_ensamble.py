@@ -50,6 +50,9 @@ def _simplex(v):
     return np.maximum(v - c[r] / (r + 1), 0)
 
 
+MU_RIDGE = 0.0                                               # it. 127: μ relativo a la media de diag(G)
+
+
 def mejores_pesos(P, Y, mask, k, px=None, w_h=None):
     """Pesos convexos para la variable k que minimizan el MSE en `mask` (mínimos cuadrados en el
     símplex, resuelto con gradiente proyectado sobre la matriz de Gram m×m: exacto y rápido).
@@ -64,6 +67,8 @@ def mejores_pesos(P, Y, mask, k, px=None, w_h=None):
     else:                                                    # cada hora pesa w_h en todos sus píxeles
         wp = np.repeat(w_h[mask].astype(np.float64), len(y) // int(mask.sum()))
         G = (E * wp[:, None]).T @ E / wp.sum()
+    if MU_RIDGE:                                             # it. 127: penalización L2 sobre los pesos (los reparte)
+        G = G + MU_RIDGE * np.mean(np.diag(G)) * np.eye(len(G))
     w = np.full(len(P), 1 / len(P)); paso = 1 / np.linalg.eigvalsh(G).max()
     for _ in range(200000):
         w_n = _simplex(w - paso * (G @ w))

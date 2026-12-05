@@ -50,6 +50,8 @@ def main():
     fs = {x["nombre"]: x["val_eval"] for x in D.folds()}
     ch = D.catalogo_horas(); ch = ch[ch.conjunto == "train"].set_index("idx")
     mods = [m.split("=", 1) for m in json.load(open(os.path.join(AQUI, "..", "submissions/sub_20_global.json")))["modelos"]]
+    if "--mu-pesos" in sys.argv:                         # it. 127: pesos convexos con penalización L2
+        E.MU_RIDGE = float(sys.argv[sys.argv.index("--mu-pesos") + 1])
     bm = None
     if "--bandas-mezcla" in sys.argv:                    # it. 126: cortes de altura en m, p. ej. 1500,3500
         cortes = [float(x) for x in sys.argv[sys.argv.index("--bandas-mezcla") + 1].split(",")]
