@@ -58,6 +58,11 @@ def ajustar_predecir(Xa, Ya, ta, Xb, tb, ta_all, tb_all, args, ia, ib):
     """Ridge por píxel y variable: entrena con las horas ta de (Xa, Ya) y predice las horas tb de Xb."""
     P = np.zeros((len(tb), 70, 35, 4))
     XLa, XLb = con_lags(Xa, ta, ta_all, args.lags), con_lags(Xb, tb, tb_all, args.lags)
+    dh = getattr(args, "dummies_hora", False) and getattr(args, "hora_obj", None) is not None
+    if dh:                                                 # it. 105: desplazamiento propio de h−1 y h+1 al agrupar horas
+        ha, hb = D.hora(np.asarray(ta_all)[ta]), D.hora(np.asarray(tb_all)[tb])
+        Ha = np.stack([ha == (args.hora_obj - 1) % 24, ha == (args.hora_obj + 1) % 24], 1).astype(np.float64)
+        Hb = np.stack([hb == (args.hora_obj - 1) % 24, hb == (args.hora_obj + 1) % 24], 1).astype(np.float64)
     npc = getattr(args, "pca_global", 0)
     if npc:                                                # it. 102: componentes principales del campo GFS entero (lag 0)
         Za, Zb = Xa[ta].reshape(len(ta), -1).astype(np.float64), Xb[tb].reshape(len(tb), -1).astype(np.float64)
@@ -76,6 +81,8 @@ def ajustar_predecir(Xa, Ya, ta, Xb, tb, ta_all, tb_all, args, ia, ib):
                 B = diseno(XLb, a, b, ia, ib, ent)
                 if npc:
                     A, B = np.concatenate([A, Ga], 1), np.concatenate([B, Gb], 1)
+                if dh:
+                    A, B = np.concatenate([A, Ha], 1), np.concatenate([B, Hb], 1)
                 y = Ya[ta, a, b, v].astype(np.float64)
                 q = wr / wr.sum()
                 mA, my = q @ A, q @ y
@@ -111,6 +118,7 @@ def main():
     ap.add_argument("--hora", type=int, default=0, help="hora UTC del núcleo (0 = arranque del WRF)")
     ap.add_argument("--horas-vecinas", type=int, default=0, help="it. 75: entrena también con las horas a ±n de --hora")
     ap.add_argument("--vapor", action="store_true", help="la RH se ajusta como presión de vapor y se reconvierte con la T predicha")
+    ap.add_argument("--dummies-hora", action="store_true", help="it. 105: indicadoras de h−1 y h+1 al agrupar horas")
     ap.add_argument("--pca-global", type=int, default=0, help="it. 102: n componentes del campo GFS entero como entradas extra")
     ap.add_argument("--base24", default="", help="it. 99: archivo 24 h ({ctx}_{trn,val}_{idx,P}); el núcleo ajusta Y − base")
     ap.add_argument("--explorar", action="store_true", help="solo imprime el score de las 00 UTC por fold")
@@ -121,6 +129,7 @@ def main():
         v, xs = par.split(":")
         ent[D.VARS.index(v)] = [4 if x == "S" else D.VARS.index(x) for x in xs.split(",")]   # it. 97: S = rapidez GFS
     args.ent = ent
+    args.hora_obj = args.hora
     d = D.cargar()
     X, Y, t = d["Xtr"], d["Ytr"], d["ttr"]
     h = D.hora(t)
