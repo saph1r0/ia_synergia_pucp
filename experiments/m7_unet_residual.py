@@ -712,6 +712,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
         ema = torch.optim.swa_utils.AveragedModel(
             net, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema))
     curva = []
+    swa_acc, swa_n = None, 0                                  # it. 141: promedio de pesos desde --swa-desde
     usar_vd = getattr(args, "perdida_viento", "") == "vel_dir"
     Ba = Dt["Ba"].to(DEV) if usar_vd else None
     amp = getattr(args, "amp", False) and DEV != "cpu"
@@ -815,6 +816,16 @@ def entrenar(Dt, args, semilla, evaluar=True):
             opt.step(); sch.step()
             if ema is not None:
                 ema.update_parameters(net)
+        swa_d = getattr(args, "swa_desde", 0)
+        if swa_d and ep + 1 >= swa_d and ((ep + 1 - swa_d) % 5 == 0 or ep + 1 == args.epocas):
+            m_ = net if ema is None else ema.module           # it. 141: instantánea cada 5 épocas desde swa_desde
+            sd_ = {k: v.detach().double().clone() for k, v in m_.state_dict().items()}
+            if swa_acc is None:
+                swa_acc, swa_n = sd_, 1
+            else:
+                for k in swa_acc:
+                    swa_acc[k] += sd_[k]
+                swa_n += 1
         if evaluar and (ep + 1) % args.cada == 0 or ep + 1 == args.epocas:
             if Dt["Yv"] is not None:
                 P = predecir(net if ema is None else ema.module, Xv, Dt["rv"], Gv, sdr)
@@ -851,6 +862,15 @@ def entrenar(Dt, args, semilla, evaluar=True):
     if dann and ld_ep:                                        # ln 2 = 0.693: el clasificador ya no distingue los dominios
         print(f"  DANN λ={dann} (semilla {semilla}): pérdida de dominio en la última época "
               f"{torch.stack(ld_ep).mean().item():.3f} (ln 2 = 0.693)", flush=True)
+    if swa_acc is not None and swa_n > 1:                    # it. 141: modelo con los pesos promediados
+        import copy
+        m_ = copy.deepcopy(net if ema is None else ema.module)
+        ref = m_.state_dict()
+        m_.load_state_dict({k: (swa_acc[k] / swa_n).to(ref[k].dtype) for k in ref})
+        if evaluar and Dt["Yv"] is not None:
+            P = predecir(m_, Xv, Dt["rv"], Gv, sdr)
+            curva.append((f"swa{swa_n}", D.score(P[Dt["ev"]], Dt["Yv"][Dt["ev"]])["score_oficial"]))
+        return m_, curva
     return (net if ema is None else ema.module), curva
 
 
@@ -1025,6 +1045,7 @@ def parser():
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
+    ap.add_argument("--swa-desde", type=int, default=0, help="it. 141: promedia los pesos (EMA) cada 5 épocas desde esta época")
     ap.add_argument("--ridge-extra", default="", help="it. 139: bases de 24 h extra como entrada, separadas por comas")
     ap.add_argument("--vapor", action="store_true", help="it. 132: entrena la RH como presión de vapor (vuelve con la T predicha)")
     return ap
