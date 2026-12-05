@@ -50,6 +50,8 @@ def main():
     fs = {x["nombre"]: x["val_eval"] for x in D.folds()}
     ch = D.catalogo_horas(); ch = ch[ch.conjunto == "train"].set_index("idx")
     mods = [m.split("=", 1) for m in json.load(open(os.path.join(AQUI, "..", "submissions/sub_20_global.json")))["modelos"]]
+    quitar = set(sys.argv[sys.argv.index("--quitar") + 1].split(",")) if "--quitar" in sys.argv else set()
+    nombres = [n for n, _ in mods] + [x.split("=")[0] for x in nuevos]
     M, X, S, Y, H, dias, N = {}, {}, {}, {}, {}, {}, {}
     for F in ("F1", "F2", "F3"):
         i = fs[F]
@@ -73,6 +75,8 @@ def main():
     def predecir(te, tr, modo):
         """Predicción de `te` con parámetros ajustados en los folds `tr`."""
         MM = {F: M[F] + (N[F] if modo != "base" else []) for F in M}   # la variante lleva los miembros nuevos
+        if modo != "base" and quitar:                   # it. 112: poda de miembros (solo en la variante)
+            MM = {F: [m for nm, m in zip(nombres, MM[F]) if nm not in quitar] for F in MM}
         Mt = [cat(MM, tr, j) for j in range(len(MM[te]))]; Xt = [cat(X, tr, j) for j in range(len(EXTRAS))]
         Yt, Ht = cat(Y, tr), cat(H, tr)
         St = {h: np.concatenate([S[F][h] for F in tr]) for h in S[te]}
