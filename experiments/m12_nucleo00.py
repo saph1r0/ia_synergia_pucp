@@ -103,6 +103,7 @@ def main():
     ap.add_argument("--hora", type=int, default=0, help="hora UTC del núcleo (0 = arranque del WRF)")
     ap.add_argument("--horas-vecinas", type=int, default=0, help="it. 75: entrena también con las horas a ±n de --hora")
     ap.add_argument("--vapor", action="store_true", help="la RH se ajusta como presión de vapor y se reconvierte con la T predicha")
+    ap.add_argument("--base24", default="", help="it. 99: archivo 24 h ({ctx}_{trn,val}_{idx,P}); el núcleo ajusta Y − base")
     ap.add_argument("--explorar", action="store_true", help="solo imprime el score de las 00 UTC por fold")
     args = ap.parse_args()
     args.lags = [x if x == "d0" else int(x) for x in args.lags.split(",")]   # it. 79: "d0" = 00 UTC del día
@@ -124,6 +125,12 @@ def main():
         X, Xte = rap(X), rap(Xte)
     post = de_vapor if args.vapor else (lambda P: P)
     ia, ib = vecinos(d, args.k)
+    if args.base24:                                       # it. 99: residuo sobre una base de 24 h (cruzada en trn)
+        zb = np.load(os.path.join(AQUI, args.base24))
+        def base_de(ctx, idx, parte):
+            pos = {k: i for i, k in enumerate(zb[f"{ctx}_{parte}_idx"].tolist())}
+            return zb[f"{ctx}_{parte}_P"][[pos[k] for k in np.asarray(idx).tolist()]].astype(np.float64)
+        conv = a_vapor if args.vapor else (lambda Z: Z.astype(np.float64))
     horas_ent = [(args.hora + j) % 24 for j in range(-args.horas_vecinas, args.horas_vecinas + 1)]
     sal = {}
     for f in D.folds():
@@ -131,7 +138,11 @@ def main():
         tr = np.intersect1d(f["trn"], np.where(np.isin(h, horas_ent))[0])
         ev = np.asarray(f["val_eval"])
         e0 = ev[h[ev] == args.hora]
-        P0 = post(ajustar_predecir(X, Yf, tr, X, e0, t, t, args, ia, ib))
+        if args.base24:
+            Ytmp = Yf.copy(); Ytmp[tr] = Yf[tr] - conv(base_de(F, tr, "trn"))
+            P0 = post(conv(base_de(F, e0, "val")) + ajustar_predecir(X, Ytmp, tr, X, e0, t, t, args, ia, ib))
+        else:
+            P0 = post(ajustar_predecir(X, Yf, tr, X, e0, t, t, args, ia, ib))
         r = np.sqrt(((P0 - Y[e0]) ** 2).reshape(-1, 4).mean(0))
         print(f"{F}: entrenado con {len(tr)} horas de {args.hora:02d} UTC | {args.hora:02d} UTC score {1 - (r / C).mean():.4f} RMSE {np.round(r, 3).tolist()}",
               flush=True)
@@ -143,7 +154,11 @@ def main():
     tr = np.where(np.isin(h, horas_ent))[0]
     te = np.where(D.hora(d["tte"]) == args.hora)[0]
     Pt = D.gfs_interp(d["Xte"]).astype(np.float64)
-    Pt[te] = post(ajustar_predecir(X, Yf, tr, Xte, te, t, d["tte"], args, ia, ib))
+    if args.base24:
+        Ytmp = Yf.copy(); Ytmp[tr] = Yf[tr] - conv(base_de("final", tr, "trn"))
+        Pt[te] = post(conv(base_de("final", te, "val")) + ajustar_predecir(X, Ytmp, tr, Xte, te, t, d["tte"], args, ia, ib))
+    else:
+        Pt[te] = post(ajustar_predecir(X, Yf, tr, Xte, te, t, d["tte"], args, ia, ib))
     ev_te = np.where(D.hora(d["tte"]) % 3 == 0)[0]
     o = os.path.join(AQUI, "oof", args.nombre)
     i23 = np.concatenate([sal["F2"][0], sal["F3"][0]]); P23 = np.concatenate([sal["F2"][1], sal["F3"][1]])
