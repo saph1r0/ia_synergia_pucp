@@ -12,6 +12,7 @@ Pesos y α ajustados en un fold y evaluados en otro (F2 con F3, F3 con F2, F1 co
 Con --bandas n (iteración 33) el esquema α usa un α por variable y por banda de altura (n terciles/cuantiles del DEM).
 Con --solo-alfa se omite la variante «mezcla».
 Con --alfa00 (iteración 46) la variante usa a las 00 UTC el esquema α con h00 en vez de la mezcla propia.
+Con --guardar ruta.npz guarda las predicciones del paquete (P), de la base (B), Y e idx de cada fold.
 Con --mas00 oof23.npz,oof1.npz (iteración 38) la variante agrega ese candidato a la mezcla propia de las 00 UTC (la base no).
 
 Uso: python experiments/b7_especialistas_hora.py 3=oof/h03.npz,oof/h03_f1.npz [9=oof/h09.npz,oof/h09_f1.npz ...] [--bandas 3]
@@ -102,6 +103,10 @@ def main():
     ud = np.unique(DD); pos = {x: np.where(DD == x)[0] for x in ud}
     for modo in (("alfa",) if "--solo-alfa" in sys.argv else ("mezcla", "alfa")):
         var = {te: predecir(te, tr, modo) for te, tr in planes}
+        if "--guardar" in sys.argv:                  # predicciones del paquete por fold, para experimentos encima
+            g = sys.argv[sys.argv.index("--guardar") + 1]
+            np.savez_compressed(g, **{f"{te}_{c}": x for te, _ in planes
+                                      for c, x in (("P", var[te]), ("B", base[te]), ("Y", Y[te]), ("idx", fs[te]))})
         dk = {te: sc(var[te], Y[te]) - sc(base[te], Y[te]) for te, _ in planes}
         A0 = np.concatenate([base[te] for te, _ in planes]); A1 = np.concatenate([var[te] for te, _ in planes])
         obs = sc(A1, YY) - sc(A0, YY)
