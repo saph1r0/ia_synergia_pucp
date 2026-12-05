@@ -793,6 +793,30 @@ def entrenar(Dt, args, semilla, evaluar=True):
                     trial.report(curva[-1][1], ep + 1)
                     if trial.should_prune():
                         raise optuna.TrialPruned()
+    af = getattr(args, "ajuste_fino", "")
+    if af:                                                    # it. 85: ajuste fino con los últimos días del train
+        dias_af, ep_af, lr_af = af.split(","); dias_af, ep_af, lr_af = float(dias_af), int(ep_af), float(lr_af)
+        ts = pd.to_datetime(Dt["ma"]["time"].to_numpy(), format="%Y%m%d%H")
+        edad = np.asarray((ts.max() - ts) / pd.Timedelta(days=1), dtype=np.float64)
+        rec = torch.from_numpy(np.where(edad < dias_af)[0]).to(DEV)
+        for grupo in opt.param_groups:
+            grupo["lr"] = lr_af
+        for ep in range(ep_af):
+            net.train()
+            perm = rec[torch.randperm(len(rec), generator=g).to(DEV)]
+            for i in range(0, len(perm), args.lote):
+                b = perm[i:i + args.lote]
+                with torch.autocast(DEV, dtype=torch.float16, enabled=amp):
+                    out = net(Xa[b], None if Ga is None else Ga[b])
+                loss = perdida(out.float()[:, :4] * sdr, Ra[b], Wa[b] if usar_w else None, None if Wv is None else Wv[b])
+                opt.zero_grad(set_to_none=True); loss.backward()
+                nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+                opt.step()
+                if ema is not None:
+                    ema.update_parameters(net)
+        if evaluar and Dt["Yv"] is not None:
+            P = predecir(net if ema is None else ema.module, Xv, Dt["rv"], Gv, sdr)
+            curva.append((f"af{ep_af}", D.score(P[Dt["ev"]], Dt["Yv"][Dt["ev"]])["score_oficial"]))
     if dann and ld_ep:                                        # ln 2 = 0.693: el clasificador ya no distingue los dominios
         print(f"  DANN λ={dann} (semilla {semilla}): pérdida de dominio en la última época "
               f"{torch.stack(ld_ep).mean().item():.3f} (ln 2 = 0.693)", flush=True)
@@ -951,6 +975,8 @@ def parser():
     ap.add_argument("--horas-centro", type=float, default=3.0, help="centro (hora UTC) de los pesos gaussianos")
     ap.add_argument("--peso-fuerte", type=float, default=0.0, help="especialista por régimen: peso de las horas de viento fuerte")
     ap.add_argument("--zona", default="", help="especialista por zona: 'oeste' o 'este' (la pérdida solo cuenta esa vertiente)")
+    ap.add_argument("--ajuste-fino", default="", help="it. 85: 'dias,epocas,lr': tras el entrenamiento, épocas extra "
+                    "con lr constante solo con los últimos `dias` del train (deriva estacional; el test viene después)")
     ap.add_argument("--lc", type=int, default=0, help="it. 62: cabeza lineal local con las lc×lc celdas GFS vecinas (requiere --gfs17); "
                     "negativo (it. 70) = cruzada, cada variable desde las 4 variables vecinas")
     ap.add_argument("--atencion", type=int, default=0, help="A1: bloques de autoatención en el cuello de la U-Net")
