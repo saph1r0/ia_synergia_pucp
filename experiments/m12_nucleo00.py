@@ -91,6 +91,7 @@ def main():
     ap.add_argument("--lags", default="0")
     ap.add_argument("--vida-media", type=float, default=0.0, help="días; pondera por recencia el ajuste del núcleo")
     ap.add_argument("--hora", type=int, default=0, help="hora UTC del núcleo (0 = arranque del WRF)")
+    ap.add_argument("--horas-vecinas", type=int, default=0, help="it. 75: entrena también con las horas a ±n de --hora")
     ap.add_argument("--vapor", action="store_true", help="la RH se ajusta como presión de vapor y se reconvierte con la T predicha")
     ap.add_argument("--explorar", action="store_true", help="solo imprime el score de las 00 UTC por fold")
     args = ap.parse_args()
@@ -110,10 +111,11 @@ def main():
         X, Yf, Xte = a_vapor(X), a_vapor(Y), a_vapor(Xte)
     post = de_vapor if args.vapor else (lambda P: P)
     ia, ib = vecinos(d, args.k)
+    horas_ent = [(args.hora + j) % 24 for j in range(-args.horas_vecinas, args.horas_vecinas + 1)]
     sal = {}
     for f in D.folds():
         F = f["nombre"]
-        tr = np.intersect1d(f["trn"], np.where(h == args.hora)[0])
+        tr = np.intersect1d(f["trn"], np.where(np.isin(h, horas_ent))[0])
         ev = np.asarray(f["val_eval"])
         e0 = ev[h[ev] == args.hora]
         P0 = post(ajustar_predecir(X, Yf, tr, X, e0, t, t, args, ia, ib))
@@ -125,7 +127,7 @@ def main():
         sal[F] = (ev, P)
     if args.explorar:
         return
-    tr = np.where(h == args.hora)[0]
+    tr = np.where(np.isin(h, horas_ent))[0]
     te = np.where(D.hora(d["tte"]) == args.hora)[0]
     Pt = D.gfs_interp(d["Xte"]).astype(np.float64)
     Pt[te] = post(ajustar_predecir(X, Yf, tr, Xte, te, t, d["tte"], args, ia, ib))
