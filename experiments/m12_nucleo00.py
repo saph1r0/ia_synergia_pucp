@@ -109,7 +109,7 @@ def main():
     ent = {v: [v] for v in range(4)}
     for par in filter(None, args.entradas.split(";")):
         v, xs = par.split(":")
-        ent[D.VARS.index(v)] = [D.VARS.index(x) for x in xs.split(",")]
+        ent[D.VARS.index(v)] = [4 if x == "S" else D.VARS.index(x) for x in xs.split(",")]   # it. 97: S = rapidez GFS
     args.ent = ent
     d = D.cargar()
     X, Y, t = d["Xtr"], d["Ytr"], d["ttr"]
@@ -119,6 +119,9 @@ def main():
     Yf = Y
     if args.vapor:
         X, Yf, Xte = a_vapor(X), a_vapor(Y), a_vapor(Xte)
+    if any(4 in e for e in ent.values()):                 # it. 97: canal extra con la rapidez del viento del GFS
+        rap = lambda Z: np.concatenate([Z, np.hypot(Z[..., 2:3], Z[..., 3:4])], -1)
+        X, Xte = rap(X), rap(Xte)
     post = de_vapor if args.vapor else (lambda P: P)
     ia, ib = vecinos(d, args.k)
     horas_ent = [(args.hora + j) % 24 for j in range(-args.horas_vecinas, args.horas_vecinas + 1)]
