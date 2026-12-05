@@ -50,6 +50,10 @@ def main():
     fs = {x["nombre"]: x["val_eval"] for x in D.folds()}
     ch = D.catalogo_horas(); ch = ch[ch.conjunto == "train"].set_index("idx")
     mods = [m.split("=", 1) for m in json.load(open(os.path.join(AQUI, "..", "submissions/sub_20_global.json")))["modelos"]]
+    bm = None
+    if "--bandas-mezcla" in sys.argv:                    # it. 126: cortes de altura en m, p. ej. 1500,3500
+        cortes = [float(x) for x in sys.argv[sys.argv.index("--bandas-mezcla") + 1].split(",")]
+        bm = np.digitize(D.cargar()["dem"].astype(np.float64), cortes)
     quitar = set(sys.argv[sys.argv.index("--quitar") + 1].split(",")) if "--quitar" in sys.argv else set()
     nombres = [n for n, _ in mods] + [x.split("=")[0] for x in nuevos]
     M, X, S, Y, H, dias, N = {}, {}, {}, {}, {}, {}, {}
@@ -82,6 +86,11 @@ def main():
         St = {h: np.concatenate([S[F][h] for F in tr]) for h in S[te]}
         x00 = mas00 is not None and modo != "base"
         P = mezcla(MM[te], [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+        if bm is not None and modo != "base":           # it. 126: pesos de la mezcla global por banda de altura
+            for g in np.unique(bm):
+                px = bm == g
+                Wg = [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k, px=px) for k in range(4)]
+                P[:, px] = mezcla([m[:, px] for m in MM[te]], Wg)
         horas = [0] + (list(esp) if modo != "base" else [])
         for h in horas:
             he, ht = H[te] == h, Ht == h
