@@ -26,13 +26,16 @@ from m12_nucleo00 import a_vapor, ajustar_predecir, de_vapor, vecinos  # noqa: E
 CTX = ("F1", "F2", "F3", "final")
 
 
-def una_hora(hv, lam, nbloques, vm=0.0):
+def una_hora(hv, lam, nbloques, vm=0.0, entradas="", k=4):
     d = D.cargar()
     t, tte = np.asarray(d["ttr"]), np.asarray(d["tte"])
     h, hte = D.hora(t), D.hora(tte)
     X, Y, Xte = a_vapor(d["Xtr"]), a_vapor(d["Ytr"]), a_vapor(d["Xte"])
-    ia, ib = vecinos(d, 4)
-    args = argparse.Namespace(lags=[-2, -1, 0, 1, 2], lam=lam, vida_media=vm, ent={v: [v] for v in range(4)})
+    ia, ib = vecinos(d, k)
+    ent_v = {v: [v] for v in range(4)}
+    for par in filter(None, entradas.split(";")):           # it. 108: p. ej. "U:U,V;V:U,V" (como m12_nucleo00)
+        v, xs = par.split(":"); ent_v[D.VARS.index(v)] = [D.VARS.index(x) for x in xs.split(",")]
+    args = argparse.Namespace(lags=[-2, -1, 0, 1, 2], lam=lam, vida_media=vm, ent=ent_v)
     vec = [(hv + j) % 24 for j in (-1, 0, 1)]
     ref = np.load(os.path.join(AQUI, "oof", "ridge_M1_24h.npz"))
     dia = np.array([x[:8] for x in t])
@@ -63,11 +66,14 @@ def main():
     ap.add_argument("--procesos", type=int, default=12)
     ap.add_argument("--vida-media", type=float, default=0.0, help="días; recencia del ajuste (it. 82: 25)")
     ap.add_argument("--salida", default="oof/nh_24h.npz")
+    ap.add_argument("--entradas", default="", help="it. 108: entradas cruzadas, p. ej. U:U,V;V:U,V")
+    ap.add_argument("--k", type=int, default=4)
     a = ap.parse_args()
     ref = np.load(os.path.join(AQUI, "oof", "ridge_M1_24h.npz"))
     res = {}
     with ProcessPoolExecutor(a.procesos) as ex:
-        for hv, out in ex.map(una_hora, range(24), [a.lam] * 24, [a.bloques] * 24, [a.vida_media] * 24):
+        for hv, out in ex.map(una_hora, range(24), [a.lam] * 24, [a.bloques] * 24, [a.vida_media] * 24,
+                              [a.entradas] * 24, [a.k] * 24):
             res[hv] = out
     d = D.cargar()
     h, hte = D.hora(np.asarray(d["ttr"])), D.hora(np.asarray(d["tte"]))
