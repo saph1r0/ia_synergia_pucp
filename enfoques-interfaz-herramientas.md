@@ -1,5 +1,7 @@
 # Enfoques distintos de producto, interfaz y herramientas · incendios · SynergIA
 
+> **Actualización (5-dic):** el equipo definió que la interfaz es **solo virtual (teléfono y laptop)**. Los enfoques físicos (1 banderas, 2 línea de voz telefónica, 3 SMS, 4 almanaque impreso, 5 escuela mensajera y 13 kiosko) quedan fuera del MVP. La propuesta vigente está en **`interfaz-virtual-telefono-laptop.md`**.
+
 **Fecha:** 5-dic-2026 · **Rama:** `feat/soph123` · Diseño conceptual, sin código.
 **Complementa a:** `propuestas-producto-interfaz-incendios.md` (el enfoque WhatsApp + parte municipal). Aquí van **16 enfoques diferentes**, desde los muy *low-tech* hasta los muy *high-tech*, con la interfaz y las herramientas de cada uno.
 **Regla común a todos:** el núcleo es **el mismo modelo de Kaggle** (GFS → RH, T, viento a 3 km por hora → semáforo FFWI). Cambia solo **cómo se ve y cómo se entrega**.
