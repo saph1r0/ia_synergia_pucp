@@ -32,7 +32,9 @@ def main():
     ap.add_argument("--base", default="submissions/sub_20_fnoan_h00")
     ap.add_argument("--glob", default="submissions/sub_20_global")
     ap.add_argument("--salida", default="submissions/sub_21_horas")
+    ap.add_argument("--f1", action="append", default=[], help="nombre=oof_F1.npz de un miembro global nuevo (it. 65)")
     a = ap.parse_args()
+    F1_FNO.update(dict(x.split("=", 1) for x in a.f1))
     esp = {int(x.split("=")[0]): x.split("=")[1].split(",") for x in a.esp}
     d = D.cargar()
     fs = {x["nombre"]: x["val_eval"] for x in D.folds()}
