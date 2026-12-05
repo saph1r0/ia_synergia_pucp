@@ -12,6 +12,8 @@ Pesos y α ajustados en un fold y evaluados en otro (F2 con F3, F3 con F2, F1 co
 Con --bandas n (iteración 33) el esquema α usa un α por variable y por banda de altura (n terciles/cuantiles del DEM).
 Con --solo-alfa se omite la variante «mezcla».
 Con --alfa00 (iteración 46) la variante usa a las 00 UTC el esquema α con h00 en vez de la mezcla propia.
+Con --nuevo nombre=oof23.npz,oof1.npz (repetible; iteración 65) la variante agrega ese miembro a la mezcla global y a
+los candidatos de la mezcla propia de las 00 UTC (la base no).
 Con --guardar ruta.npz guarda las predicciones del paquete (P), de la base (B), Y e idx de cada fold.
 Con --mas00 oof23.npz,oof1.npz (iteración 38) la variante agrega ese candidato a la mezcla propia de las 00 UTC (la base no).
 
@@ -38,7 +40,8 @@ H00 = ("oof/h00.npz", "oof/h00_f1.npz")
 def main():
     mas00 = sys.argv[sys.argv.index("--mas00") + 1].split(",") if "--mas00" in sys.argv else None
     alfa00 = "--alfa00" in sys.argv       # iteración 46: a las 00 UTC esquema α con h00 en vez de la mezcla propia
-    args = [a for a in sys.argv[1:] if "=" in a]
+    nuevos = [sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--nuevo"]   # it. 65: miembros globales nuevos
+    args = [a for a in sys.argv[1:] if "=" in a and a not in nuevos]
     nb = int(sys.argv[sys.argv.index("--bandas") + 1]) if "--bandas" in sys.argv else 1
     esp = {int(a.split("=")[0]): a.split("=")[1].split(",") for a in args}
     d = D.cargar()
@@ -47,7 +50,7 @@ def main():
     fs = {x["nombre"]: x["val_eval"] for x in D.folds()}
     ch = D.catalogo_horas(); ch = ch[ch.conjunto == "train"].set_index("idx")
     mods = [m.split("=", 1) for m in json.load(open(os.path.join(AQUI, "..", "submissions/sub_20_global.json")))["modelos"]]
-    M, X, S, Y, H, dias = {}, {}, {}, {}, {}, {}
+    M, X, S, Y, H, dias, N = {}, {}, {}, {}, {}, {}, {}
     for F in ("F1", "F2", "F3"):
         i = fs[F]
         Mf = {n: leer_f1(r.split(":")[0] if F != "F1" else {**F1_MIEMBROS, **F1_FNO}[n], i) for n, r in mods}
@@ -55,6 +58,7 @@ def main():
             for n, c in CANALES.items():
                 otros = [k for k in range(4) if k not in c]; Mf[n][..., otros] = Mf["t3c"][..., otros]
         M[F] = [D.recorte_fisico(m) for m in Mf.values()]
+        N[F] = [D.recorte_fisico(leer(x.split("=")[1].split(",")[F == "F1"], i)) for x in nuevos]
         X[F] = [D.recorte_fisico(leer_f1(r, i)) for r in EXTRAS.values()]
         S[F] = {0: D.recorte_fisico(leer(H00[F == "F1"], i))}
         if mas00:
@@ -68,17 +72,17 @@ def main():
 
     def predecir(te, tr, modo):
         """Predicción de `te` con parámetros ajustados en los folds `tr`."""
-        nM = len(mods)
-        Mt = [cat(M, tr, j) for j in range(nM)]; Xt = [cat(X, tr, j) for j in range(len(EXTRAS))]
+        MM = {F: M[F] + (N[F] if modo != "base" else []) for F in M}   # la variante lleva los miembros nuevos
+        Mt = [cat(MM, tr, j) for j in range(len(MM[te]))]; Xt = [cat(X, tr, j) for j in range(len(EXTRAS))]
         Yt, Ht = cat(Y, tr), cat(H, tr)
         St = {h: np.concatenate([S[F][h] for F in tr]) for h in S[te]}
         x00 = mas00 is not None and modo != "base"
-        P = mezcla(M[te], [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+        P = mezcla(MM[te], [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
         horas = [0] + (list(esp) if modo != "base" else [])
         for h in horas:
             he, ht = H[te] == h, Ht == h
             if (h == 0 and not (alfa00 and modo != "base")) or modo == "mezcla":
-                C = Mt + Xt + [St[h]]; Ce = M[te] + X[te] + [S[te][h]]
+                C = Mt + Xt + [St[h]]; Ce = MM[te] + X[te] + [S[te][h]]
                 if h == 0 and x00:
                     C = C + [St["m00"]]; Ce = Ce + [S[te]["m00"]]
                 W = [E.mejores_pesos(C, Yt, ht, k) for k in range(4)]
@@ -120,7 +124,7 @@ def main():
             e0 = np.concatenate([base[te][H[te] == h] for te, _ in planes]); e1 = np.concatenate([var[te][H[te] == h] for te, _ in planes])
             yh = np.concatenate([Y[te][H[te] == h] for te, _ in planes])
             porh.append(f"{h:02d} UTC {sc(e0, yh):.4f}→{sc(e1, yh):.4f}")
-        print(f"{modo:6s} horas {sorted(esp)}: Δ F1 {dk['F1']:+.4f}  Δ F2 {dk['F2']:+.4f}  Δ F3 {dk['F3']:+.4f} | 46 días Δ "
+        print(f"{modo:6s} horas {sorted(esp)}: Δ F1 {dk['F1']:+.5f}  Δ F2 {dk['F2']:+.5f}  Δ F3 {dk['F3']:+.5f} | 46 días Δ "
               f"{obs:+.5f} IC90 [{lo:+.4f}, {hi:+.4f}] P(Δ>0) {np.mean(np.array(bs) > 0):.2f} -> "
               f"{'PASA' if lo > 0 and neg <= 1 else 'NO PASA'} | {'; '.join(porh)}", flush=True)
 
