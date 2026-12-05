@@ -1144,3 +1144,14 @@ por variable, FNO y análogos como base del especialista, promedios de especiali
 mezcla propia con análogos y ridge es mejor), apilado afín sin símplex, LightGBM y vesp con recencia como miembros.
 Distancia a 0.53: ~+0.013, un orden de magnitud por encima de lo que dio cualquier palanca de mezcla o especialización.
 Finales candidatas: #21 (principal) y #20 (segunda), salvo lo que decida el equipo con la respuesta sobre el GFS de t+1/t+2.
+
+## Objetivo 0.53 · tercera tanda (iteraciones 51–100, pedido de Mauricio 4-12) · punto de partida #21 (LB 0.51706)
+Mismas reglas: cada iteración con su regla escrita antes de correr; envío solo si mejora ≥ +0.001 sobre la mezcla vigente
+(hoy el #21). LB público al empezar: 1.º SciTeX 0.53397, 2.º La FLDSMDFR 0.52636, …, 8.º SynergIA 0.51706.
+Hipótesis de arranque: el especialista del reinicio (h0006) funciona porque a las 03 UTC el WRF todavía está saliendo del
+estado inicial (GFS de las 00 UTC). Con los lags t−2..t+2, a las 03 UTC la red no ve ese estado inicial (ve 01–05 UTC).
+
+| # | idea | regla y resultado | |
+|---|---|---|---|
+| 51 | h0006 con lags t−3..t+2 (`h0006l3`, Kaggle, 120 épocas): a las 03 UTC el lag −3 es el GFS de las 00 UTC, el estado inicial del WRF | regla (escrita antes): reemplaza a h0006 si mejora al #21 en ≥ +0.0002 en los 46 días (b7 α a las 03 UTC) sin empeorar folds; un envío nuevo exige ≥ +0.001 sobre el #21 | ⏳ |
+| 52 | h0006 con `secuencia_dia` (`h0006sd`, Kaggle, 120 épocas): GFS de la primera hora del día, media desde las 00 UTC y tendencia | misma regla que la 51 (en el modelo global esta entrada sobreajustaba; en la ventana del reinicio es información física del arranque) | ⏳ |
