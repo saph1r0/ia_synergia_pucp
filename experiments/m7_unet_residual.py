@@ -79,6 +79,20 @@ class InvGrad(torch.autograd.Function):
         return -ctx.lam * g, None
 
 
+class CabezaLocal(nn.Module):
+    """It. 62: capa localmente conectada. Por píxel y variable, combinación lineal propia de cada píxel de las k×k celdas
+    GFS vecinas de esa variable en todos los lags (g: (b, 4·L, 17, 13), canal = lag·4 + variable). Empieza en cero."""
+    def __init__(self, k, c_gfs17):
+        super().__init__()
+        self.register_buffer("idx", torch.from_numpy(indices_vecinos(k)))           # (2450, k²)
+        self.w = nn.Parameter(torch.zeros(4, c_gfs17 // 4, 70 * 35, k * k))
+
+    def forward(self, g):
+        nb = g.flatten(2)[:, :, self.idx]                       # (b, 4·L, 2450, k²)
+        nb = nb.view(nb.shape[0], -1, 4, *nb.shape[2:])         # (b, L, 4, 2450, k²)
+        return torch.einsum("blvpk,vlpk->bvp", nb, self.w).view(nb.shape[0], 4, 70, 35)
+
+
 class UNet(nn.Module):
     def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0, n_gfs17=0, c_gfs17=20, n_atencion=0, n_aux=0,
                  film_hora=None, dann=False, lc=0):
@@ -87,9 +101,7 @@ class UNet(nn.Module):
         # it. 62: cabeza lineal local (localmente conectada): a la salida se suma, por píxel y variable, una combinación
         # lineal PROPIA de cada píxel de las lc×lc celdas GFS vecinas de esa variable en todos los lags. Es la capacidad
         # que le falta a la U-Net para el interpolador del WPS (a las 00 UTC el núcleo lineal le gana: U 0.13 vs 0.26).
-        self.register_buffer("lc_idx", torch.from_numpy(indices_vecinos(lc)) if lc else None)   # (2450, lc²)
-        if lc:
-            self.lc_w = nn.Parameter(torch.zeros(4, c_gfs17 // 4, 70 * 35, lc * lc))
+        self.lc = CabezaLocal(lc, c_gfs17) if lc else None
         # FiLM con la hora del día (papers_2026 D.3; Perez et al. 2018): γ, β para cada nivel del codificador a partir de
         # sen/cos de la hora UTC (canales constantes de la entrada, posiciones film_hora). Nunca el día del año: el test
         # (jul–ago) queda fuera del rango del train. Última capa en cero: al empezar es la U-Net normal.
@@ -139,11 +151,8 @@ class UNet(nn.Module):
         if self.att is not None:
             c = self.att(c)
         o = self.decodificar(a, b, c)
-        if self.lc_idx is not None:
-            nb = g.flatten(2)[:, :, self.lc_idx]                # (b, 4·L, 2450, k²); canal = lag·4 + variable
-            nb = nb.view(nb.shape[0], -1, 4, *nb.shape[2:])     # (b, L, 4, 2450, k²)
-            cab = torch.einsum("blvpk,vlpk->bvp", nb, self.lc_w).view(nb.shape[0], 4, 70, 35)
-            o = torch.cat([o[:, :4] + cab, o[:, 4:]], 1)
+        if self.lc is not None:
+            o = torch.cat([o[:, :4] + self.lc(g), o[:, 4:]], 1)
         return (o, c) if con_cuello else o                  # DANN: además el cuello (b, c3, 18, 10)
 
     def cuello(self, x, g=None):
@@ -258,8 +267,9 @@ class FNO2d(nn.Module):
     Cada capa: x + drop(GELU(espectral(x) + 1×1(x) + 3×3 en profundidad(x))). Ve todo el dominio por frecuencias en vez
     de vecindarios y escalas como la U-Net. Mismas entradas extra (mapa estático, codificador GFS 17×13); salida en cero."""
     def __init__(self, cin, ancho=32, m1=12, m2=10, capas=4, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, pad=8,
-                 dann=False, **_):
+                 dann=False, lc=0, **_):
         super().__init__()
+        self.lc = CabezaLocal(lc, c_gfs17) if lc else None
         # DANN: mismo clasificador de dominio que la U-Net, sobre las features de la última capa espectral promediadas
         self.dom = nn.Sequential(nn.LayerNorm(ancho), nn.Linear(ancho, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
         self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
@@ -295,6 +305,8 @@ class FNO2d(nn.Module):
     def forward(self, x, g=None, con_cuello=False):
         c = self.cuello(x, g)
         o = self.proj(c)
+        if self.lc is not None:
+            o = o + self.lc(g)
         return (o, c) if con_cuello else o
 
 
@@ -642,7 +654,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
     if fno:
         net = FNO2d(Xa.shape[1], ancho=fno[0], m1=fno[1], m2=fno[2], capas=fno[3], drop=args.drop, n_static=args.static,
                     n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
-                    dann=bool(getattr(args, "dann", 0.0))).to(DEV)
+                    dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0)).to(DEV)
     else:
         dann, film = getattr(args, "dann", 0.0), getattr(args, "film_hora", False)
         extra = {"film_hora": Dt["i_hora"] if film else None, "dann": bool(dann)} if (dann or film) else {}
