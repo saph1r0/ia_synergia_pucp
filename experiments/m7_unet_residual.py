@@ -81,16 +81,20 @@ class InvGrad(torch.autograd.Function):
 
 class CabezaLocal(nn.Module):
     """It. 62: capa localmente conectada. Por píxel y variable, combinación lineal propia de cada píxel de las k×k celdas
-    GFS vecinas de esa variable en todos los lags (g: (b, 4·L, 17, 13), canal = lag·4 + variable). Empieza en cero."""
+    GFS vecinas de esa variable en todos los lags (g: (b, 4·L, 17, 13), canal = lag·4 + variable). Empieza en cero.
+    It. 70: k < 0 → cruzada: cada variable de salida usa las |k|×|k| celdas de las 4 variables (U desde V, T desde RH...)."""
     def __init__(self, k, c_gfs17):
         super().__init__()
+        self.cruzada, k = k < 0, abs(k)
         self.register_buffer("idx", torch.from_numpy(indices_vecinos(k)))           # (2450, k²)
-        self.w = nn.Parameter(torch.zeros(4, c_gfs17 // 4, 70 * 35, k * k))
+        forma = (4, c_gfs17 // 4, 4, 70 * 35, k * k) if self.cruzada else (4, c_gfs17 // 4, 70 * 35, k * k)
+        self.w = nn.Parameter(torch.zeros(forma))
 
     def forward(self, g):
         nb = g.flatten(2)[:, :, self.idx]                       # (b, 4·L, 2450, k²)
         nb = nb.view(nb.shape[0], -1, 4, *nb.shape[2:])         # (b, L, 4, 2450, k²)
-        return torch.einsum("blvpk,vlpk->bvp", nb, self.w).view(nb.shape[0], 4, 70, 35)
+        ec = "blupk,vlupk->bvp" if self.cruzada else "blvpk,vlpk->bvp"
+        return torch.einsum(ec, nb, self.w).view(nb.shape[0], 4, 70, 35)
 
 
 class UNet(nn.Module):
@@ -947,7 +951,8 @@ def parser():
     ap.add_argument("--horas-centro", type=float, default=3.0, help="centro (hora UTC) de los pesos gaussianos")
     ap.add_argument("--peso-fuerte", type=float, default=0.0, help="especialista por régimen: peso de las horas de viento fuerte")
     ap.add_argument("--zona", default="", help="especialista por zona: 'oeste' o 'este' (la pérdida solo cuenta esa vertiente)")
-    ap.add_argument("--lc", type=int, default=0, help="it. 62: cabeza lineal local con las lc×lc celdas GFS vecinas (requiere --gfs17)")
+    ap.add_argument("--lc", type=int, default=0, help="it. 62: cabeza lineal local con las lc×lc celdas GFS vecinas (requiere --gfs17); "
+                    "negativo (it. 70) = cruzada, cada variable desde las 4 variables vecinas")
     ap.add_argument("--atencion", type=int, default=0, help="A1: bloques de autoatención en el cuello de la U-Net")
     ap.add_argument("--bolsas", type=int, default=0,
                     help="A2: bagging por bloques de tiempo; la semilla s deja fuera el bloque s %% n (n = --bolsas)")
