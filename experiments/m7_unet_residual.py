@@ -35,6 +35,19 @@ RIDGE24 = os.path.join(AQUI, "oof", "ridge_M1_24h.npz")
 DEV = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
 CONST = torch.tensor(D.CONST, dtype=torch.float32)
 MASCARA_VARS = torch.ones(4)          # --vars U,V entrena un especialista (las demás variables no cuentan)
+VAPOR = False                          # it. 132: el canal 0 se entrena como presión de vapor e = RH·es(T)/100 (hPa)
+
+
+def es_hpa(T):
+    """Presión de vapor de saturación (hPa) con T en K (Bolton 1980)."""
+    return 6.112 * np.exp(17.67 * (T - 273.15) / (T - 29.65))
+
+
+def a_rh(P):
+    """it. 132: (…, 4) con e en el canal 0 → RH con la T del canal 1."""
+    if VAPOR:
+        P = P.copy(); P[..., 0] = 100.0 * P[..., 0] / es_hpa(P[..., 1].astype(np.float64))
+    return P
 MASCARA_PX = None                     # --zona oeste: especialista por zona (la pérdida solo cuenta esos píxeles)
 
 
@@ -542,6 +555,16 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         sdr = Ya.reshape(-1, 4).astype(np.float64).std(0)
     else:
         ba, bv, sdr = ra, rv, np.ones(4)
+    if VAPOR:                                               # it. 132: RH → e con la T de cada arreglo (objetivo y base)
+        Ya = Ya.copy(); ba = ba.copy(); bv = bv.copy()
+        esY = es_hpa(Ya[..., 1].astype(np.float64))
+        Ya[..., 0] = (Ya[..., 0] * esY / 100).astype(np.float32)
+        ba[..., 0] = (ba[..., 0] * es_hpa(ba[..., 1].astype(np.float64)) / 100).astype(np.float32)
+        bv[..., 0] = (bv[..., 0] * es_hpa(bv[..., 1].astype(np.float64)) / 100).astype(np.float32)
+        if sobre != "ridge":
+            sdr = np.array(sdr, dtype=np.float64); sdr[0] = float((Ya[..., 0] - ba[..., 0]).astype(np.float64).std())
+        CONST[0] = float(D.CONST[0] * esY.mean() / 100)     # escala de la pérdida en hPa (≈ c_RH en unidades de e)
+        print(f"vapor: c_e {CONST[0].item():.3f} hPa, sdr_e {sdr[0]:.3f}", flush=True)
     if coords:
         g = np.stack(np.meshgrid(np.linspace(-1, 1, 70), np.linspace(-1, 1, 35), indexing="ij"), -1)
         extra_a.append(np.broadcast_to(g, (len(Xa), 70, 35, 2))); extra_v.append(np.broadcast_to(g, (len(Xv), 70, 35, 2)))
@@ -876,7 +899,7 @@ def predecir_rec(net, Dt):
         fil = torch.from_numpy(S[d_]).to(DEV)
         o = (net(Xv[fil][None], None if Gv is None else Gv[fil][None]) * sdr).cpu().numpy()
         res[S[d_][Mk[d_]]] = o[Mk[d_]]
-    return D.recorte_fisico(Dt["rv"] + np.moveaxis(res, 1, -1))
+    return D.recorte_fisico(a_rh(Dt["rv"] + np.moveaxis(res, 1, -1)))
 
 
 @torch.no_grad()
@@ -886,7 +909,7 @@ def predecir(net, Xv, rv, Gv=None, sdr=None):
     sdr = torch.ones(1, 4, 1, 1, device=Xv.device) if sdr is None else sdr.to(Xv.device)
     res = torch.cat([net(Xv[i:i + 64], None if Gv is None else Gv[i:i + 64])[:, :4] * sdr
                      for i in range(0, len(Xv), 64)]).cpu().numpy()
-    return D.recorte_fisico(rv + np.moveaxis(res, 1, -1))
+    return D.recorte_fisico(a_rh(rv + np.moveaxis(res, 1, -1)))
 
 
 def desplazar_gfs(dy=0.0, dx=0.0):
@@ -994,6 +1017,7 @@ def parser():
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
+    ap.add_argument("--vapor", action="store_true", help="it. 132: entrena la RH como presión de vapor (vuelve con la T predicha)")
     return ap
 
 
@@ -1002,8 +1026,9 @@ def main():
     if a.recurrente:                                     # I1 necesita las 24 horas de cada día del val/test
         a.pred_todas = True
         assert not a.tta, "--tta no está implementado con --recurrente"
-    global MASCARA_VARS, MASCARA_PX
+    global MASCARA_VARS, MASCARA_PX, VAPOR
     MASCARA_VARS = torch.tensor([float(v in a.vars.split(",")) for v in D.VARS])
+    VAPOR = bool(getattr(a, "vapor", False))
     if a.zona:                                       # especialista por zona (vertiente del catálogo de píxeles)
         cp = D.catalogo_pixeles()
         MASCARA_PX = torch.from_numpy((cp.sort_values("pixel").vertiente.to_numpy() == a.zona)
@@ -1068,7 +1093,7 @@ def main():
             oof_all_idx.append(Dt["mv"]["idx"].to_numpy()); oof_all_P.append(P)
             for s_ in sem:
                 oof_Ps[s_][-1] = oof_Ps[s_][-1][ev]
-        s_r = D.score(D.recorte_fisico(Dt["rv"][ev]), Dt["Yv"][ev])["score_oficial"]
+        s_r = D.score(D.recorte_fisico(a_rh(Dt["rv"][ev])), Dt["Yv"][ev])["score_oficial"]
         s_u = D.score(P[ev], Dt["Yv"][ev])
         s_sem = [round(D.score(p[ev], Dt["Yv"][ev])["score_oficial"], 4) for p in Ps]
         filas.append((fo, s_r, s_u))
