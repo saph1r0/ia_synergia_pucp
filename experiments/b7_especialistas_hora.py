@@ -101,6 +101,8 @@ def main():
         return D.recorte_fisico(P)
 
     planes = (("F2", ["F3"]), ("F3", ["F2"]), ("F1", ["F2", "F3"]))
+    if "--planes3" in sys.argv:                          # it. 106: cada fold con los pesos de los otros dos
+        planes = (("F2", ["F1", "F3"]), ("F3", ["F1", "F2"]), ("F1", ["F2", "F3"]))
     sc = lambda P, Yk: D.score(P, Yk)["score_oficial"]
     base = {te: predecir(te, tr, "base") for te, tr in planes}
     YY = np.concatenate([Y[te] for te, _ in planes]); DD = np.concatenate([dias[te] for te, _ in planes])
