@@ -86,6 +86,22 @@ def ajustar_predecir(Xa, Ya, ta, Xb, tb, ta_all, tb_all, args, ia, ib):
                 y = Ya[ta, a, b, v].astype(np.float64)
                 q = wr / wr.sum()
                 mA, my = q @ A, q @ y
+                r = getattr(args, "pool", 0)
+                if r:                                      # it. 119: pendientes comunes con los píxeles vecinos, intercepto propio
+                    As, ys, qs = [A - mA], [y - my], [q]
+                    for a2 in range(max(0, a - r), min(70, a + r + 1)):
+                        for b2 in range(max(0, b - r), min(35, b + r + 1)):
+                            if (a2, b2) == (a, b):
+                                continue
+                            A2 = diseno(XLa, a2, b2, ia, ib, ent); y2 = Ya[ta, a2, b2, v].astype(np.float64)
+                            As.append(A2 - q @ A2); ys.append(y2 - q @ y2); qs.append(q * args.pool_peso)
+                    Ac, yc, qc = np.concatenate(As), np.concatenate(ys), np.concatenate(qs)
+                    qc = qc / qc.sum()
+                    sA = np.sqrt(qc @ Ac ** 2) + 1e-6
+                    Az = Ac / sA
+                    w = np.linalg.solve((Az * qc[:, None]).T @ Az + args.lam * np.eye(Az.shape[1]), (Az * qc[:, None]).T @ yc)
+                    P[:, a, b, v] = my + ((B - mA) / sA) @ w
+                    continue
                 sA = np.sqrt(q @ (A - mA) ** 2) + 1e-6
                 Az = (A - mA) / sA
                 w = np.linalg.solve((Az * q[:, None]).T @ Az + args.lam * np.eye(Az.shape[1]), (Az * q[:, None]).T @ (y - my))
@@ -118,6 +134,8 @@ def main():
     ap.add_argument("--hora", type=int, default=0, help="hora UTC del núcleo (0 = arranque del WRF)")
     ap.add_argument("--horas-vecinas", type=int, default=0, help="it. 75: entrena también con las horas a ±n de --hora")
     ap.add_argument("--vapor", action="store_true", help="la RH se ajusta como presión de vapor y se reconvierte con la T predicha")
+    ap.add_argument("--pool", type=int, default=0, help="it. 119: radio (píxeles) del ajuste con pendientes comunes")
+    ap.add_argument("--pool-peso", type=float, default=1.0, help="it. 119: peso de cada píxel vecino en el ajuste")
     ap.add_argument("--dummies-hora", action="store_true", help="it. 105: indicadoras de h−1 y h+1 al agrupar horas")
     ap.add_argument("--pca-global", type=int, default=0, help="it. 102: n componentes del campo GFS entero como entradas extra")
     ap.add_argument("--base24", default="", help="it. 99: archivo 24 h ({ctx}_{trn,val}_{idx,P}); el núcleo ajusta Y − base")
