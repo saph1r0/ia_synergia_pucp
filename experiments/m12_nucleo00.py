@@ -48,6 +48,10 @@ def ajustar_predecir(Xa, Ya, ta, Xb, tb, ta_all, tb_all, args, ia, ib):
     """Ridge por píxel y variable: entrena con las horas ta de (Xa, Ya) y predice las horas tb de Xb."""
     P = np.zeros((len(tb), 70, 35, 4))
     XLa, XLb = con_lags(Xa, ta, ta_all, args.lags), con_lags(Xb, tb, tb_all, args.lags)
+    wr = np.ones(len(ta))
+    if args.vida_media:                                    # recencia: peso 0.5 ** (días antes del último día de ajuste / vida media)
+        dd = np.array([np.datetime64(f"{x[:4]}-{x[4:6]}-{x[6:8]}") for x in np.asarray(ta_all)[ta]])
+        wr = 0.5 ** ((dd.max() - dd).astype(float) / args.vida_media)
     for v in range(4):
         ent = args.ent[v]
         for a in range(70):
@@ -55,9 +59,11 @@ def ajustar_predecir(Xa, Ya, ta, Xb, tb, ta_all, tb_all, args, ia, ib):
                 A = diseno(XLa, a, b, ia, ib, ent)
                 B = diseno(XLb, a, b, ia, ib, ent)
                 y = Ya[ta, a, b, v].astype(np.float64)
-                mA, sA, my = A.mean(0), A.std(0) + 1e-6, y.mean()
+                q = wr / wr.sum()
+                mA, my = q @ A, q @ y
+                sA = np.sqrt(q @ (A - mA) ** 2) + 1e-6
                 Az = (A - mA) / sA
-                w = np.linalg.solve(Az.T @ Az + args.lam * len(y) * np.eye(Az.shape[1]), Az.T @ (y - my))
+                w = np.linalg.solve((Az * q[:, None]).T @ Az + args.lam * np.eye(Az.shape[1]), (Az * q[:, None]).T @ (y - my))
                 P[:, a, b, v] = my + ((B - mA) / sA) @ w
     return P
 
@@ -83,6 +89,7 @@ def main():
     ap.add_argument("--lam", type=float, default=0.01)
     ap.add_argument("--entradas", default="", help="p. ej. RH:RH,T;T:T (por defecto cada variable con la suya)")
     ap.add_argument("--lags", default="0")
+    ap.add_argument("--vida-media", type=float, default=0.0, help="días; pondera por recencia el ajuste del núcleo")
     ap.add_argument("--hora", type=int, default=0, help="hora UTC del núcleo (0 = arranque del WRF)")
     ap.add_argument("--vapor", action="store_true", help="la RH se ajusta como presión de vapor y se reconvierte con la T predicha")
     ap.add_argument("--explorar", action="store_true", help="solo imprime el score de las 00 UTC por fold")

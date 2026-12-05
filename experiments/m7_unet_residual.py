@@ -477,7 +477,7 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         return R[f"{clave}_P"][[pos[k] for k in m["idx"].to_numpy()]]
 
     extra_a, extra_v = [], []
-    if sobre == "ridge" or ridge_in:
+    if sobre in ("ridge", "nucleo") or ridge_in:
         ra, rv = ridge(f"{contexto}_trn", ma), ridge(f"{contexto}_val", mv)
     if ridge_in:                                            # ridge normalizado con el train
         mu, sd = ra.reshape(-1, 4).astype(np.float64).mean(0), ra.reshape(-1, 4).astype(np.float64).std(0)
@@ -494,6 +494,9 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
         gam = D.calibrar_micromet(ba[::3], Ya[::3])         # γ con el train del contexto (cada 3 h, por memoria)
         print(f"MicroMet ({contexto}): gs, gc, gd = {gam}", flush=True)
         ba[..., 2:4] = D.viento_micromet(ba, *gam); bv[..., 2:4] = D.viento_micromet(bv, *gam)
+        sdr = (Ya - ba).reshape(-1, 4).astype(np.float64).std(0)
+    elif sobre == "nucleo":                                 # it. 55: GFS con el núcleo lineal del WPS (m12_nucleo_base.py),
+        ba, bv = ra, rv                                     # leído por fold del archivo --ridge; salida escalada como "gfs"
         sdr = (Ya - ba).reshape(-1, 4).astype(np.float64).std(0)
     elif sobre == "media":                                  # H (Serifi et al. 2021): predicción directa, base = media del train
         mu = Ya.reshape(-1, 4).astype(np.float64).mean(0).astype(np.float32)
@@ -872,7 +875,7 @@ def parser():
     ap.add_argument("--peso-eval", type=float, default=1.0, help="peso de las horas evaluadas (00,03,…,21) en la pérdida")
     ap.add_argument("--ruido", type=float, default=0.0, help="σ del ruido gaussiano en entradas (entrenamiento)")
     ap.add_argument("--ema", type=float, default=0.0, help="decaimiento EMA de pesos (p. ej. 0.999); 0 = sin EMA")
-    ap.add_argument("--sobre", default="ridge", choices=["ridge", "gfs", "media", "micromet"],
+    ap.add_argument("--sobre", default="ridge", choices=["ridge", "gfs", "media", "micromet", "nucleo"],
                     help="qué corrige la red (C1); 'media' = predicción directa (H); 'micromet' = GFS con viento ajustado al relieve (J1)")
     ap.add_argument("--cmixup", type=float, default=0.0,
                     help="J2: ancho de banda σ de C-Mixup (Yao et al. 2022) sobre la media del dominio de Y/c_v; 0 = sin mixup")
@@ -944,7 +947,7 @@ def main():
     print(f"dispositivo {DEV} | feats {feats} | ridge_in {a.ridge_in} | coords {a.coords} | {vars(a)}", flush=True)
     D.cargar()
     # el ridge (478 MB, fuera del repo) solo se abre si se usa: así corre en Kaggle sin ese archivo
-    R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge))) if a.sobre == "ridge" or a.ridge_in else {}
+    R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge))) if a.sobre in ("ridge", "nucleo") or a.ridge_in else {}
     lags = tuple(int(x) for x in a.lags.split(","))
     kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, ctx=a.contexto,
               lags17=tuple(int(x) for x in a.lags17.split(",")) if a.lags17 else None,
