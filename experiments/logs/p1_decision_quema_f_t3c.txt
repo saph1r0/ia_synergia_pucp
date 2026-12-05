@@ -1,0 +1,15 @@
+Junio 2024 · 232 horas × 2450 píxeles = 568,400 casos
+Distribución WRF (verde/ámbar/rojo): ['84.7%', '13.1%', '2.2%']
+GFS       horas no verdes del WRF detectadas: 3.5%
+GFS     semáforo igual al WRF: 84.9% · RMSE FFWI 10.6 · rojos del WRF detectados 0.0% · rojos falsos 0.0%
+GFS+sesgo horas no verdes del WRF detectadas: 27.8%
+GFS+sesgo semáforo igual al WRF: 86.9% · RMSE FFWI 8.4 · rojos del WRF detectados 1.3% · rojos falsos 70.8%
+Modelo    horas no verdes del WRF detectadas: 68.1%
+Modelo  semáforo igual al WRF: 90.6% · RMSE FFWI 5.8 · rojos del WRF detectados 42.6% · rojos falsos 39.4%
+GFS     RH<30 %: igual al WRF 92.6% · horas críticas WRF detectadas 27.2% (WRF: 8.4% de los casos)
+GFS+sesgo RH<30 %: igual al WRF 92.8% · horas críticas WRF detectadas 20.6% (WRF: 8.4% de los casos)
+Modelo  RH<30 %: igual al WRF 93.9% · horas críticas WRF detectadas 64.2% (WRF: 8.4% de los casos)
+El semáforo del modelo difiere del GFS en 13.0% de los casos; corrige al GFS en 8.7% y lo empeora en 2.9%
+GFS     semáforo igual al WRF, horas de quema 10–16 h Lima: 73.0%
+GFS+sesgo semáforo igual al WRF, horas de quema 10–16 h Lima: 77.9%
+Modelo  semáforo igual al WRF, horas de quema 10–16 h Lima: 85.0%
