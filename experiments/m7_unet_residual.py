@@ -35,6 +35,7 @@ RIDGE24 = os.path.join(AQUI, "oof", "ridge_M1_24h.npz")
 DEV = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
 CONST = torch.tensor(D.CONST, dtype=torch.float32)
 MASCARA_VARS = torch.ones(4)          # --vars U,V entrena un especialista (las demás variables no cuentan)
+RIDGE_EXTRA = []                       # it. 139: otras bases de 24 h como canales de entrada (normalizadas con su train)
 VAPOR = False                          # it. 132: el canal 0 se entrena como presión de vapor e = RH·es(T)/100 (hPa)
 
 
@@ -532,6 +533,13 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
     if ridge_in:                                            # ridge normalizado con el train
         mu, sd = ra.reshape(-1, 4).astype(np.float64).mean(0), ra.reshape(-1, 4).astype(np.float64).std(0)
         extra_a.append((ra - mu) / sd); extra_v.append((rv - mu) / sd)
+    for R2 in RIDGE_EXTRA:                                  # it. 139: más bases como entrada
+        def base2(clave, m, R2=R2):
+            pos = {k: i for i, k in enumerate(R2[f"{clave}_idx"])}
+            return R2[f"{clave}_P"][[pos[k] for k in m["idx"].to_numpy()]]
+        xa, xv = base2(f"{contexto}_trn", ma), base2(f"{contexto}_val", mv)
+        mu, sd = xa.reshape(-1, 4).astype(np.float64).mean(0), xa.reshape(-1, 4).astype(np.float64).std(0)
+        extra_a.append(((xa - mu) / sd).astype(np.float32)); extra_v.append(((xv - mu) / sd).astype(np.float32))
     if sobre == "gfs":                                      # base = GFS(t) interpolado
         G = D._feature("gfs", "train")[0]
         ba = G[ma["idx"].to_numpy()]
@@ -1017,6 +1025,7 @@ def parser():
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
+    ap.add_argument("--ridge-extra", default="", help="it. 139: bases de 24 h extra como entrada, separadas por comas")
     ap.add_argument("--vapor", action="store_true", help="it. 132: entrena la RH como presión de vapor (vuelve con la T predicha)")
     return ap
 
@@ -1039,6 +1048,8 @@ def main():
     D.cargar()
     # el ridge (478 MB, fuera del repo) solo se abre si se usa: así corre en Kaggle sin ese archivo
     R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge))) if a.sobre in ("ridge", "nucleo") or a.ridge_in else {}
+    global RIDGE_EXTRA
+    RIDGE_EXTRA = [dict(np.load(f if os.path.isabs(f) else os.path.join(AQUI, f))) for f in filter(None, a.ridge_extra.split(","))]
     lags = tuple(int(x) for x in a.lags.split(","))
     kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, ctx=a.contexto,
               lags17=tuple(int(x) for x in a.lags17.split(",")) if a.lags17 else None,
