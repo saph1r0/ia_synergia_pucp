@@ -1132,4 +1132,15 @@ Análisis previo (mezcla del #20, F2+F3): del MSE del viento, 3 % es sesgo de to
 | 47 | Ventana 03–09 UTC (`h0309`, Kaggle, 120 épocas) con α a las 06 UTC, encima del #21 (00–09 a las 06 dio +0.00013; 04–08 dio 0) | regla (escrita antes): acumulable si mejora al #21 en ≥ +0.0002 en los 46 días sin empeorar folds. Resultado: 46 días +0.00125 (vs +0.00117: +0.00008); 06 UTC 0.4722→0.4728 | ❌ |
 | 48 | h0006 con 80 épocas (`h0006e80`, Kaggle; la curva de todas las horas tiene su pico en 80) en el esquema α a las 03 UTC | regla (escrita antes): reemplaza a h0006 si mejora al #21 en ≥ +0.0002 en los 46 días sin empeorar folds. Resultado: 46 días +0.00073 (F1/F2/F3 +0.0008/+0.0007/+0.0008) vs +0.00117 con 120 épocas → a las 03 UTC rinde más entrenar más (la curva de todas las horas no sirve para elegir) | ❌ |
 | 49 | Especialista de las 03 UTC con ventana 00–09 y pesos gaussianos por hora en la pérdida (centro 03, σ 2.5 h; nuevo `m7 --horas-sigma/--horas-centro`; local `cola_h03g.sh`) | regla (escrita antes): reemplaza a h0006 si mejora al #21 en ≥ +0.0002 en los 46 días sin empeorar folds. Resultado: F1 +0.0013, F2 +0.0005, F3 +0.0009, 46 días +0.00087 (vs +0.00117 de h0006) → la ventana dura 00–06 es mejor | ❌ |
-| 50 | h0006 con 200 épocas (`h0006e200`, Kaggle; 80 → +0.00073, 120 → +0.00117) en el esquema α a las 03 UTC | regla (escrita antes): reemplaza a h0006 si mejora al #21 en ≥ +0.0002 en los 46 días sin empeorar folds; un envío nuevo exige ≥ +0.001 sobre el #21 | ⏳ |
+| 50 | h0006 con 200 épocas (`h0006e200`, Kaggle; 80 → +0.00073, 120 → +0.00117) en el esquema α a las 03 UTC | regla (escrita antes): reemplaza a h0006 si mejora al #21 en ≥ +0.0002 en los 46 días sin empeorar folds; un envío nuevo exige ≥ +0.001 sobre el #21. Resultado: F1 +0.0015, F2 +0.0005, F3 +0.0009, 46 días +0.00096 IC90 [+0.0007, +0.0012] (vs +0.00117 con 120 épocas); 03 UTC 0.5288→0.5369 → la curva de épocas tiene su pico cerca de 120 (80 → +0.00073, 120 → +0.00117, 200 → +0.00096) | ❌ |
+
+**Cierre de la segunda tanda (4-12, iteraciones 26–50; 50 en total):** no se llegó a 0.53. Mejor LB: **#21 = 0.51706**
+(desde 0.51605 del #20: +0.00101; el CV decía +0.00117). Lo que funcionó: un especialista t3c entrenado solo con la ventana
+del reinicio del WRF (00–06 UTC, 120 épocas) aplicado con el esquema α (un α por variable) a las 03 UTC (iteración 35).
+Curvas que lo acotan: ancho de ventana 3–3 +0.0003, 2–4 +0.0007, 1–5 +0.0010, **0–6 +0.0012**, 0–9 +0.0008, gaussiana
++0.0009; épocas 80 +0.0007, **120 +0.0012**, 200 +0.0010. Lo que no: especialistas en las otras horas (06 UTC +0.0001,
+media jornada 12–23 UTC negativo: lejos del reinicio la especialización no aporta), α por banda de altura, especialistas
+por variable, FNO y análogos como base del especialista, promedios de especialistas, más semillas, α a las 00 UTC (la
+mezcla propia con análogos y ridge es mejor), apilado afín sin símplex, LightGBM y vesp con recencia como miembros.
+Distancia a 0.53: ~+0.013, un orden de magnitud por encima de lo que dio cualquier palanca de mezcla o especialización.
+Finales candidatas: #21 (principal) y #20 (segunda), salvo lo que decida el equipo con la respuesta sobre el GFS de t+1/t+2.
