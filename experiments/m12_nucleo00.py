@@ -1,0 +1,135 @@
+"""
+M12 · Núcleo lineal del arranque del WRF (objetivo 0.53, iteración 54).
+
+A las 00 UTC el WRF es su estado inicial: el GFS interpolado por el WPS a 3 km. Ese interpolador no es nuestra bilineal
+(`datos.gfs_interp`: a las 00 UTC U tiene RMSE 0.36 m/s), pero sí es fijo y lineal: por cada píxel WRF y variable, una
+regresión ridge sobre las k×k celdas GFS más cercanas (lag 0) lo aprende con ~120 días (U 0.13 m/s, T 0.17 K).
+
+Validación como el resto del juez: por fold, entrenado SOLO con las 00 UTC de `trn` (ventana expansiva con embargo de
+24 h) y evaluado en las 00 UTC del bloque. Las horas que no son 00 UTC se llenan con el GFS interpolado (no se usan:
+el candidato entra solo en la mezcla propia de las 00 UTC).
+
+Uso: python experiments/m12_nucleo00.py --nombre n00 [--k 4] [--lam 0.01] [--entradas RH:RH,T] [--lags 0] [--explorar]
+Salida: oof/<nombre>.npz (F2+F3), oof/<nombre>_f1.npz (F1), oof/<nombre>_test.npz (test)
+"""
+import argparse
+import os
+import sys
+
+import numpy as np
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+import datos as D  # noqa: E402
+
+C = np.array([25.36, 2.0652, 2.6776, 2.0876])
+
+
+def vecinos(d, k):
+    """Índices (fila, columna) de las k×k celdas GFS más cercanas a cada píxel WRF."""
+    gl, go, wl, wo = d["gfs_lats"], d["gfs_lons"], d["wrf_lats"], d["wrf_lons"]
+    ia = [np.sort(np.argsort(np.abs(gl - x))[:k]) for x in wl]
+    ib = [np.sort(np.argsort(np.abs(go - x))[:k]) for x in wo]
+    return ia, ib
+
+
+def con_lags(X, t, todos_t, lags):
+    """{lag: GFS de las horas t desplazado ese lag} (n, 17, 13, 4)."""
+    return {L: X[(D.indice_lag(todos_t, L)[0] if L else np.arange(len(todos_t)))[t]] for L in lags}
+
+
+def diseno(XL, a, b, ia, ib, ent):
+    """Matriz (n, k·k·|ent|·|lags|) con las celdas vecinas del píxel (a, b)."""
+    cols = [Z[:, ia[a]][:, :, ib[b], v].reshape(len(Z), -1) for Z in XL.values() for v in ent]
+    return np.concatenate(cols, 1).astype(np.float64)
+
+
+def ajustar_predecir(Xa, Ya, ta, Xb, tb, ta_all, tb_all, args, ia, ib):
+    """Ridge por píxel y variable: entrena con las horas ta de (Xa, Ya) y predice las horas tb de Xb."""
+    P = np.zeros((len(tb), 70, 35, 4))
+    XLa, XLb = con_lags(Xa, ta, ta_all, args.lags), con_lags(Xb, tb, tb_all, args.lags)
+    for v in range(4):
+        ent = args.ent[v]
+        for a in range(70):
+            for b in range(35):
+                A = diseno(XLa, a, b, ia, ib, ent)
+                B = diseno(XLb, a, b, ia, ib, ent)
+                y = Ya[ta, a, b, v].astype(np.float64)
+                mA, sA, my = A.mean(0), A.std(0) + 1e-6, y.mean()
+                Az = (A - mA) / sA
+                w = np.linalg.solve(Az.T @ Az + args.lam * len(y) * np.eye(Az.shape[1]), Az.T @ (y - my))
+                P[:, a, b, v] = my + ((B - mA) / sA) @ w
+    return P
+
+
+def es(T):
+    """Presión de vapor de saturación (hPa) con T en K (Bolton 1980)."""
+    return 6.112 * np.exp(17.67 * (T - 273.15) / (T - 29.65))
+
+
+def a_vapor(Z):
+    """Canal 0: RH (%) -> presión de vapor e = RH·es(T)/100 (hPa), que el WPS interpola mejor que la RH."""
+    Z = Z.astype(np.float64).copy(); Z[..., 0] = Z[..., 0] * es(Z[..., 1]) / 100; return Z
+
+
+def de_vapor(P):
+    P = P.copy(); P[..., 0] = np.clip(100 * P[..., 0] / es(P[..., 1]), 0, 100); return P
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--nombre", default="n00")
+    ap.add_argument("--k", type=int, default=4)
+    ap.add_argument("--lam", type=float, default=0.01)
+    ap.add_argument("--entradas", default="", help="p. ej. RH:RH,T;T:T (por defecto cada variable con la suya)")
+    ap.add_argument("--lags", default="0")
+    ap.add_argument("--hora", type=int, default=0, help="hora UTC del núcleo (0 = arranque del WRF)")
+    ap.add_argument("--vapor", action="store_true", help="la RH se ajusta como presión de vapor y se reconvierte con la T predicha")
+    ap.add_argument("--explorar", action="store_true", help="solo imprime el score de las 00 UTC por fold")
+    args = ap.parse_args()
+    args.lags = [int(x) for x in args.lags.split(",")]
+    ent = {v: [v] for v in range(4)}
+    for par in filter(None, args.entradas.split(";")):
+        v, xs = par.split(":")
+        ent[D.VARS.index(v)] = [D.VARS.index(x) for x in xs.split(",")]
+    args.ent = ent
+    d = D.cargar()
+    X, Y, t = d["Xtr"], d["Ytr"], d["ttr"]
+    h = D.hora(t)
+    G = D.gfs_interp(X)
+    Xte = d["Xte"]
+    Yf = Y
+    if args.vapor:
+        X, Yf, Xte = a_vapor(X), a_vapor(Y), a_vapor(Xte)
+    post = de_vapor if args.vapor else (lambda P: P)
+    ia, ib = vecinos(d, args.k)
+    sal = {}
+    for f in D.folds():
+        F = f["nombre"]
+        tr = np.intersect1d(f["trn"], np.where(h == args.hora)[0])
+        ev = np.asarray(f["val_eval"])
+        e0 = ev[h[ev] == args.hora]
+        P0 = post(ajustar_predecir(X, Yf, tr, X, e0, t, t, args, ia, ib))
+        r = np.sqrt(((P0 - Y[e0]) ** 2).reshape(-1, 4).mean(0))
+        print(f"{F}: entrenado con {len(tr)} horas de {args.hora:02d} UTC | {args.hora:02d} UTC score {1 - (r / C).mean():.4f} RMSE {np.round(r, 3).tolist()}",
+              flush=True)
+        P = G[ev].astype(np.float64).copy()
+        P[h[ev] == args.hora] = P0
+        sal[F] = (ev, P)
+    if args.explorar:
+        return
+    tr = np.where(h == args.hora)[0]
+    te = np.where(D.hora(d["tte"]) == args.hora)[0]
+    Pt = D.gfs_interp(d["Xte"]).astype(np.float64)
+    Pt[te] = post(ajustar_predecir(X, Yf, tr, Xte, te, t, d["tte"], args, ia, ib))
+    ev_te = np.where(D.hora(d["tte"]) % 3 == 0)[0]
+    o = os.path.join(AQUI, "oof", args.nombre)
+    i23 = np.concatenate([sal["F2"][0], sal["F3"][0]]); P23 = np.concatenate([sal["F2"][1], sal["F3"][1]])
+    np.savez_compressed(o + ".npz", oof_idx=i23, oof_P=P23.astype(np.float32))
+    np.savez_compressed(o + "_f1.npz", oof_idx=sal["F1"][0], oof_P=sal["F1"][1].astype(np.float32))
+    np.savez_compressed(o + "_test.npz", test_idx=ev_te, test_P=Pt[ev_te].astype(np.float32))
+    print("Guardado", o + "{,_f1,_test}.npz")
+
+
+if __name__ == "__main__":
+    main()
