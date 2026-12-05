@@ -93,11 +93,16 @@ def main():
     ap.add_argument("--params", default=None, help="JSON con hiperparámetros (p. ej. de Optuna, M4)")
     ap.add_argument("--salida", default=os.path.join(AQUI, "oof", "lgbm_M3.npz"))
     ap.add_argument("--todas-horas", action="store_true")
+    ap.add_argument("--base", default=None, help="it. 120: base de 24 h (formato ridge_M1_24h), p. ej. oof/nhw25_24h.npz")
+    ap.add_argument("--hilos", type=int, default=20)
     a = ap.parse_args()
     global TODAS, RIDGE
     if a.todas_horas:
         TODAS, RIDGE = True, RIDGE.replace(".npz", "_24h.npz")
+    if a.base:
+        RIDGE = os.path.join(AQUI, a.base)
     params, n_iter = dict(PARAMS), list(N_ITER)
+    params["num_threads"] = a.hilos
     if a.params:
         cfg = json.load(open(a.params))
         n_iter = cfg.pop("n_iter", n_iter)
@@ -125,7 +130,8 @@ def main():
         out.update(test_idx=mt["idx"].unique(), test_P=Pt)
         os.makedirs(os.path.join(AQUI, "..", "models"), exist_ok=True)
         for v, m in zip(D.VARS, mods_f):                       # pesos del modelo final (M11)
-            m.save_model(os.path.join(AQUI, "..", "models", f"lgbm_residual_{v}.txt"))
+            suf = "" if not a.base else "_" + os.path.splitext(os.path.basename(a.salida))[0]
+            m.save_model(os.path.join(AQUI, "..", "models", f"lgbm_residual{suf}_{v}.txt"))
     np.savez_compressed(a.salida, **out)
     print(f"Guardado {a.salida}")
 
