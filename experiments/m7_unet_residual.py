@@ -81,9 +81,15 @@ class InvGrad(torch.autograd.Function):
 
 class UNet(nn.Module):
     def __init__(self, cin, base=48, drop=0.1, n_glob=0, n_static=0, n_gfs17=0, c_gfs17=20, n_atencion=0, n_aux=0,
-                 film_hora=None, dann=False):
+                 film_hora=None, dann=False, lc=0):
         super().__init__()
         c1, c2, c3 = base, 2 * base, 4 * base
+        # it. 62: cabeza lineal local (localmente conectada): a la salida se suma, por píxel y variable, una combinación
+        # lineal PROPIA de cada píxel de las lc×lc celdas GFS vecinas de esa variable en todos los lags. Es la capacidad
+        # que le falta a la U-Net para el interpolador del WPS (a las 00 UTC el núcleo lineal le gana: U 0.13 vs 0.26).
+        self.register_buffer("lc_idx", torch.from_numpy(indices_vecinos(lc)) if lc else None)   # (2450, lc²)
+        if lc:
+            self.lc_w = nn.Parameter(torch.zeros(4, c_gfs17 // 4, 70 * 35, lc * lc))
         # FiLM con la hora del día (papers_2026 D.3; Perez et al. 2018): γ, β para cada nivel del codificador a partir de
         # sen/cos de la hora UTC (canales constantes de la entrada, posiciones film_hora). Nunca el día del año: el test
         # (jul–ago) queda fuera del rango del train. Última capa en cero: al empezar es la U-Net normal.
@@ -133,6 +139,11 @@ class UNet(nn.Module):
         if self.att is not None:
             c = self.att(c)
         o = self.decodificar(a, b, c)
+        if self.lc_idx is not None:
+            nb = g.flatten(2)[:, :, self.lc_idx]                # (b, 4·L, 2450, k²); canal = lag·4 + variable
+            nb = nb.view(nb.shape[0], -1, 4, *nb.shape[2:])     # (b, L, 4, 2450, k²)
+            cab = torch.einsum("blvpk,vlpk->bvp", nb, self.lc_w).view(nb.shape[0], 4, 70, 35)
+            o = torch.cat([o[:, :4] + cab, o[:, 4:]], 1)
         return (o, c) if con_cuello else o                  # DANN: además el cuello (b, c3, 18, 10)
 
     def cuello(self, x, g=None):
@@ -438,6 +449,16 @@ def matriz_interp() -> np.ndarray:
     return D.gfs_interp(base).reshape(17 * 13, 70 * 35).astype(np.float32)
 
 
+def indices_vecinos(k):
+    """(2450, k²): índice plano (fila·13 + col, fila 0 = sur) de las k×k celdas GFS más cercanas a cada píxel WRF."""
+    d = D._datos()
+    gl, go, wl, wo = d["gfs_lats"], d["gfs_lons"], d["wrf_lats"], d["wrf_lons"]
+    ia = [np.sort(np.argsort(np.abs(gl - x))[:k]) for x in wl]
+    ib = [np.sort(np.argsort(np.abs(go - x))[:k]) for x in wo]
+    return np.array([[i * len(go) + j for i in ia[a] for j in ib[b]] for a in range(len(wl)) for b in range(len(wo))],
+                    dtype=np.int64)
+
+
 def gfs_crudo(base, idx, lags=D.LAGS):
     """GFS original 17×13 (fila 0 = sur) en t+lag -> (n, 4·len(lags), 17, 13)."""
     d = D._datos()
@@ -628,7 +649,8 @@ def entrenar(Dt, args, semilla, evaluar=True):
         net = (ParNCL if ncl else (lambda *a_, **k_: RedPlana(*a_, n_bloques=plana, **k_)) if plana else UNet)(Xa.shape[1], base=args.base, drop=args.drop, n_glob=n_glob, n_static=args.static,
                                     n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                                     n_atencion=getattr(args, "atencion", 0),
-                                    **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {}), **extra).to(DEV)
+                                    **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {}),
+                                    **({"lc": args.lc} if getattr(args, "lc", 0) else {}), **extra).to(DEV)
     dann = getattr(args, "dann", 0.0)
     if dann:                                                  # DANN: pool del dominio objetivo y su propio generador
         XT = Dt["XT"].to(DEV); GT = None if Dt["GT"] is None else Dt["GT"].to(DEV)
@@ -913,6 +935,7 @@ def parser():
     ap.add_argument("--horas-centro", type=float, default=3.0, help="centro (hora UTC) de los pesos gaussianos")
     ap.add_argument("--peso-fuerte", type=float, default=0.0, help="especialista por régimen: peso de las horas de viento fuerte")
     ap.add_argument("--zona", default="", help="especialista por zona: 'oeste' o 'este' (la pérdida solo cuenta esa vertiente)")
+    ap.add_argument("--lc", type=int, default=0, help="it. 62: cabeza lineal local con las lc×lc celdas GFS vecinas (requiere --gfs17)")
     ap.add_argument("--atencion", type=int, default=0, help="A1: bloques de autoatención en el cuello de la U-Net")
     ap.add_argument("--bolsas", type=int, default=0,
                     help="A2: bagging por bloques de tiempo; la semilla s deja fuera el bloque s %% n (n = --bolsas)")
