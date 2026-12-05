@@ -58,6 +58,12 @@ def ajustar_predecir(Xa, Ya, ta, Xb, tb, ta_all, tb_all, args, ia, ib):
     """Ridge por píxel y variable: entrena con las horas ta de (Xa, Ya) y predice las horas tb de Xb."""
     P = np.zeros((len(tb), 70, 35, 4))
     XLa, XLb = con_lags(Xa, ta, ta_all, args.lags), con_lags(Xb, tb, tb_all, args.lags)
+    npc = getattr(args, "pca_global", 0)
+    if npc:                                                # it. 102: componentes principales del campo GFS entero (lag 0)
+        Za, Zb = Xa[ta].reshape(len(ta), -1).astype(np.float64), Xb[tb].reshape(len(tb), -1).astype(np.float64)
+        mu, sd = Za.mean(0), Za.std(0) + 1e-6
+        Vt = np.linalg.svd((Za - mu) / sd, full_matrices=False)[2][:npc]
+        Ga, Gb = ((Za - mu) / sd) @ Vt.T, ((Zb - mu) / sd) @ Vt.T
     wr = np.ones(len(ta))
     if args.vida_media:                                    # recencia: peso 0.5 ** (días antes del último día de ajuste / vida media)
         dd = np.array([np.datetime64(f"{x[:4]}-{x[4:6]}-{x[6:8]}") for x in np.asarray(ta_all)[ta]])
@@ -68,6 +74,8 @@ def ajustar_predecir(Xa, Ya, ta, Xb, tb, ta_all, tb_all, args, ia, ib):
             for b in range(35):
                 A = diseno(XLa, a, b, ia, ib, ent)
                 B = diseno(XLb, a, b, ia, ib, ent)
+                if npc:
+                    A, B = np.concatenate([A, Ga], 1), np.concatenate([B, Gb], 1)
                 y = Ya[ta, a, b, v].astype(np.float64)
                 q = wr / wr.sum()
                 mA, my = q @ A, q @ y
@@ -103,6 +111,7 @@ def main():
     ap.add_argument("--hora", type=int, default=0, help="hora UTC del núcleo (0 = arranque del WRF)")
     ap.add_argument("--horas-vecinas", type=int, default=0, help="it. 75: entrena también con las horas a ±n de --hora")
     ap.add_argument("--vapor", action="store_true", help="la RH se ajusta como presión de vapor y se reconvierte con la T predicha")
+    ap.add_argument("--pca-global", type=int, default=0, help="it. 102: n componentes del campo GFS entero como entradas extra")
     ap.add_argument("--base24", default="", help="it. 99: archivo 24 h ({ctx}_{trn,val}_{idx,P}); el núcleo ajusta Y − base")
     ap.add_argument("--explorar", action="store_true", help="solo imprime el score de las 00 UTC por fold")
     args = ap.parse_args()
