@@ -33,9 +33,19 @@ def vecinos(d, k):
     return ia, ib
 
 
+def indice_inicio(todos_t):
+    """Índice del GFS de las 00 UTC del mismo día (estado inicial del WRF) para cada hora (it. 79)."""
+    hv = D.hora(todos_t); idx = np.arange(len(todos_t))
+    for x in np.unique(hv):
+        if x:
+            idx[hv == x] = D.indice_lag(todos_t, -int(x))[0][hv == x]
+    return idx
+
+
 def con_lags(X, t, todos_t, lags):
-    """{lag: GFS de las horas t desplazado ese lag} (n, 17, 13, 4)."""
-    return {L: X[(D.indice_lag(todos_t, L)[0] if L else np.arange(len(todos_t)))[t]] for L in lags}
+    """{lag: GFS de las horas t desplazado ese lag} (n, 17, 13, 4); lag "d0" = las 00 UTC del mismo día."""
+    return {L: X[(indice_inicio(todos_t) if L == "d0" else D.indice_lag(todos_t, L)[0] if L else np.arange(len(todos_t)))[t]]
+            for L in lags}
 
 
 def diseno(XL, a, b, ia, ib, ent):
@@ -95,7 +105,7 @@ def main():
     ap.add_argument("--vapor", action="store_true", help="la RH se ajusta como presión de vapor y se reconvierte con la T predicha")
     ap.add_argument("--explorar", action="store_true", help="solo imprime el score de las 00 UTC por fold")
     args = ap.parse_args()
-    args.lags = [int(x) for x in args.lags.split(",")]
+    args.lags = [x if x == "d0" else int(x) for x in args.lags.split(",")]   # it. 79: "d0" = 00 UTC del día
     ent = {v: [v] for v in range(4)}
     for par in filter(None, args.entradas.split(";")):
         v, xs = par.split(":")
