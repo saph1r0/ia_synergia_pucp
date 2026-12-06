@@ -169,7 +169,7 @@ def main():
             yh = np.concatenate([Y[te][H[te] == h] for te, _ in planes])
             porh.append(f"{h:02d} UTC {sc(e0, yh):.4f}→{sc(e1, yh):.4f}")
         print(f"{modo:6s} horas {sorted(esp)}: Δ F1 {dk['F1']:+.5f}  Δ F2 {dk['F2']:+.5f}  Δ F3 {dk['F3']:+.5f} | 46 días Δ "
-              f"{obs:+.5f} IC90 [{lo:+.4f}, {hi:+.4f}] P(Δ>0) {np.mean(np.array(bs) > 0):.2f} -> "
+              f"{obs:+.6f} IC90 [{lo:+.4f}, {hi:+.4f}] P(Δ>0) {np.mean(np.array(bs) > 0):.2f} -> "
               f"{'PASA' if lo > 0 and neg <= 1 else 'NO PASA'} | {'; '.join(porh)}", flush=True)
 
 
