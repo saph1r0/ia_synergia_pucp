@@ -59,6 +59,9 @@ def main():
     quitar = set(sys.argv[sys.argv.index("--quitar") + 1].split(",")) if "--quitar" in sys.argv else set()
     comun = ([int(x) for x in sys.argv[sys.argv.index("--alfa-comun") + 1].split(",")]
              if "--alfa-comun" in sys.argv else [])     # it. 146: horas que comparten un α por variable
+    nbc = int(sys.argv[sys.argv.index("--bandas-comun") + 1]) if "--bandas-comun" in sys.argv else 1
+    bandac = (np.digitize(dem, np.quantile(dem, np.linspace(0, 1, nbc + 1)[1:-1])) if nbc > 1
+              else np.zeros(dem.shape, int))
     nombres = [n for n, _ in mods] + [x.split("=")[0] for x in nuevos]
     M, X, S, Y, H, dias, N = {}, {}, {}, {}, {}, {}, {}
     for F in ("F1", "F2", "F3"):
@@ -104,13 +107,20 @@ def main():
             for h in comun:
                 Sc[Ht[ht] == h] = St[h][Ht == h]
             for k in range(4):
-                dlt = (Sc[..., k] - Pt[ht][..., k]).astype(np.float64); r = (Yt[ht][..., k] - Pt[ht][..., k]).astype(np.float64)
-                acom[k] = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
+                for g in range(nbc):                    # it. 152: --bandas-comun n (terciles del DEM si n = 3)
+                    m = bandac == g
+                    dlt = (Sc[..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
+                    r = (Yt[ht][..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
+                    acom[k, g] = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
         for h in horas:
             if h in comun and modo == "alfa":
                 he = H[te] == h
                 for k in range(4):
-                    P[he, ..., k] = P[he, ..., k] + acom[k] * (S[te][h][he][..., k] - P[he, ..., k])
+                    for g in range(nbc):
+                        m = bandac == g
+                        Pk = P[he, ..., k]
+                        Pk[:, m] = Pk[:, m] + acom[k, g] * (S[te][h][he][..., k][:, m] - Pk[:, m])
+                        P[he, ..., k] = Pk
                 continue
             he, ht = H[te] == h, Ht == h
             if (h == 0 and not (alfa00 and modo != "base")) or modo == "mezcla":
