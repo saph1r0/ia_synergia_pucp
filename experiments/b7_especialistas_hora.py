@@ -62,6 +62,7 @@ def main():
     comun = [h for gr in gcomun for h in gr]            # it. 160: varios grupos separados por ";" (p. ej. "9,12;18,21")
     nbc = int(sys.argv[sys.argv.index("--bandas-comun") + 1]) if "--bandas-comun" in sys.argv else 1
     mcomun = "--mezcla-comun" in sys.argv               # it. 162: en el grupo, mezcla convexa (miembros + S) en vez de α
+    lam = float(sys.argv[sys.argv.index("--alfa-parcial") + 1]) if "--alfa-parcial" in sys.argv else 0.0
     suave = float(sys.argv[sys.argv.index("--alfa-suave") + 1]) if "--alfa-suave" in sys.argv else 0.0
     if suave:
         from scipy.ndimage import gaussian_filter
@@ -146,8 +147,14 @@ def main():
                 for k in range(4):
                     for g in range(nbc):
                         m = bandac == g
+                        a = acom[gi, k, g]
+                        if lam:                         # it. 165: α_h = λ·α propio de la hora + (1 − λ)·α común
+                            hh = Ht == h
+                            dlt = (St[h][hh][..., k][:, m] - Pt[hh][..., k][:, m]).astype(np.float64)
+                            r = (Yt[hh][..., k][:, m] - Pt[hh][..., k][:, m]).astype(np.float64)
+                            a = lam * float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1)) + (1 - lam) * a
                         Pk = P[he, ..., k]
-                        Pk[:, m] = Pk[:, m] + acom[gi, k, g] * (S[te][h][he][..., k][:, m] - Pk[:, m])
+                        Pk[:, m] = Pk[:, m] + a * (S[te][h][he][..., k][:, m] - Pk[:, m])
                         P[he, ..., k] = Pk
                 continue
             he, ht = H[te] == h, Ht == h
