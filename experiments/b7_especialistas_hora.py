@@ -57,6 +57,8 @@ def main():
         cortes = [float(x) for x in sys.argv[sys.argv.index("--bandas-mezcla") + 1].split(",")]
         bm = np.digitize(D.cargar()["dem"].astype(np.float64), cortes)
     quitar = set(sys.argv[sys.argv.index("--quitar") + 1].split(",")) if "--quitar" in sys.argv else set()
+    comun = ([int(x) for x in sys.argv[sys.argv.index("--alfa-comun") + 1].split(",")]
+             if "--alfa-comun" in sys.argv else [])     # it. 146: horas que comparten un α por variable
     nombres = [n for n, _ in mods] + [x.split("=")[0] for x in nuevos]
     M, X, S, Y, H, dias, N = {}, {}, {}, {}, {}, {}, {}
     for F in ("F1", "F2", "F3"):
@@ -94,7 +96,22 @@ def main():
                 Wg = [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k, px=px) for k in range(4)]
                 P[:, px] = mezcla([m[:, px] for m in MM[te]], Wg)
         horas = [0] + (list(esp) if modo != "base" else [])
+        acom = {}
+        if comun and modo == "alfa":                    # it. 146: un α por variable común a las horas `comun`
+            Pt = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+            ht = np.isin(Ht, comun)
+            Sc = np.zeros_like(Pt[ht])
+            for h in comun:
+                Sc[Ht[ht] == h] = St[h][Ht == h]
+            for k in range(4):
+                dlt = (Sc[..., k] - Pt[ht][..., k]).astype(np.float64); r = (Yt[ht][..., k] - Pt[ht][..., k]).astype(np.float64)
+                acom[k] = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
         for h in horas:
+            if h in comun and modo == "alfa":
+                he = H[te] == h
+                for k in range(4):
+                    P[he, ..., k] = P[he, ..., k] + acom[k] * (S[te][h][he][..., k] - P[he, ..., k])
+                continue
             he, ht = H[te] == h, Ht == h
             if (h == 0 and not (alfa00 and modo != "base")) or modo == "mezcla":
                 C = Mt + Xt + [St[h]]; Ce = MM[te] + X[te] + [S[te][h]]

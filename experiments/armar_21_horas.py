@@ -33,7 +33,9 @@ def main():
     ap.add_argument("--glob", default="submissions/sub_20_global")
     ap.add_argument("--salida", default="submissions/sub_21_horas")
     ap.add_argument("--f1", action="append", default=[], help="nombre=oof_F1.npz de un miembro global nuevo (it. 65)")
+    ap.add_argument("--alfa-comun", default="", help="it. 146: horas que comparten un α por variable, p. ej. 9,12,18,21")
     a = ap.parse_args()
+    a.alfa_comun = [int(x) for x in a.alfa_comun.split(",")] if a.alfa_comun else []
     F1_FNO.update(dict(x.split("=", 1) for x in a.f1))
     esp = {int(x.split("=")[0]): x.split("=")[1].split(",") for x in a.esp}
     d = D.cargar()
@@ -58,15 +60,20 @@ def main():
 
     # α por hora y variable con los 46 días
     alfas = {}
-    for h, (r23, r1, _) in esp.items():
+    grupos = [[h] for h in esp if h not in a.alfa_comun] + ([a.alfa_comun] if a.alfa_comun else [])
+    for g in grupos:                                    # it. 146: las horas de --alfa-comun comparten un α por variable
         dl, rr = [], []
-        for F in ("F1", "F2", "F3"):
-            s = H[F] == h
-            Sf = D.recorte_fisico(leer(r1 if F == "F1" else r23, fs[F][s]))
-            dl.append(Sf - Pg[F][s]); rr.append(Y[F][s] - Pg[F][s])
+        for h in g:
+            r23, r1, _ = esp[h]
+            for F in ("F1", "F2", "F3"):
+                s = H[F] == h
+                Sf = D.recorte_fisico(leer(r1 if F == "F1" else r23, fs[F][s]))
+                dl.append(Sf - Pg[F][s]); rr.append(Y[F][s] - Pg[F][s])
         dl, rr = np.concatenate(dl).astype(np.float64), np.concatenate(rr).astype(np.float64)
-        alfas[h] = [float(np.clip((dl[..., k] * rr[..., k]).sum() / (dl[..., k] ** 2).sum(), 0, 1)) for k in range(4)]
-        print(f"{h:02d} UTC α (RH, T, U, V) = {np.round(alfas[h], 3).tolist()}")
+        al = [float(np.clip((dl[..., k] * rr[..., k]).sum() / (dl[..., k] ** 2).sum(), 0, 1)) for k in range(4)]
+        for h in g:
+            alfas[h] = al
+        print(f"{','.join(f'{h:02d}' for h in g)} UTC α (RH, T, U, V) = {np.round(al, 3).tolist()}")
 
     # test: mezcla global sin corregir (pesos del #20) y especialistas
     tte = np.asarray(d["tte"], dtype=str)
