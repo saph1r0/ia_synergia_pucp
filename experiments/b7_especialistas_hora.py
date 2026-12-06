@@ -37,6 +37,27 @@ from b4_hora00 import EXTRAS, F1_FNO, leer_f1  # noqa: E402
 H00 = ("oof/h00.npz", "oof/h00_f1.npz")
 
 
+def fwls_ajuste(Ms, P, Y):
+    """It. 177 (FWLS, Sill et al. 2009): γ por miembro y variable en P + Σ_m γ_m·f·(P_m − P), f = dispersión entre
+    miembros / su media en el trn. Mínimos cuadrados sobre el residuo de la mezcla."""
+    gam = []
+    for k in range(4):
+        sd = np.std(np.stack([m[..., k] for m in Ms], 0), axis=0)
+        mu = float(sd.mean()); f = sd / mu
+        X = np.stack([(f * (m[..., k] - P[..., k])).ravel() for m in Ms], 1).astype(np.float64)
+        r = (Y[..., k] - P[..., k]).ravel().astype(np.float64)
+        gam.append((np.linalg.lstsq(X, r, rcond=None)[0], mu))
+    return gam
+
+
+def fwls_aplicar(Ms, P, gam):
+    P = P.copy()
+    for k, (g, mu) in enumerate(gam):
+        f = np.std(np.stack([m[..., k] for m in Ms], 0), axis=0) / mu
+        P[..., k] = P[..., k] + sum(gi * f * (m[..., k] - P[..., k]) for gi, m in zip(g, Ms))
+    return P
+
+
 def main():
     mas00 = sys.argv[sys.argv.index("--mas00") + 1].split(",") if "--mas00" in sys.argv else None
     alfa00 = "--alfa00" in sys.argv       # iteración 46: a las 00 UTC esquema α con h00 en vez de la mezcla propia
@@ -99,6 +120,12 @@ def main():
         St = {h: np.concatenate([S[F][h] for F in tr]) for h in S[te]}
         x00 = mas00 is not None and modo != "base"
         P = mezcla(MM[te], [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+        gam = None
+        if "--fwls" in sys.argv and modo != "base":     # it. 177: pesos que dependen de la dispersión entre miembros
+            Pt0 = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+            gam = fwls_ajuste(Mt, Pt0, Yt)
+            print(te, "γ FWLS:", [np.round(g, 3).tolist() for g, _ in gam], flush=True)
+            P = fwls_aplicar(MM[te], P, gam)
         if bm is not None and modo != "base":           # it. 126: pesos de la mezcla global por banda de altura
             for g in np.unique(bm):
                 px = bm == g
@@ -108,6 +135,7 @@ def main():
         acom = {}
         if comun and modo == "alfa":                    # it. 146: un α por variable común a las horas `comun`
             Pt = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+            Pt = fwls_aplicar(Mt, Pt, gam) if gam is not None else Pt
             for gi, gr in enumerate(gcomun):
                 ht = np.isin(Ht, gr)
                 if mcomun:                              # it. 162: pesos de miembros + especialista con las horas del grupo
@@ -166,6 +194,7 @@ def main():
                 P[he] = mezcla([c[he] for c in Ce], W)
             else:                                            # alfa sobre la base de esa hora
                 Pt = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+                Pt = fwls_aplicar(Mt, Pt, gam) if gam is not None else Pt
                 for k in range(4):
                     for g in range(nb):
                         m = banda == g
