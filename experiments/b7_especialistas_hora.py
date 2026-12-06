@@ -60,6 +60,9 @@ def main():
     comun = ([int(x) for x in sys.argv[sys.argv.index("--alfa-comun") + 1].split(",")]
              if "--alfa-comun" in sys.argv else [])     # it. 146: horas que comparten un α por variable
     nbc = int(sys.argv[sys.argv.index("--bandas-comun") + 1]) if "--bandas-comun" in sys.argv else 1
+    suave = float(sys.argv[sys.argv.index("--alfa-suave") + 1]) if "--alfa-suave" in sys.argv else 0.0
+    if suave:
+        from scipy.ndimage import gaussian_filter
     bandac = (np.digitize(dem, np.quantile(dem, np.linspace(0, 1, nbc + 1)[1:-1])) if nbc > 1
               else np.zeros(dem.shape, int))
     nombres = [n for n, _ in mods] + [x.split("=")[0] for x in nuevos]
@@ -107,12 +110,23 @@ def main():
             for h in comun:
                 Sc[Ht[ht] == h] = St[h][Ht == h]
             for k in range(4):
+                if suave:                               # it. 158: α por píxel con sumas suavizadas (gaussiana σ px)
+                    dlt = (Sc[..., k] - Pt[ht][..., k]).astype(np.float64); r = (Yt[ht][..., k] - Pt[ht][..., k]).astype(np.float64)
+                    num = gaussian_filter((dlt * r).sum(0), suave, mode="nearest")
+                    den = gaussian_filter((dlt * dlt).sum(0), suave, mode="nearest")
+                    acom[k, "px"] = np.clip(num / den, 0, 1)
+                    continue
                 for g in range(nbc):                    # it. 152: --bandas-comun n (terciles del DEM si n = 3)
                     m = bandac == g
                     dlt = (Sc[..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
                     r = (Yt[ht][..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
                     acom[k, g] = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
         for h in horas:
+            if h in comun and modo == "alfa" and suave:
+                he = H[te] == h
+                for k in range(4):
+                    P[he, ..., k] = P[he, ..., k] + acom[k, "px"][None] * (S[te][h][he][..., k] - P[he, ..., k])
+                continue
             if h in comun and modo == "alfa":
                 he = H[te] == h
                 for k in range(4):
