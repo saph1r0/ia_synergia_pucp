@@ -37,16 +37,24 @@ from b4_hora00 import EXTRAS, F1_FNO, leer_f1  # noqa: E402
 H00 = ("oof/h00.npz", "oof/h00_f1.npz")
 
 
-def fwls_ajuste(Ms, P, Y):
+def fwls_ajuste(Ms, P, Y, W=None, lam=0.0):
     """It. 177 (FWLS, Sill et al. 2009): γ por miembro y variable en P + Σ_m γ_m·f·(P_m − P), f = dispersión entre
-    miembros / su media en el trn. Mínimos cuadrados sobre el residuo de la mezcla."""
+    miembros / su media en el trn. Mínimos cuadrados sobre el residuo de la mezcla.
+    It. 180 (--fwls2): W = pesos de la mezcla → γ solo para los miembros activos (peso > 1e-6); lam = ridge relativo."""
     gam = []
     for k in range(4):
         sd = np.std(np.stack([m[..., k] for m in Ms], 0), axis=0)
         mu = float(sd.mean()); f = sd / mu
-        X = np.stack([(f * (m[..., k] - P[..., k])).ravel() for m in Ms], 1).astype(np.float64)
+        act = [j for j in range(len(Ms)) if W is None or W[k][j] > 1e-6]
+        X = np.stack([(f * (Ms[j][..., k] - P[..., k])).ravel() for j in act], 1).astype(np.float64)
         r = (Y[..., k] - P[..., k]).ravel().astype(np.float64)
-        gam.append((np.linalg.lstsq(X, r, rcond=None)[0], mu))
+        if lam:
+            G = X.T @ X; G += lam * np.mean(np.diag(G)) * np.eye(len(G))
+            ga = np.linalg.solve(G, X.T @ r)
+        else:
+            ga = np.linalg.lstsq(X, r, rcond=None)[0]
+        g = np.zeros(len(Ms)); g[act] = ga
+        gam.append((g, mu))
     return gam
 
 
@@ -121,9 +129,10 @@ def main():
         x00 = mas00 is not None and modo != "base"
         P = mezcla(MM[te], [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
         gam = None
-        if "--fwls" in sys.argv and modo != "base":     # it. 177: pesos que dependen de la dispersión entre miembros
-            Pt0 = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
-            gam = fwls_ajuste(Mt, Pt0, Yt)
+        if ("--fwls" in sys.argv or "--fwls2" in sys.argv) and modo != "base":   # it. 177/180: pesos según la dispersión
+            Wt0 = [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)]
+            Pt0 = mezcla(Mt, Wt0)
+            gam = fwls_ajuste(Mt, Pt0, Yt, Wt0, 0.01) if "--fwls2" in sys.argv else fwls_ajuste(Mt, Pt0, Yt)
             print(te, "γ FWLS:", [np.round(g, 3).tolist() for g, _ in gam], flush=True)
             P = fwls_aplicar(MM[te], P, gam)
         if bm is not None and modo != "base":           # it. 126: pesos de la mezcla global por banda de altura
