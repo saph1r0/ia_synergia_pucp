@@ -57,8 +57,9 @@ def main():
         cortes = [float(x) for x in sys.argv[sys.argv.index("--bandas-mezcla") + 1].split(",")]
         bm = np.digitize(D.cargar()["dem"].astype(np.float64), cortes)
     quitar = set(sys.argv[sys.argv.index("--quitar") + 1].split(",")) if "--quitar" in sys.argv else set()
-    comun = ([int(x) for x in sys.argv[sys.argv.index("--alfa-comun") + 1].split(",")]
-             if "--alfa-comun" in sys.argv else [])     # it. 146: horas que comparten un α por variable
+    gcomun = ([[int(x) for x in gr.split(",")] for gr in sys.argv[sys.argv.index("--alfa-comun") + 1].split(";")]
+              if "--alfa-comun" in sys.argv else [])    # it. 146: horas que comparten un α por variable
+    comun = [h for gr in gcomun for h in gr]            # it. 160: varios grupos separados por ";" (p. ej. "9,12;18,21")
     nbc = int(sys.argv[sys.argv.index("--bandas-comun") + 1]) if "--bandas-comun" in sys.argv else 1
     suave = float(sys.argv[sys.argv.index("--alfa-suave") + 1]) if "--alfa-suave" in sys.argv else 0.0
     if suave:
@@ -105,27 +106,29 @@ def main():
         acom = {}
         if comun and modo == "alfa":                    # it. 146: un α por variable común a las horas `comun`
             Pt = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
-            ht = np.isin(Ht, comun)
-            Sc = np.zeros_like(Pt[ht])
-            for h in comun:
-                Sc[Ht[ht] == h] = St[h][Ht == h]
-            for k in range(4):
-                if suave:                               # it. 158: α por píxel con sumas suavizadas (gaussiana σ px)
-                    dlt = (Sc[..., k] - Pt[ht][..., k]).astype(np.float64); r = (Yt[ht][..., k] - Pt[ht][..., k]).astype(np.float64)
-                    num = gaussian_filter((dlt * r).sum(0), suave, mode="nearest")
-                    den = gaussian_filter((dlt * dlt).sum(0), suave, mode="nearest")
-                    acom[k, "px"] = np.clip(num / den, 0, 1)
-                    continue
-                for g in range(nbc):                    # it. 152: --bandas-comun n (terciles del DEM si n = 3)
-                    m = bandac == g
-                    dlt = (Sc[..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
-                    r = (Yt[ht][..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
-                    acom[k, g] = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
+            for gi, gr in enumerate(gcomun):
+                ht = np.isin(Ht, gr)
+                Sc = np.zeros_like(Pt[ht])
+                for h in gr:
+                    Sc[Ht[ht] == h] = St[h][Ht == h]
+                for k in range(4):
+                    if suave:                           # it. 158: α por píxel con sumas suavizadas (gaussiana σ px)
+                        dlt = (Sc[..., k] - Pt[ht][..., k]).astype(np.float64); r = (Yt[ht][..., k] - Pt[ht][..., k]).astype(np.float64)
+                        num = gaussian_filter((dlt * r).sum(0), suave, mode="nearest")
+                        den = gaussian_filter((dlt * dlt).sum(0), suave, mode="nearest")
+                        acom[gi, k, "px"] = np.clip(num / den, 0, 1)
+                        continue
+                    for g in range(nbc):                # it. 152: --bandas-comun n (terciles del DEM si n = 3)
+                        m = bandac == g
+                        dlt = (Sc[..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
+                        r = (Yt[ht][..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
+                        acom[gi, k, g] = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
         for h in horas:
+            gi = next((i for i, gr in enumerate(gcomun) if h in gr), None)
             if h in comun and modo == "alfa" and suave:
                 he = H[te] == h
                 for k in range(4):
-                    P[he, ..., k] = P[he, ..., k] + acom[k, "px"][None] * (S[te][h][he][..., k] - P[he, ..., k])
+                    P[he, ..., k] = P[he, ..., k] + acom[gi, k, "px"][None] * (S[te][h][he][..., k] - P[he, ..., k])
                 continue
             if h in comun and modo == "alfa":
                 he = H[te] == h
@@ -133,7 +136,7 @@ def main():
                     for g in range(nbc):
                         m = bandac == g
                         Pk = P[he, ..., k]
-                        Pk[:, m] = Pk[:, m] + acom[k, g] * (S[te][h][he][..., k][:, m] - Pk[:, m])
+                        Pk[:, m] = Pk[:, m] + acom[gi, k, g] * (S[te][h][he][..., k][:, m] - Pk[:, m])
                         P[he, ..., k] = Pk
                 continue
             he, ht = H[te] == h, Ht == h
