@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C9102E">
+<title>Mi zona · Nina Willay</title>
+<link rel="icon" href="marca/icono-app.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="cabecera"></div>
+<main class="telefono">
+  <div class="controles">
+    <label class="campo">Mi distrito
+      <select id="zona">
+        <option value="Marcará">Marcará</option>
+        <option value="Carhuaz">Carhuaz</option>
+        <option value="Yungay">Yungay</option>
+      </select>
+    </label>
+    <label class="campo">Día
+      <select id="fecha"></select>
+    </label>
+  </div>
+
+  <div id="dia" aria-live="polite"></div>
+
+  <div class="botones">
+    <button class="boton negro" id="escuchar" type="button"></button>
+    <button class="boton" id="porque" type="button" aria-expanded="false" aria-controls="panel-porque"></button>
+    <button class="boton" id="compartir" type="button"></button>
+    <button class="boton" id="runasimi" type="button" aria-pressed="false"></button>
+  </div>
+  <section class="panel" id="panel-porque" hidden></section>
+  <section class="panel vacio" id="panel-runasimi" hidden>
+    <p><b>Runasimi (quechua de Áncash).</b> El texto y el audio en quechua están pendientes de validación con hablantes de Áncash. No mostramos una traducción sin validar.</p>
+  </section>
+  <p class="leyenda" id="estado" aria-live="polite" style="margin-top:8px"></p>
+
+  <section class="panel" id="semana"></section>
+  <p class="nota-pie" style="margin-top:32px">Datos reales del modelo de SynergIA para julio y agosto de 2024 (validación, no es un pronóstico en vivo). Lecturas cada 3 horas. Umbrales del semáforo por calibrar.</p>
+</main>
+
+<script src="datos/semaforo.js"></script>
+<script src="comun.js"></script>
+<script>
+(function () {
+  const { ICON } = NW;
+  const $ = id => document.getElementById(id);
+  $("cabecera").innerHTML = NW.cabecera("agricultor.html", "Mi zona · aviso al agricultor");
+  const fechas = NW.fechasDisponibles();
+  const params = new URLSearchParams(location.search);
+  let zona = ["Marcará", "Carhuaz", "Yungay"].includes(params.get("zona")) ? params.get("zona") : "Marcará";
+  let fecha = fechas.includes(params.get("fecha")) ? params.get("fecha") : (fechas.includes("20240729") ? "20240729" : fechas[0]);
+
+  $("escuchar").innerHTML = ICON.parlante + "Escuchar";
+  $("porque").innerHTML = ICON.pregunta + "¿Por qué?";
+  $("compartir").innerHTML = ICON.compartir + "Compartir";
+  $("runasimi").innerHTML = ICON.idioma + "Runasimi";
+  $("fecha").innerHTML = fechas.map(f => `<option value="${f}">${NW.fechaCorta(f)} · ${NW.diaSemana(f)}</option>`).join("");
+
+  const franja = r => r.desde === r.hasta ? `${r.desde} h` : `${r.desde}–${r.hasta} h`;
+  function texto(r) {
+    if (!r) return "";
+    if (!r.peligro.length) return `${zona}, ${NW.fechaLarga(fecha)}: sin peligro en las horas leídas. Igual, nunca dejes un fuego solo.`;
+    return `${zona}, ${NW.fechaLarga(fecha)}: tarde peligrosa ${r.desde === r.hasta ? "hacia las " + r.desde : "de " + r.desde + " a " + r.hasta} horas. Un fuego se escapa fácil. ` +
+      (r.ultimaSegura !== null ? `Si vas a trabajar tu terreno, hazlo temprano: a las ${r.ultimaSegura} todavía no hay peligro. ` : "El peligro empieza temprano: mejor no hagas fuego. ") +
+      "Mejor aún: incorpora el rastrojo o haz un cortafuego.";
+  }
+
+  function pintar() {
+    $("zona").value = zona; $("fecha").value = fecha;
+    document.title = `${zona} · Mi zona · Nina Willay`;
+    history.replaceState(null, "", `?zona=${encodeURIComponent(zona)}&fecha=${fecha}`);
+    const r = NW.resumenDia(zona, fecha);
+    $("panel-porque").hidden = true; $("porque").setAttribute("aria-expanded", "false");
+    const tit = `<h1 class="zona-titulo">${zona}<small>${NW.fechaLarga(fecha)}</small></h1>`;
+    if (!r) {
+      $("dia").innerHTML = tit + `<div class="vacio"><b>Sin datos para este día.</b> El modelo no tiene lectura de esta fecha. Elige otro día.</div>`;
+      ["escuchar", "porque", "compartir"].forEach(id => $(id).disabled = true);
+      $("semana").innerHTML = "";
+      return;
+    }
+    ["escuchar", "porque", "compartir"].forEach(id => $(id).disabled = false);
+    const hay = r.peligro.length > 0;
+    const cuerpo = hay
+      ? `<div class="palabra">${ICON.fuego}TARDE PELIGROSA</div><div class="ventana num">${franja(r)}</div><p>Un fuego se escapa fácil.</p>`
+      : `<div class="palabra">${ICON.bien}SIN PELIGRO</div><p>En las horas leídas, el fuego no se escapa fácil.</p>`;
+    const pines = r.horas.map(x => x.nivel >= 1
+      ? `<div class="p"><span class="m" aria-hidden="true">●</span>${String(x.h).padStart(2, "0")}<span class="oculto"> horas: peligro</span></div>`
+      : `<div class="x"><span class="m" aria-hidden="true">○</span>${String(x.h).padStart(2, "0")}<span class="oculto"> horas: sin peligro</span></div>`).join("");
+    const accion = hay
+      ? (r.ultimaSegura !== null
+          ? `<strong>${ICON.mano}<span>Si vas a trabajar tu terreno, hazlo temprano: a las ${r.ultimaSegura} h todavía no hay peligro.</span></strong>`
+          : `<strong>${ICON.mano}<span>El peligro empieza temprano: mejor no hagas fuego este día.</span></strong>`) +
+        `<small>Mejor aún: incorpora el rastrojo o haz un cortafuego. Nunca dejes un fuego solo.</small>`
+      : `<strong>${ICON.bien}<span>Nunca dejes un fuego solo, aunque no haya peligro.</span></strong>`;
+    $("dia").innerHTML = `${tit}
+      <section class="veredicto ${hay ? "peligro" : "seguro"}" aria-label="Aviso del día"><div class="franja-nivel"></div><div class="cuerpo-v">${cuerpo}</div></section>
+      <div class="pines" role="list" aria-label="Horas del día">${pines}</div>
+      <p class="leyenda" style="margin-top:6px">● peligro · ○ sin peligro · lecturas de las 7, 10, 13, 16 y 19 h</p>
+      <div class="que-hacer">${accion}</div>`;
+
+    const i = fechas.indexOf(fecha), ini = Math.max(0, Math.min(i - 3, fechas.length - 7));
+    const semana = fechas.slice(ini, ini + 7).map(f => {
+      const rr = NW.resumenDia(zona, f), p = rr && rr.peligro.length;
+      return `<a href="?zona=${encodeURIComponent(zona)}&fecha=${f}" class="${f === fecha ? "hoy" : ""} ${p ? "p" : ""}" data-fecha="${f}" aria-label="${NW.fechaLarga(f)}: ${p ? "tarde peligrosa" : "sin peligro"}"${f === fecha ? ' aria-current="date"' : ""}><span class="d">${+f.slice(6)}</span><span aria-hidden="true">${p ? "●" : "○"}</span></a>`;
+    }).join("");
+    $("semana").innerHTML = `<p class="cap"><b>Tabla 2.</b> Esta semana en ${zona} (● tarde peligrosa)</p><nav class="semana" aria-label="Semana">${semana}</nav>`;
+    $("semana").querySelectorAll(".semana a").forEach(a => a.addEventListener("click", e => { e.preventDefault(); fecha = a.dataset.fecha; pintar(); }));
+
+    const p = r.peor || r.horas.reduce((a, b) => (b.rh < a.rh ? b : a));
+    $("panel-porque").innerHTML = `<p class="cap"><b>Tabla 1.</b> Condiciones a las ${p.h} h en ${zona}, según el modelo</p>
+      <table class="dato"><thead><tr><th scope="col">Variable</th><th scope="col">Valor</th><th scope="col">Lectura</th></tr></thead><tbody>
+        <tr><td>Humedad del aire</td><td class="mono">${p.rh} %</td><td>${NW.palabrasRH(p.rh)}</td></tr>
+        <tr><td>Viento</td><td class="mono">${p.v} km/h</td><td>${NW.palabrasViento(p.v)}</td></tr>
+        <tr><td>Temperatura</td><td class="mono">${p.t} °C</td><td>—</td></tr>
+      </tbody></table>
+      <p class="leyenda" style="margin-top:8px">Aire seco + viento = el fuego avanza rápido. Valores del centro de tu zona, en cuadros de 3 km.</p>`;
+  }
+
+  $("zona").addEventListener("change", e => { zona = e.target.value; pintar(); });
+  $("fecha").addEventListener("change", e => { fecha = e.target.value; pintar(); });
+  $("porque").addEventListener("click", () => {
+    const abrir = $("panel-porque").hidden;
+    $("panel-porque").hidden = !abrir; $("porque").setAttribute("aria-expanded", String(abrir));
+  });
+  $("runasimi").addEventListener("click", () => {
+    const on = $("runasimi").getAttribute("aria-pressed") !== "true";
+    $("runasimi").setAttribute("aria-pressed", String(on)); $("panel-runasimi").hidden = !on;
+  });
+  $("escuchar").addEventListener("click", () => {
+    if (!("speechSynthesis" in window)) { $("estado").textContent = "Este navegador no puede leer en voz alta."; return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto(NW.resumenDia(zona, fecha)));
+    u.lang = "es-PE"; u.rate = 0.92;
+    speechSynthesis.speak(u);
+    $("estado").textContent = "Leyendo el aviso en español (voz del navegador). El audio en quechua está pendiente de validación.";
+  });
+  $("compartir").addEventListener("click", async () => {
+    const t = texto(NW.resumenDia(zona, fecha)) + " (Nina Willay, prototipo con datos de 2024)";
+    try {
+      if (navigator.share) { await navigator.share({ title: "Nina Willay", text: t }); return; }
+      await navigator.clipboard.writeText(t);
+      $("estado").textContent = "Aviso copiado. Pégalo en el grupo de WhatsApp de tu familia o comunidad.";
+    } catch (e) { $("estado").textContent = "No se pudo compartir desde este navegador."; }
+  });
+  pintar();
+})();
+</script>
+</body>
+</html>

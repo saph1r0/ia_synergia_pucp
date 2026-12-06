@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C9102E">
+<title>Nina Willay · NW-1 · aviso de quema por distrito</title>
+<link rel="icon" href="marca/icono-app.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="cabecera"></div>
+<main class="envoltura">
+  <section class="hero">
+    <div>
+      <h1 class="titular">Avisa la tarde antes de que <em>el fuego se escape.</em></h1>
+      <p class="bajada">Nina Willay convierte el pronóstico gratuito de 27 km en humedad, temperatura y viento a 3 km por hora, y le dice a cada distrito de Carhuaz y Yungay en qué horas un fuego de quema se descontrola fácil.</p>
+      <div class="acciones">
+        <a class="boton negro" href="agricultor.html" id="b1">Ver mi zona</a>
+        <a class="boton" href="municipalidad.html">Ver el parte del día</a>
+      </div>
+      <ul class="lista">
+        <li><span><b>Un aviso por distrito y por hora</b>, calculado a 3 km con el modelo de SynergIA.</span></li>
+        <li><span><b>Dos niveles para el agricultor:</b> tarde peligrosa o sin peligro, con qué hacer.</span></li>
+        <li><span><b>Parte municipal listo</b> para revisar, aprobar y dejar registrado.</span></li>
+        <li><span><b>Confianza visible</b> por distrito, medida contra el WRF.</span></li>
+        <li><span><b>Lenguaje de riesgo, nunca de permiso:</b> no dice «puedes quemar».</span></li>
+      </ul>
+    </div>
+    <figure>
+      <div class="figura">
+        <div class="esq"><span>Entradas</span><span>Salidas</span></div>
+        <svg class="esquema" viewBox="0 0 640 470" role="img" aria-labelledby="fig1t">
+          <title id="fig1t">Esquema: el pronóstico GFS, el relieve y la hora entran al modelo NW-1, que calcula el clima a 3 km, el índice de fuego y el nivel; salen el aviso del agricultor, el parte municipal, el mapa y el historial, para Marcará, Carhuaz y Yungay.</title>
+          <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="#111"/></marker></defs>
+          <g font-family="JetBrains Mono, monospace" font-size="12" fill="#111">
+            <g text-anchor="end">
+              <text x="150" y="70" font-weight="600" font-size="13">GFS</text><text x="150" y="86" fill="#555753" font-size="11">RH · T · U · V · 27 km</text>
+              <text x="150" y="140" font-weight="600" font-size="13">VENT</text><text x="150" y="156" fill="#555753" font-size="11">t−2 … t+2 horas</text>
+              <text x="150" y="210" font-weight="600" font-size="13">DEM</text><text x="150" y="226" fill="#555753" font-size="11">relieve · 3 km</text>
+              <text x="150" y="280" font-weight="600" font-size="13">HORA</text><text x="150" y="296" fill="#555753" font-size="11">Lima = UTC − 5</text>
+            </g>
+            <g stroke="#111" stroke-width="1.4" marker-end="url(#fl)">
+              <path d="M158 74H232"/><path d="M158 144H232"/><path d="M158 214H232"/><path d="M158 284H232"/>
+            </g>
+            <rect x="234" y="34" width="176" height="300" fill="#fff" stroke="#111" stroke-width="2"/>
+            <text x="322" y="66" text-anchor="middle" font-family="Archivo Narrow, sans-serif" font-weight="700" font-size="24">NW-1</text>
+            <text x="322" y="84" text-anchor="middle" fill="#555753" font-size="11">modelo SynergIA</text>
+            <rect x="250" y="100" width="144" height="56" fill="#fff" stroke="#111"/>
+            <text x="260" y="122" font-weight="600">CLIMA 3 km</text><text x="260" y="140" fill="#555753" font-size="10.5">27 → 3 km · por hora</text>
+            <rect x="250" y="170" width="144" height="56" fill="#fff" stroke="#111"/>
+            <text x="260" y="192" font-weight="600">ÍNDICE FFWI</text><text x="260" y="210" fill="#555753" font-size="10.5">humedad · T · viento</text>
+            <rect x="250" y="240" width="144" height="56" fill="#C9102E"/>
+            <text x="260" y="262" font-weight="600" fill="#fff">NIVEL</text><text x="260" y="280" fill="#fff" font-size="10.5">2 niveles · 3 colores</text>
+            <path d="M322 156v14M322 226v14" stroke="#111" stroke-width="1.4"/>
+            <text x="322" y="322" text-anchor="middle" fill="#555753" font-size="10.5">prototipo: miembro t3c</text>
+            <g stroke="#111" stroke-width="1.4" marker-end="url(#fl)">
+              <path d="M412 74H486"/><path d="M412 144H486"/><path d="M412 214H486"/><path d="M412 284H486"/>
+            </g>
+            <g>
+              <text x="494" y="70" font-weight="600" font-size="13">ZONA</text><text x="494" y="86" fill="#555753" font-size="11">aviso al agricultor</text>
+              <text x="494" y="140" font-weight="600" font-size="13">PARTE</text><text x="494" y="156" fill="#555753" font-size="11">municipalidad</text>
+              <text x="494" y="210" font-weight="600" font-size="13">MAPA</text><text x="494" y="226" fill="#555753" font-size="11">GFS vs. modelo</text>
+              <text x="494" y="280" font-weight="600" font-size="13">REG</text><text x="494" y="296" fill="#555753" font-size="11">historial CSV</text>
+            </g>
+            <path d="M322 334v44M90 378H556" stroke="#C9102E" stroke-width="2.4" fill="none"/>
+            <g stroke="#C9102E" stroke-width="2.4"><path d="M120 378v22M260 378v22M400 378v22M530 378v22"/></g>
+            <g text-anchor="middle">
+              <rect x="66" y="400" width="108" height="40" fill="#fff" stroke="#111"/><text x="120" y="418" font-weight="600">MARCARÁ</text><text x="120" y="432" fill="#555753" font-size="10">prov. Carhuaz</text>
+              <rect x="206" y="400" width="108" height="40" fill="#fff" stroke="#111"/><text x="260" y="418" font-weight="600">CARHUAZ</text><text x="260" y="432" fill="#555753" font-size="10">prov. Carhuaz</text>
+              <rect x="346" y="400" width="108" height="40" fill="#fff" stroke="#111"/><text x="400" y="418" font-weight="600">YUNGAY</text><text x="400" y="432" fill="#555753" font-size="10">piloto 2</text>
+              <rect x="476" y="400" width="108" height="40" fill="#fff" stroke="#111" stroke-dasharray="4 3"/><text x="530" y="418" font-weight="600">HUARAZ</text><text x="530" y="432" fill="#555753" font-size="10">referencia</text>
+            </g>
+          </g>
+        </svg>
+        <p class="leyenda mono" style="margin-top:8px">El dominio del modelo es fijo: Callejón de Huaylas y Cordillera Negra.</p>
+      </div>
+      <figcaption class="pie-fig"><b>Figura 1.</b> Esquema simplificado: lo que entra al modelo y lo que sale para cada distrito.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="t1">
+    <p class="cap" id="t1"><b>Tabla 1.</b> Horas de peligro detectadas, junio de 2024, contra el WRF (modelo físico de 3 km)</p>
+    <table class="dato">
+      <thead><tr><th scope="col">Zona</th><th scope="col">GFS gratis</th><th scope="col">Modelo NW-1</th><th scope="col">Aviso correcto 10–16 h</th></tr></thead>
+      <tbody id="tabla1"></tbody>
+    </table>
+    <p class="leyenda" style="margin-top:8px">Fuente: <code>experiments/logs/p2_zonas_piloto.txt</code>. Un miembro del modelo (t3c); umbrales del semáforo de EE. UU. por calibrar; se compara con una simulación, no con incendios reales.</p>
+  </section>
+
+  <section class="tres" style="margin-top:48px" aria-label="Descripción">
+    <div>
+      <h2 class="sec">El problema</h2>
+      <p>En Áncash hubo 396 incendios en 2024 y 224 en 2026 hasta octubre. El 95 % los causa el ser humano, sobre todo la quema de pastos y rastrojo.</p>
+      <p class="leyenda">COER Áncash y SERFOR, vía Defensoría (<code>experiments/producto_analisis_economico.md</code>).</p>
+    </div>
+    <div>
+      <h2 class="sec">Para quién</h2>
+      <p>El agricultor de Marcará o Yungay, que decide si quema mañana. La oficina de riesgo de la municipalidad provincial, que decide dónde avisar y deja prueba de que avisó.</p>
+    </div>
+    <div>
+      <h2 class="sec">Por qué ahora</h2>
+      <p>El pronóstico gratuito nunca marca peligro en estas quebradas. Avisar a una persona por WhatsApp cuesta unos S/ 16 por temporada.</p>
+      <p class="leyenda">Estimación propia con la tarifa de Meta por confirmar.</p>
+    </div>
+  </section>
+  <p class="nota-pie">Prototipo de SynergIA · Hackathon IA PUCP 2026. No es un servicio oficial ni un pronóstico en vivo. Datos reales del modelo para julio y agosto de 2024.</p>
+</main>
+<script src="datos/semaforo.js"></script>
+<script src="comun.js"></script>
+<script>
+document.getElementById("cabecera").innerHTML = NW.cabecera("index.html", "Aviso de quema por distrito");
+const m = NW.D.metricas_junio;
+document.getElementById("tabla1").innerHTML = ["Marcará", "Carhuaz", "Yungay", "Huaraz"].map(z =>
+  `<tr><td>${z}${z === "Huaraz" ? " <small>referencia, no piloto</small>" : ""}</td><td class="mono">${m[z].peligro_detectado_gfs.toFixed(1)} %</td><td class="mono r">${m[z].peligro_detectado_modelo.toFixed(1)} %</td><td class="mono">${m[z].acierto2_quema_gfs.toFixed(0)} → ${m[z].acierto2_quema_modelo.toFixed(0)} %</td></tr>`).join("");
+</script>
+</body>
+</html>

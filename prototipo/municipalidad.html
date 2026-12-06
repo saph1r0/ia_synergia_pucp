@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#C9102E">
+<title>Parte del día (prototipo) · Nina Willay</title>
+<link rel="icon" href="marca/icono-app.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="cabecera"></div>
+<main class="envoltura">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:32px">
+    <div>
+      <h1 class="titular" style="font-size:clamp(36px,4.6vw,56px)">Parte del día · <em id="fecha-titulo"></em></h1>
+      <p class="leyenda" style="margin-top:8px">Para la oficina de Gestión del Riesgo de una municipalidad provincial (ejemplo: Carhuaz). Piloto: Carhuaz + Yungay.</p>
+    </div>
+    <label class="campo" style="min-width:240px">Día del parte <select id="fecha"></select></label>
+  </div>
+
+  <div class="mesa">
+    <figure>
+      <div class="figura">
+        <div class="esq"><span>Norte ↑</span><span>13 h · Lima</span></div>
+        <canvas id="mapa" width="280" height="560" role="img" aria-label="Mapa del dominio del modelo con el nivel de peligro por celda a las 13 horas"></canvas>
+        <div class="ley"><span><i style="background:#C9102E"></i>Rojo</span><span><i style="background:#F0B429"></i>Ámbar</span><span><i style="background:#fff"></i>Verde</span><span><i style="background:transparent;border:2px solid #111"></i>Zona piloto</span></div>
+      </div>
+      <figcaption class="pie-fig"><b>Figura 1.</b> Nivel del modelo por celda de 3 km a las 13 h. La Tabla 1 usa todas las horas del día.</figcaption>
+    </figure>
+
+    <div class="hoja">
+      <section aria-labelledby="t1">
+        <p class="cap" id="t1"><b>Tabla 1.</b> Distritos y nivel de peligro de fuego</p>
+        <table class="dato parte">
+          <thead><tr><th scope="col">Distrito</th><th scope="col">Nivel</th><th scope="col">Horario</th><th scope="col">Confianza</th></tr></thead>
+          <tbody id="filas"></tbody>
+        </table>
+        <p class="leyenda" style="margin-top:8px">Confianza = aciertos del aviso de 2 niveles en las horas de quema (10–16 h), junio de 2024, contra el WRF (<code>experiments/logs/p2_zonas_piloto.txt</code>).</p>
+      </section>
+
+      <section class="redaccion" aria-labelledby="t-msg">
+        <h2 class="sec" id="t-msg" style="margin:0">Mensaje propuesto <span class="leyenda">(puedes editarlo)</span></h2>
+        <label class="oculto" for="mensaje">Mensaje del aviso</label>
+        <textarea id="mensaje"></textarea>
+        <fieldset class="canales"><legend class="oculto">Canales</legend>
+          <label><input type="checkbox" checked> Suscriptores del distrito (Telegram, demo)</label>
+          <label><input type="checkbox" checked> Grupo de brigadas</label>
+          <label><input type="checkbox"> Guion de perifoneo</label>
+        </fieldset>
+        <div class="firmar">
+          <p>El envío es <b>simulado</b> en este prototipo. Queda en el historial como prueba de que se alertó.</p>
+          <button class="boton rojo" id="aprobar" type="button"></button>
+        </div>
+        <div id="sellado" aria-live="polite"></div>
+      </section>
+
+      <section aria-labelledby="t2">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">
+          <p class="cap" id="t2" style="margin:0"><b>Tabla 2.</b> Historial de avisos emitidos</p>
+          <button class="boton" id="csv" type="button" style="min-height:48px;font-size:16px">Descargar CSV</button>
+        </div>
+        <table class="dato"><thead><tr><th scope="col">Registrado</th><th scope="col">Día del aviso</th><th scope="col">Texto</th></tr></thead><tbody id="lista"></tbody></table>
+      </section>
+    </div>
+  </div>
+  <p class="nota-pie">Prototipo, no afiliado a ninguna municipalidad. Datos reales del modelo de SynergIA para julio y agosto de 2024 (validación, no es un pronóstico en vivo). Lecturas cada 3 horas. Umbrales del semáforo por calibrar. Coordenadas de las zonas aproximadas.</p>
+</main>
+
+<dialog id="confirmar" aria-labelledby="t-conf">
+  <h2 id="t-conf">¿Aprobar y enviar este aviso?</h2>
+  <p id="resumen-conf"></p>
+  <p class="leyenda">En el prototipo no se envía nada: solo se registra en el historial.</p>
+  <div class="acciones">
+    <button class="boton" id="cancelar" type="button">Volver a revisar</button>
+    <button class="boton rojo" id="confirmar-si" type="button">Sí, aprobar y enviar</button>
+  </div>
+</dialog>
+
+<script src="datos/semaforo.js"></script>
+<script src="comun.js"></script>
+<script>
+(function () {
+  const { ICON, D } = NW;
+  const $ = id => document.getElementById(id);
+  $("cabecera").innerHTML = NW.cabecera("municipalidad.html", "Parte del día · municipalidad");
+  const ZONAS = [["Marcará", "Prov. Carhuaz"], ["Carhuaz", "Prov. Carhuaz"], ["Yungay", "Prov. Yungay · piloto 2"]];
+  const fechas = NW.fechasDisponibles();
+  let fecha = fechas.includes("20240729") ? "20240729" : fechas[0];
+  const CLAVE = "nina-willay-historial";
+
+  $("aprobar").innerHTML = ICON.sello + "Aprobar y enviar";
+  $("fecha").innerHTML = fechas.map(f => `<option value="${f}">${NW.fechaCorta(f)} · ${NW.diaSemana(f)}</option>`).join("");
+
+  function mensaje(filas) {
+    const p = filas.filter(f => f.r && f.r.peligro.length);
+    if (!p.length) return `Vecinos: el ${NW.fechaLarga(fecha)} no se espera peligro de fuego en las horas leídas. Igual, nunca dejen un fuego solo.`;
+    const nombres = p.map(f => f.zona).join(" y ").replace(/ y (?=.* y )/g, ", ");
+    const desde = Math.min(...p.map(f => f.r.desde)), hasta = Math.max(...p.map(f => f.r.hasta));
+    const franja = desde === hasta ? `hacia las ${desde} h` : `de ${desde} a ${hasta} h`;
+    return `Vecinos de ${nombres}: el ${NW.fechaLarga(fecha)}, ${franja}, el aire estará seco y con viento: un fuego se escapa fácil. Si van a trabajar su terreno, háganlo temprano, o incorporen el rastrojo. No dejen ningún fuego solo. [Firma de la oficina de riesgo]`;
+  }
+
+  function dibujarMapa() {
+    const m = D.mapa_13h, dia = m.dias[fecha], cv = $("mapa"), cx = cv.getContext("2d");
+    const filas = m.lats.length, cols = m.lons.length, t = cv.width / cols;
+    cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+    if (!dia) { cx.fillStyle = "#555753"; cx.font = "15px Archivo, sans-serif"; cx.fillText("Sin mapa para este día", 20, 40); return; }
+    const color = ["#FFFFFF", "#F0B429", "#C9102E"];
+    for (let i = 0; i < filas; i++) for (let j = 0; j < cols; j++) {
+      cx.fillStyle = color[dia.modelo[i][j]];
+      cx.fillRect(j * t, (filas - 1 - i) * t, t, t);
+    }
+    cx.strokeStyle = "#111"; cx.lineWidth = 2; cx.font = "600 12px 'JetBrains Mono',monospace";
+    ZONAS.forEach(([z]) => {
+      const zz = D.zonas[z];
+      const rs = m.lats.map((l, i) => Math.abs(l - zz.lat) <= 0.06 ? i : -1).filter(i => i >= 0);
+      const cs = m.lons.map((l, j) => Math.abs(l - zz.lon) <= 0.06 ? j : -1).filter(j => j >= 0);
+      const x = cs[0] * t, y = (filas - 1 - rs[rs.length - 1]) * t, w = cs.length * t, h = rs.length * t;
+      cx.strokeRect(x, y, w, h);
+      const tx = z.toUpperCase(), tw = cx.measureText(tx).width, izq = z === "Marcará";
+      const lx = izq ? x - tw - 9 : x + w + 3, ly = izq ? y + h - 17 : y;
+      cx.fillStyle = "#111"; cx.fillRect(lx, ly, tw + 6, 17);
+      cx.fillStyle = "#fff"; cx.fillText(tx, lx + 3, ly + 13);
+    });
+  }
+
+  function pintar() {
+    $("fecha").value = fecha;
+    $("fecha-titulo").textContent = NW.fechaCorta(fecha) + " 2024";
+    const filas = ZONAS.map(([zona, prov]) => ({ zona, prov, r: NW.resumenDia(zona, fecha), c: NW.confianza(zona) }));
+    $("filas").innerHTML = filas.map(({ zona, prov, r, c }) => {
+      if (!r) return `<tr><td>${zona}<small>${prov}</small></td><td colspan="3">Sin datos este día</td></tr>`;
+      const n = r.max;
+      return `<tr><td><b style="font-weight:600">${zona}</b><small>${prov}</small></td>
+        <td><span class="nivel n${n}"><i aria-hidden="true"></i>${NW.nivelTexto(n)}</span></td>
+        <td class="mono">${r.peligro.length ? (r.desde === r.hasta ? `${r.desde} h` : `${r.desde}–${r.hasta} h`) : "—"}</td>
+        <td class="mono"><span aria-hidden="true">${NW.marcasConfianza(c.nivel)}</span> ${c.texto} · ${c.pct.toFixed(0)} %</td></tr>`;
+    }).join("");
+    $("mensaje").value = mensaje(filas);
+    $("sellado").innerHTML = "";
+    $("aprobar").disabled = false;
+    dibujarMapa();
+  }
+
+  function historial() { try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch (e) { return []; } }
+  function pintarHistorial() {
+    const h = historial();
+    $("lista").innerHTML = h.length
+      ? h.slice().reverse().map(x => `<tr><td class="mono">${x.cuando}</td><td class="mono">${NW.fechaCorta(x.fecha)}</td><td>${x.texto.slice(0, 120)}${x.texto.length > 120 ? "…" : ""}</td></tr>`).join("")
+      : `<tr><td colspan="3" class="leyenda">Todavía no has emitido avisos en este navegador.</td></tr>`;
+    $("csv").disabled = !h.length;
+  }
+
+  $("fecha").addEventListener("change", e => { fecha = e.target.value; pintar(); });
+  $("aprobar").addEventListener("click", () => {
+    const v = $("mensaje").value;
+    $("resumen-conf").textContent = `Aviso del ${NW.fechaLarga(fecha)}: «${v.slice(0, 140)}${v.length > 140 ? "…" : ""}»`;
+    $("confirmar").showModal();
+  });
+  $("cancelar").addEventListener("click", () => $("confirmar").close());
+  $("confirmar-si").addEventListener("click", () => {
+    const h = historial();
+    h.push({ cuando: new Date().toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha, texto: $("mensaje").value });
+    localStorage.setItem(CLAVE, JSON.stringify(h));
+    $("confirmar").close();
+    $("sellado").innerHTML = `<span class="sello">APROBADO · ENVÍO SIMULADO</span>`;
+    $("aprobar").disabled = true;
+    pintarHistorial();
+  });
+  $("csv").addEventListener("click", () => {
+    const rows = [["registrado", "dia_del_aviso", "texto"], ...historial().map(x => [x.cuando, x.fecha, x.texto])];
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
+    a.download = "historial_avisos_nina_willay.csv"; a.click();
+  });
+  pintar(); pintarHistorial();
+})();
+</script>
+</body>
+</html>

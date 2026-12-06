@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T00:00:00-05:00",
+  "title": "Design System: Nina Willay",
+  "extensions": {
+    "colorMeta": {
+      "papel": {"role": "neutral", "displayName": "Papel de almanaque"},
+      "tinta": {"role": "neutral", "displayName": "Tinta"},
+      "rojo": {"role": "primary", "displayName": "Rojo almanaque"},
+      "ambar-relleno": {"role": "status", "displayName": "Ámbar"},
+      "verde": {"role": "status", "displayName": "Verde sin peligro"}
+    },
+    "typographyMeta": {
+      "numeral": {"displayName": "Numeral", "purpose": "Fechas, horas y cifras del almanaque."},
+      "cuerpo": {"displayName": "Cuerpo", "purpose": "Todo lo que se lee; Atkinson Hyperlegible para baja visión."}
+    },
+    "shadows": [],
+    "motion": [{"name": "estado", "value": "background-color .15s ease-out", "purpose": "Hover y pulsado de botones; nada más se anima."}],
+    "breakpoints": [{"name": "angosto", "value": "360px"}, {"name": "tableta", "value": "860px"}, {"name": "laptop", "value": "900px"}]
+  },
+  "components": [
+    {"name": "Botón", "kind": "button", "refersTo": "boton", "description": "Acción estándar: regla de 2 px, ícono + palabra.",
+     "html": "<button class=\"ds-boton\">¿Por qué?</button>",
+     "css": ".ds-boton{min-height:56px;padding:0 24px;border:2px solid #1A1A1A;border-radius:0;background:#F6F0DF;color:#1A1A1A;font:700 18px 'Atkinson Hyperlegible',sans-serif;transition:background-color .15s ease-out}.ds-boton:hover{background:#E4D8BA}.ds-boton:focus-visible{outline:3px solid #B71C1C;outline-offset:3px}"},
+    {"name": "Botón irreversible", "kind": "button", "refersTo": "boton-irreversible", "description": "Aprobar y enviar: rojo, aislado y con confirmación.",
+     "html": "<button class=\"ds-boton-rojo\">Aprobar y enviar</button>",
+     "css": ".ds-boton-rojo{min-height:56px;padding:0 24px;border:2px solid #8E1414;border-radius:0;background:#B71C1C;color:#F6F0DF;font:700 18px 'Atkinson Hyperlegible',sans-serif}.ds-boton-rojo:hover{background:#8E1414}.ds-boton-rojo:focus-visible{outline:3px solid #1A1A1A;outline-offset:3px}"},
+    {"name": "Casilla del día", "kind": "custom", "refersTo": "casilla", "description": "La firma del mundo: el numeral rojo y la predicción.",
+     "html": "<div class=\"ds-casilla\"><div class=\"ds-f\"><b>29</b><span>lunes</span></div><div class=\"ds-p\"><strong>TARDE PELIGROSA</strong><em>13–16 h</em></div></div>",
+     "css": ".ds-casilla{display:grid;grid-template-columns:112px 1fr;border:3px solid #1A1A1A;background:#F6F0DF;font-family:'Atkinson Hyperlegible',sans-serif}.ds-f{border-right:3px solid #1A1A1A;text-align:center;padding:12px 4px;display:grid}.ds-f b{font:700 68px/.95 'Zilla Slab',serif;color:#B71C1C}.ds-p{padding:12px 16px;display:grid;gap:8px}.ds-p strong{color:#B71C1C;font-size:22px}.ds-p em{font:700 34px/1 'Zilla Slab',serif;color:#B71C1C;font-style:normal}"}
+  ],
+  "narrative": {
+    "northStar": "El almanaque rural",
+    "overview": "Cada día, distrito o zona es una casilla rayada del almanaque con su número en rojo. Papel claro y tinta de alto contraste para el sol de la sierra.",
+    "keyCharacteristics": ["Casillas rayadas", "Numerales Zilla Slab en rojo", "Marcas llenas y huecas para el estado", "Sin sombras ni esquinas redondeadas"],
+    "rules": [{"name": "Color con palabra y marca", "body": "Un estado nunca va solo en color.", "section": "colors"}],
+    "dos": ["Indicar siempre el origen de los datos", "Lenguaje de riesgo con una acción"],
+    "donts": ["Etiquetas pequeñas sobre los títulos", "Sombras, degradados y esquinas redondeadas", "Emoji como íconos"]
+  }
+}

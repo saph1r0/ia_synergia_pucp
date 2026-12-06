@@ -1,0 +1,10 @@
+folds usados: ['F2', 'F3']
+t3c      folds [0.4951, 0.4929] CV 0.4940
+vesp     folds [0.0841, 0.0899] CV 0.0870
+rht      folds [0.2918, 0.2749] CV 0.2834
+método de pesos: simplex | grupos: ninguno | recal viento: False | IW lambda: 1.0
+ENSAMBLE sin IW       (fuera de fold) folds [0.5034, 0.4992] CV 0.5013 ± 0.0029 | F3 0.4992 | RMSE [8.642, 0.834, 1.531, 1.417] | juez ponderado al test [0.4974, 0.4846] 0.4910
+ENSAMBLE con IW lambda=1.0 (fuera de fold) folds [0.5049, 0.4998] CV 0.5023 ± 0.0036 | F3 0.4998 | RMSE [8.601, 0.834, 1.527, 1.415] | juez ponderado al test [0.4986, 0.4848] 0.4917
+I4 - delta (con IW - sin IW): juez normal [0.0015, 0.0005] | juez ponderado [0.0012, 0.0002]
+pesos finales: {"RH": {"t3c": 0.5065, "vesp": 0.0616, "rht": 0.4319}, "T": {"t3c": 0.2124, "vesp": 0.0, "rht": 0.7876}, "U": {"t3c": 0.2757, "vesp": 0.6742, "rht": 0.0501}, "V": {"t3c": 0.4168, "vesp": 0.5181, "rht": 0.0651}}
+CSV submissions/sub_11_t3c_vesp_rht_pasos.csv (646800 filas). Media por variable: {'RH': 55.84000015258789, 'T': 281.989990234375, 'U': -1.0399999618530273, 'V': -0.5799999833106995}
