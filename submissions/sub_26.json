@@ -1,0 +1,303 @@
+{
+ "modelos": [
+  "t3c=oof/t3c_5s.npz:oof/t3c_10s_test.npz",
+  "b3=oof/b3_gfs17.npz:oof/b3_10s_test.npz",
+  "u3=oof/t3a_5s.npz:oof/u3_10s_test.npz",
+  "u2=oof/unet_ema_5s_full.npz:oof/u2_10s_test.npz",
+  "vesp=oof/f_vesp_uv5.npz:oof/vesp_10s_uv_test.npz",
+  "rht=oof/rht_5s_only.npz:oof/rht_10s_only_test.npz",
+  "fno=oof/fno_v1.npz:oof/fno_v1_10s_test.npz",
+  "fno_u2=oof/fno_u2.npz:oof/fno_u2_10s_test.npz",
+  "fno_u2w=oof/fno_u2w.npz:oof/fno_u2w_10s_test.npz",
+  "fno_an=oof/fno_an5.npz:oof/fno_an_fin_test.npz",
+  "lc4=oof/t3c_lc4_5s.npz:oof/t3c_lc4_fin_test.npz",
+  "vesp_lc4=oof/vesp_lc4_5s_m.npz:oof/vesp_lc4_fin_test_m.npz",
+  "an_lc4=oof/an_lc4_5s.npz:oof/an_lc4_fin_test.npz",
+  "nh24w=oof/nh24w25.npz:oof/nh24w25_test.npz",
+  "nh24vw=oof/nh24vw.npz:oof/nh24vw_test.npz",
+  "nh24k6w=oof/nh24k6w.npz:oof/nh24k6w_test.npz",
+  "nhw_lc4=oof/nhw_lc4_5s.npz:oof/k_nhw_lc4_fin_test.npz"
+ ],
+ "pesos": {
+  "RH": {
+   "t3c": 0.0499,
+   "b3": 0.0653,
+   "u3": 0.0,
+   "u2": 0.0,
+   "vesp": 0.0499,
+   "rht": 0.3273,
+   "fno": 0.0898,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.1002,
+   "fno_an": 0.0,
+   "lc4": 0.1695,
+   "vesp_lc4": 0.0499,
+   "an_lc4": 0.0,
+   "nh24w": 0.0,
+   "nh24vw": 0.0,
+   "nh24k6w": 0.0773,
+   "nhw_lc4": 0.0208
+  },
+  "T": {
+   "t3c": 0.0,
+   "b3": 0.0,
+   "u3": 0.0,
+   "u2": 0.0,
+   "vesp": 0.0,
+   "rht": 0.3579,
+   "fno": 0.0,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.1143,
+   "fno_an": 0.0469,
+   "lc4": 0.2317,
+   "vesp_lc4": 0.0,
+   "an_lc4": 0.1043,
+   "nh24w": 0.0,
+   "nh24vw": 0.0,
+   "nh24k6w": 0.0,
+   "nhw_lc4": 0.1449
+  },
+  "U": {
+   "t3c": 0.0531,
+   "b3": 0.0,
+   "u3": 0.0447,
+   "u2": 0.0125,
+   "vesp": 0.3343,
+   "rht": 0.0531,
+   "fno": 0.0773,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.0025,
+   "fno_an": 0.0472,
+   "lc4": 0.0,
+   "vesp_lc4": 0.1294,
+   "an_lc4": 0.0037,
+   "nh24w": 0.0,
+   "nh24vw": 0.116,
+   "nh24k6w": 0.1263,
+   "nhw_lc4": 0.0
+  },
+  "V": {
+   "t3c": 0.1119,
+   "b3": 0.0122,
+   "u3": 0.0,
+   "u2": 0.0,
+   "vesp": 0.2746,
+   "rht": 0.1119,
+   "fno": 0.1225,
+   "fno_u2": 0.0,
+   "fno_u2w": 0.0397,
+   "fno_an": 0.0,
+   "lc4": 0.0528,
+   "vesp_lc4": 0.0256,
+   "an_lc4": 0.0,
+   "nh24w": 0.0,
+   "nh24vw": 0.1878,
+   "nh24k6w": 0.061,
+   "nhw_lc4": 0.0
+  }
+ },
+ "metodo": "simplex",
+ "grupos": "",
+ "recal_viento": false,
+ "iw": null,
+ "cv": 0.5083370927452757,
+ "folds": [
+  0.5146152598620178,
+  0.5020589256285335
+ ],
+ "recal": null,
+ "base": "submissions/sub_26_00.csv",
+ "hora00": {
+  "candidatos": [
+   "t3c=oof/t3c_5s.npz:oof/t3c_10s_test.npz",
+   "b3=oof/b3_gfs17.npz:oof/b3_10s_test.npz",
+   "u3=oof/t3a_5s.npz:oof/u3_10s_test.npz",
+   "u2=oof/unet_ema_5s_full.npz:oof/u2_10s_test.npz",
+   "vesp=oof/f_vesp_uv5.npz:oof/vesp_10s_uv_test.npz",
+   "rht=oof/rht_5s_only.npz:oof/rht_10s_only_test.npz",
+   "fno=oof/fno_v1.npz:oof/fno_v1_10s_test.npz",
+   "fno_u2=oof/fno_u2.npz:oof/fno_u2_10s_test.npz",
+   "fno_u2w=oof/fno_u2w.npz:oof/fno_u2w_10s_test.npz",
+   "fno_an=oof/fno_an5.npz:oof/fno_an_fin_test.npz",
+   "lc4=oof/t3c_lc4_5s.npz:oof/t3c_lc4_fin_test.npz",
+   "vesp_lc4=oof/vesp_lc4_5s_m.npz:oof/vesp_lc4_fin_test_m.npz",
+   "an_lc4=oof/an_lc4_5s.npz:oof/an_lc4_fin_test.npz",
+   "nh24w=oof/nh24w25.npz:oof/nh24w25_test.npz",
+   "nh24vw=oof/nh24vw.npz:oof/nh24vw_test.npz",
+   "nh24k6w=oof/nh24k6w.npz:oof/nh24k6w_test.npz",
+   "nhw_lc4=oof/nhw_lc4_5s.npz:oof/k_nhw_lc4_fin_test.npz",
+   "ridge=oof/ridge_M1_24h.npz:test",
+   "ridge_w=oof/ridge_M1w_24h.npz:test",
+   "analogos=oof/analogos_v2_24h.npz:final_val",
+   "h00=oof/h00_fin_test.npz:test",
+   "n00=oof/n00_test.npz:test"
+  ],
+  "pesos": {
+   "RH": {
+    "t3c": 0.0,
+    "b3": 0.0,
+    "u3": 0.0,
+    "u2": 0.0,
+    "vesp": 0.0,
+    "rht": 0.0,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.1094,
+    "fno_an": 0.0,
+    "lc4": 0.0,
+    "vesp_lc4": 0.0,
+    "an_lc4": 0.0,
+    "nh24w": 0.0,
+    "nh24vw": 0.0,
+    "nh24k6w": 0.0,
+    "nhw_lc4": 0.0163,
+    "ridge": 0.0,
+    "ridge_w": 0.0,
+    "analogos": 0.0,
+    "h00": 0.5653,
+    "n00": 0.3091
+   },
+   "T": {
+    "t3c": 0.0,
+    "b3": 0.0,
+    "u3": 0.0,
+    "u2": 0.0,
+    "vesp": 0.0,
+    "rht": 0.0,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.0366,
+    "fno_an": 0.0,
+    "lc4": 0.0057,
+    "vesp_lc4": 0.0,
+    "an_lc4": 0.0,
+    "nh24w": 0.0,
+    "nh24vw": 0.0,
+    "nh24k6w": 0.0,
+    "nhw_lc4": 0.0,
+    "ridge": 0.0,
+    "ridge_w": 0.0797,
+    "analogos": 0.0323,
+    "h00": 0.0599,
+    "n00": 0.7858
+   },
+   "U": {
+    "t3c": 0.0,
+    "b3": 0.0,
+    "u3": 0.0,
+    "u2": 0.0,
+    "vesp": 0.0,
+    "rht": 0.0,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.0005,
+    "fno_an": 0.0052,
+    "lc4": 0.0013,
+    "vesp_lc4": 0.0,
+    "an_lc4": 0.0,
+    "nh24w": 0.0,
+    "nh24vw": 0.0024,
+    "nh24k6w": 0.0,
+    "nhw_lc4": 0.0021,
+    "ridge": 0.0,
+    "ridge_w": 0.0,
+    "analogos": 0.0,
+    "h00": 0.3167,
+    "n00": 0.6718
+   },
+   "V": {
+    "t3c": 0.0,
+    "b3": 0.0,
+    "u3": 0.0,
+    "u2": 0.0359,
+    "vesp": 0.0,
+    "rht": 0.0,
+    "fno": 0.0,
+    "fno_u2": 0.0,
+    "fno_u2w": 0.0,
+    "fno_an": 0.0,
+    "lc4": 0.0,
+    "vesp_lc4": 0.0,
+    "an_lc4": 0.0,
+    "nh24w": 0.0,
+    "nh24vw": 0.0012,
+    "nh24k6w": 0.0,
+    "nhw_lc4": 0.003,
+    "ridge": 0.0,
+    "ridge_w": 0.0,
+    "analogos": 0.0,
+    "h00": 0.3447,
+    "n00": 0.6152
+   }
+  },
+  "ajuste": "00 UTC de F1+F2+F3",
+  "validacion": "b4_hora00.py: 46 días Δ +0.0013 IC90 [+0.0008, +0.0021]"
+ },
+ "especialistas_hora": {
+  "03": {
+   "archivos": [
+    "oof/h0006x5nhw5s.npz",
+    "oof/h0006x5nhw5s_f1.npz",
+    "oof/h0006x5nhw_fin_test.npz"
+   ],
+   "alfa": {
+    "RH": 0.6857,
+    "T": 0.6143,
+    "U": 0.6286,
+    "V": 0.5386
+   }
+  },
+  "09": {
+   "archivos": [
+    "oof/h0612nhw.npz",
+    "oof/h0612nhw_f1.npz",
+    "oof/h0612nhw_fin_test.npz"
+   ],
+   "alfa": {
+    "RH": 0.1865,
+    "T": 0.3425,
+    "U": 0.0108,
+    "V": 0.0
+   }
+  },
+  "12": {
+   "archivos": [
+    "oof/h0914nhw.npz",
+    "oof/h0914nhw_f1.npz",
+    "oof/h0914nhw_fin_test.npz"
+   ],
+   "alfa": {
+    "RH": 0.1865,
+    "T": 0.3425,
+    "U": 0.0108,
+    "V": 0.0
+   }
+  },
+  "18": {
+   "archivos": [
+    "oof/k_h1521nhw.npz",
+    "oof/k_h1521nhw_f1.npz",
+    "oof/h1521nhw_fin_test.npz"
+   ],
+   "alfa": {
+    "RH": 0.1865,
+    "T": 0.3425,
+    "U": 0.0108,
+    "V": 0.0
+   }
+  },
+  "21": {
+   "archivos": [
+    "oof/h1823nhw_l.npz",
+    "oof/h1823nhw_l_f1.npz",
+    "oof/h1823nhw_fin_test.npz"
+   ],
+   "alfa": {
+    "RH": 0.1865,
+    "T": 0.3425,
+    "U": 0.0108,
+    "V": 0.0
+   }
+  }
+ }
+}
