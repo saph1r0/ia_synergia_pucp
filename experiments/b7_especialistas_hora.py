@@ -61,6 +61,7 @@ def main():
               if "--alfa-comun" in sys.argv else [])    # it. 146: horas que comparten un α por variable
     comun = [h for gr in gcomun for h in gr]            # it. 160: varios grupos separados por ";" (p. ej. "9,12;18,21")
     nbc = int(sys.argv[sys.argv.index("--bandas-comun") + 1]) if "--bandas-comun" in sys.argv else 1
+    mcomun = "--mezcla-comun" in sys.argv               # it. 162: en el grupo, mezcla convexa (miembros + S) en vez de α
     suave = float(sys.argv[sys.argv.index("--alfa-suave") + 1]) if "--alfa-suave" in sys.argv else 0.0
     if suave:
         from scipy.ndimage import gaussian_filter
@@ -108,6 +109,12 @@ def main():
             Pt = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
             for gi, gr in enumerate(gcomun):
                 ht = np.isin(Ht, gr)
+                if mcomun:                              # it. 162: pesos de miembros + especialista con las horas del grupo
+                    Sf = np.zeros_like(Mt[0])
+                    for h in gr:
+                        Sf[Ht == h] = St[h][Ht == h]
+                    acom[gi, "W"] = [E.mejores_pesos(Mt + [Sf], Yt, ht, k) for k in range(4)]
+                    continue
                 Sc = np.zeros_like(Pt[ht])
                 for h in gr:
                     Sc[Ht[ht] == h] = St[h][Ht == h]
@@ -125,6 +132,10 @@ def main():
                         acom[gi, k, g] = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
         for h in horas:
             gi = next((i for i, gr in enumerate(gcomun) if h in gr), None)
+            if h in comun and modo == "alfa" and mcomun:
+                he = H[te] == h
+                P[he] = mezcla([c[he] for c in MM[te] + [S[te][h]]], acom[gi, "W"])
+                continue
             if h in comun and modo == "alfa" and suave:
                 he = H[te] == h
                 for k in range(4):
