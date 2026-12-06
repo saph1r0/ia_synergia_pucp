@@ -1,5 +1,7 @@
 #!/bin/bash
 # #25 = #24 + nhw_lc4 (U-Net t3c + lc4 sobre la base núcleo con recencia; it. 94) [+ miembros que pasen después]
+#       α a las 03 UTC con el promedio 0.6·h0006x3 + 0.2·h0006nhw + 0.2·h0006nhw_e40 (it. 133, 135).
+#       OOF de las U-Net con 5 semillas (escala justa de la it. 117-118), como las juzgó b7.
 #       + correcciones del #13f + mezcla propia de las 00 UTC con h00 y el núcleo lineal del arranque n00 (it. 54) + α a las 03 UTC con el
 #       promedio de 3 especialistas 00–06 UTC (h0006x3, it. 64).
 # Validación (b7, 46 días): ver registor (#24: +0.00656; it. 94: +0.00725).
@@ -7,9 +9,9 @@
 cd "$(dirname "$0")/../.." || exit 1
 P=${PY:-.venv/bin/python}
 SAL=${1:-submissions/sub_25}
-NUEVO=${NUEVO:-lc4=oof/t3c_lc4.npz:oof/t3c_lc4_fin_test.npz vesp_lc4=oof/k_vesp_lc4_m.npz:oof/vesp_lc4_fin_test_m.npz an_lc4=oof/an_lc4.npz:oof/an_lc4_fin_test.npz nh24w=oof/nh24w25.npz:oof/nh24w25_test.npz nh24vw=oof/nh24vw.npz:oof/nh24vw_test.npz nh24k6w=oof/nh24k6w.npz:oof/nh24k6w_test.npz nhw_lc4=oof/nhw_lc4.npz:oof/nhw_lc4_fin_test.npz}
-NUEVO_F1=${NUEVO_F1:---f1 lc4=oof/k_t3c_lc4_f1.npz --f1 vesp_lc4=oof/k_vesp_lc4_f1_m.npz --f1 an_lc4=oof/an_lc4_f1.npz --f1 nh24w=oof/nh24w25_f1.npz --f1 nh24vw=oof/nh24vw_f1.npz --f1 nh24k6w=oof/nh24k6w_f1.npz --f1 nhw_lc4=oof/nhw_lc4_f1.npz}
-H03=${H03:-oof/h0006x3.npz,oof/h0006x3_f1.npz,oof/h0006x3_fin_test.npz}
+NUEVO=${NUEVO:-lc4=oof/t3c_lc4_5s.npz:oof/t3c_lc4_fin_test.npz vesp_lc4=oof/vesp_lc4_5s_m.npz:oof/vesp_lc4_fin_test_m.npz an_lc4=oof/an_lc4_5s.npz:oof/an_lc4_fin_test.npz nh24w=oof/nh24w25.npz:oof/nh24w25_test.npz nh24vw=oof/nh24vw.npz:oof/nh24vw_test.npz nh24k6w=oof/nh24k6w.npz:oof/nh24k6w_test.npz nhw_lc4=oof/nhw_lc4_5s.npz:oof/k_nhw_lc4_fin_test.npz}
+NUEVO_F1=${NUEVO_F1:---f1 lc4=oof/t3c_lc4_5s_f1.npz --f1 vesp_lc4=oof/vesp_lc4_5s_f1_m.npz --f1 an_lc4=oof/an_lc4_5s_f1.npz --f1 nh24w=oof/nh24w25_f1.npz --f1 nh24vw=oof/nh24vw_f1.npz --f1 nh24k6w=oof/nh24k6w_f1.npz --f1 nhw_lc4=oof/nhw_lc4_5s_f1.npz}
+H03=${H03:-oof/h0006x5nhw5s.npz,oof/h0006x5nhw5s_f1.npz,oof/h0006x5nhw_fin_test.npz}
 EXTRA00=${EXTRA00:---mas n00=oof/n00.npz,oof/n00_f1.npz,oof/n00_test.npz}
 M=$($P -c "import json;print(' '.join(json.load(open('submissions/sub_20_global.json'))['modelos']))")
 $P experiments/m10_ensamble.py $M $NUEVO --csv ${SAL}_tmp.csv 2>&1 | grep -E "ENSAMBLE|CSV|peso|folds usados" | cut -c1-250
