@@ -4,6 +4,8 @@
 > Ramas del producto: `feat/product-mau` (base) y `feat/soph123` (plan y prototipo). Última actualización: 2026-12-05.
 > **Fuente de verdad del producto: `plan.md`.** El porqué (problema, usuarios, venta): `abordaje-problema-friccion-venta.md`.
 
+> **Actualización de diseño, 6-dic:** el usuario eligió `output/diseno/v2/exploracion-ihc.html` como base institucional, con el mapa refinado. Las demás propuestas generadas fueron eliminadas. La vista del usuario final queda pendiente; no reutilizar Consulta guiada, descartada. Ver `output/diseno/v2/ESTADO_DISENO.md`. Las referencias al prototipo de Sophia más abajo son antecedentes, no la selección visual vigente.
+
 ## 0. Cómo trabajar (obligatorio)
 1. **Explicar en lenguaje claro.** Cada término técnico (RMSE, U-Net, GFS, WRF, FFWI…) se explica en una frase sencilla la primera vez.
 2. **Cero datos inventados.** Toda cifra del repo lleva su ruta. Toda cifra externa lleva su fuente. Lo no comprobado se marca **[SUPUESTO]** o **[POR VERIFICAR]**. Si falta un dato, se pregunta.

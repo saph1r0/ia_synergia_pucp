@@ -1,5 +1,7 @@
 # Product
 
+> Diseño institucional elegido el 6-dic-2026: `output/diseno/v2/exploracion-ihc.html`, con mapa refinado. Falta el diseño del usuario final; su acceso está desactivado. Las alternativas generadas fueron eliminadas. El resto del documento conserva el contexto funcional, sin certificar implementación ni aprobación del diseño rural.
+
 <!-- impeccable:product-schema 1 -->
 
 ## Platform

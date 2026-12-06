@@ -1,0 +1,7 @@
+Cartografía: Instituto Geográfico Nacional (IGN), OCHA ROLAC, distribuida por geoBoundaries / William & Mary geoLab.
+PER ADM2 (provincias), año 2020; build de geoBoundaries del 12-12-2023.
+Licencia: CC BY 3.0 IGO, https://creativecommons.org/licenses/by/3.0/igo/
+Fuente: https://data.humdata.org/dataset/limites-de-peru
+Distribución: https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/PER/ADM2/geoBoundaries-PER-ADM2_simplified.geojson
+Cambios: Selección de 33 provincias alrededor del dominio y normalización de orientación de anillos para D3; sin cambiar los límites.
+No implica aval de IGN, OCHA ni geoBoundaries al producto.

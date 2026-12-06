@@ -5,6 +5,10 @@
 > El porqué (problema, usuarios, evidencia, venta) está en `abordaje-problema-friccion-venta.md`.
 > Flujo de trabajo: **plan → prototipo → `acceptance.md` → backend → construcción → despliegue**. **Fase actual: prototipo.**
 
+### Estado de diseño · 6-dic-2026
+
+El usuario eligió [Exploración IHC](output/diseno/v2/exploracion-ihc.html) como base de la interfaz institucional, con su mapa refinado. Se eliminaron las demás propuestas generadas. **Falta diseñar y validar la vista del usuario final** (agricultor/ganadero); «Mi zona» queda desactivada en la maqueta elegida. La inferencia real, calibración y distribución siguen pendientes. [Estado y alcance del diseño](output/diseno/v2/ESTADO_DISENO.md). El prototipo de Sophia descrito más abajo se conserva como antecedente.
+
 ---
 
 ## 1. Qué es, en una frase

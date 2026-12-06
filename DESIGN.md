@@ -111,6 +111,8 @@ components:
 
 # Design System: Nina Willay
 
+> **Estado al 6-dic-2026:** el usuario eligió `output/diseno/v2/exploracion-ihc.html` como diseño institucional y pidió conservar su mapa refinado. La vista del usuario final está pendiente. Este documento conserva el sistema visual anterior de Sophia como referencia histórica; los criterios vigentes están en `output/diseno/v2/ESTADO_DISENO.md`.
+
 ## Overview
 Nina Willay se documenta como la **hoja técnica de un componente electrónico**: un número de pieza (NW-1), un esquema de lo que entra y lo que sale, y figuras y tablas numeradas que prueban cada afirmación. Rechaza el apilado de tarjetas amables de las apps del clima. La referencia elegida por el equipo (6-dic) es la tirada 2 de «Stratum» en la galería de Impeccable (`.impeccable/reference/hoja-tecnica.png`); de ella se toma el lenguaje, no el contenido.
 

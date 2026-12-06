@@ -1,5 +1,7 @@
 # Hackathon IA PUCP 2026 · Repositorio base
 
+**Diseño elegido (6-dic-2026):** abrir [Exploración IHC](output/diseno/v2/exploracion-ihc.html), manteniendo su carpeta `assets/`. Es una simulación local de la vista institucional con mapa; **la vista del usuario final está pendiente**. [Estado y límites del diseño](output/diseno/v2/ESTADO_DISENO.md).
+
 **DSC PUCP × Grupo de Inteligencia Artificial PUCP (IA-PUCP)**
 
 Convierte el pronóstico global del clima (GFS, ~27 km) en mapas de alta resolución (3 km) de humedad, temperatura y viento para la Cordillera Blanca, y llévalo a un producto que le sirva a alguien real.
