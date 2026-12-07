@@ -4,7 +4,7 @@ A12 · Nuestro aporte frente al artículo base: región de cordillera (R2), reli
 Solo lectura: usa la data oficial (train.npz, static.npz) y predicciones fuera de muestra ya guardadas.
 No entrena nada ni toca models/ ni submissions/.
 
-Artículo: Carhuancho et al. (2025), AIIG 6, 100143 (copia local `artciulo.pdf`). Divide el dominio en R1 (oeste,
+Artículo: Carhuancho et al. (2025), AIIG 6, 100143 (doi:10.1016/j.aiig.2025.100143; ver docs/referencias/papers/README.md). Divide el dominio en R1 (oeste,
 costa árida), R2 (centro, cordillera) y R3 (este, influencia amazónica) y reporta que R2 tiene el mayor error,
 sobre todo en el viento (Tabla 7; pp. 9 y 11), y que la altura ayudó en R1 y R3 pero empeoró R2 (p. 8).
 

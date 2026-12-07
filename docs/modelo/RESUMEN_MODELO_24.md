@@ -134,7 +134,7 @@ Fuente de toda la sección: `experiments/logs/pipeline_punta_a_punta_humo.txt`.
 
 Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E. y Castromonte, M. (2025). *Generating high-resolution
 climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial
-Intelligence in Geosciences 6, 100143. doi:10.1016/j.aiig.2025.100143. Copia local: `artciulo.pdf` (raíz, sin versionar).
+Intelligence in Geosciences 6, 100143. doi:10.1016/j.aiig.2025.100143. PDF: ver `docs/referencias/papers/README.md` (archivo 00, sin versionar).
 
 **Resumen del artículo.** Proponen una IA liviana que reemplace al WRF sobre la Cordillera Blanca para RH, T, U y V, con
 menos costo de cómputo y que mejora con más datos. Es la misma tarea y la misma fuente de datos del reto: GFS de 17×13 y

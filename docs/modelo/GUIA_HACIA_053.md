@@ -1,7 +1,7 @@
 # Guía para llevar el LB público de 0.52100 a 0.53 · SynergIA
 
 > 6-dic-2026, noche. Para el equipo. Junta la revisión de las 180 iteraciones (`docs/modelo/registor.md`), del
-> artículo base (`artciulo.pdf`), de fuentes externas y un diagnóstico nuevo, solo de lectura y en CPU:
+> artículo base (Carhuancho et al. 2025, `docs/referencias/papers/README.md`), de fuentes externas y un diagnóstico nuevo, solo de lectura y en CPU:
 > `experiments/d12_constantes_viento.py` → `experiments/logs/d12_constantes_viento.txt` (en adelante, **D12**).
 > Cada cifra lleva su ruta. Lo no comprobado va marcado **[SUPUESTO]**, **[ESTIMADO]** o **[POR VERIFICAR]**.
 > **No se subió nada a Kaggle.** Cada envío lo decide el equipo (`CLAUDE.md` §0.3).
@@ -288,7 +288,7 @@ por la validación, sobre todo cuando el privado es mucho más grande que el pú
 
 | Fuente | Qué dice | Qué tomamos |
 |---|---|---|
-| Carhuancho et al. (2025), *AI in Geosciences* 6, 100143 (`artciulo.pdf`, pp. 4–5) | WRF 4.5.0; GFS de 0.25° **horario** como condición inicial y de borde; dos dominios anidados en una sola vía (15 km, 59×89 → 3 km, 36×71); 18-feb a 6-ago de 2024; «no spin-up»; física YSU, Noah, MM5, RRTM, Grell–Freitas y Morrison | El anidamiento explica por qué el borde sigue al dominio padre y no al GFS (it. 59). En la data, a las 00 UTC el WRF casi repite el GFS (U 0.36 m/s, frente a 1.8–3.1 m/s el resto del día; D12 §0): se comporta como un reinicio diario **[POR VERIFICAR frente al «no spin-up» del artículo]** |
+| Carhuancho et al. (2025), *AI in Geosciences* 6, 100143 (pp. 4–5) | WRF 4.5.0; GFS de 0.25° **horario** como condición inicial y de borde; dos dominios anidados en una sola vía (15 km, 59×89 → 3 km, 36×71); 18-feb a 6-ago de 2024; «no spin-up»; física YSU, Noah, MM5, RRTM, Grell–Freitas y Morrison | El anidamiento explica por qué el borde sigue al dominio padre y no al GFS (it. 59). En la data, a las 00 UTC el WRF casi repite el GFS (U 0.36 m/s, frente a 1.8–3.1 m/s el resto del día; D12 §0): se comporta como un reinicio diario **[POR VERIFICAR frente al «no spin-up» del artículo]** |
 | Smith y Wallis (2009), *Oxford Bull. Econ. Stat.* 71(3); Claeskens et al. (2016), *Int. J. Forecasting* | Con pocos datos, los pesos «óptimos» de una combinación no le ganan al promedio simple; empeora con cambios de régimen | Explica el 33 % de traslado de los α (§2). No agregar parámetros de mezcla |
 | Cui et al. (2012), *Weather and Forecasting* 27; presentaciones de NCEP | Corrección de sesgo con promedio con decaimiento: peso 0.02 (~50–60 días); 0.1 (~10 días) para sesgos rápidos | Respalda la recencia de 25 días y la prueba de 15 días (P3) |
 | Yao et al. (2022), Wild-Time, NeurIPS | Ante cambios con el tiempo, ningún método supera de forma consistente al entrenamiento estándar | Expectativa baja para DANN y similares |

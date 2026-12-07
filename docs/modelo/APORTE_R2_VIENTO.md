@@ -3,7 +3,7 @@
 > 6-dic-2026. Todas las cifras salen de `experiments/a12_aporte_r2_viento.py` → `experiments/logs/a12_aporte_r2_viento.txt`
 > (solo lectura: data oficial y predicciones fuera de muestra ya guardadas; no entrena nada). Las secciones 4b–4d (7-dic)
 > salen de `experiments/a13_ablacion_regiones.py` y `experiments/p7_confianza_cortes.py`; la ablación de §4d sí entrenó (A13).
-> Artículo: Carhuancho et al. (2025), *Artificial Intelligence in Geosciences* 6, 100143 (copia local `artciulo.pdf`).
+> Artículo: Carhuancho et al. (2025), *Artificial Intelligence in Geosciences* 6, 100143 (PDF: `docs/referencias/papers/README.md`, archivo 00).
 
 **Términos.** *RMSE*: error típico, en las unidades de la variable. *Error vectorial del viento*: cuánto se equivoca la
 flecha del viento (dirección y fuerza juntas), en m/s. *Fuera de muestra*: medido en días que el modelo no vio al
@@ -267,7 +267,7 @@ Búsqueda del 7-dic. **Solo se leyeron resúmenes y fragmentos**, no los textos 
 
 | Paper (dónde está) | ¿Existe? | ¿Puede sumar ahora? |
 |---|---|---|
-| Carhuancho et al. (2025), el artículo base | Sí (copia local `artciulo.pdf`) | Ya se usa: R2, Tabla 7, la altura que empeora R2. **Ojo:** su resumen habla de regiones costa, montaña y selva, pero su R3 es la vertiente amazónica, no selva baja |
+| Carhuancho et al. (2025), el artículo base | Sí (PDF leído; enlace en `docs/referencias/papers/README.md`) | Ya se usa: R2, Tabla 7, la altura que empeora R2. **Ojo:** su resumen habla de regiones costa, montaña y selva, pero su R3 es la vertiente amazónica, no selva baja |
 | Rosales et al. (2022), WRF en la cuenca del Santa, Atmosphere 13(2):344 (`investigacion_papers.md`) | Sí ([MDPI](https://mdpi.com/2073-4433/13/2/344)) | **Sí, y más que antes.** Describe un flujo canalizado por el valle del Santa que se arma entre las **13 y 16 h** y vientos de ladera que crecen a media tarde. Es la explicación física de por qué R2 es la región más difícil justo a las 16 h (§3.2). Su corrida es de la época de lluvias (dic–mar), no de la seca |
 | Höhlein et al. (2020), DeepRU (`investigacion_papers.md`) | Sí (arXiv 2008.12257) | Ya es la base de `m7`. Nada nuevo |
 | González-Abad et al. (2023), explicabilidad del *downscaling* (`investigacion_papers.md`) | Sí (arXiv 2302.01771) | **Sí:** sus mapas de saliencia (qué píxeles mira el modelo) permitirían ver si en R2 la red usa el relieve. Complementa la ablación A13. No se hace antes del 8-dic |

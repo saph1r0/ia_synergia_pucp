@@ -3,6 +3,11 @@
 Los PDF no se suben a GitHub (pesan ~117 MB y algunos no permiten redistribución): están en `.gitignore`.
 Para regenerar la carpeta, descargar desde los enlaces.
 
+## Artículo base del reto
+| archivo sugerido | paper | enlace |
+|---|---|---|
+| 00_Carhuancho2025_IA_WRF_Andes.pdf | Carhuancho, Villanueva, Yarleque, Principe y Castromonte 2025 · *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model* (Artificial Intelligence in Geosciences 6, 100143; acceso abierto, CC BY 4.0). Regiones R1/R2/R3, R2 con el mayor error del viento (Tabla 7). Se usa en `docs/modelo/APORTE_R2_VIENTO.md` y `docs/modelo/RESUMEN_MODELO_24.md` | https://doi.org/10.1016/j.aiig.2025.100143 |
+
 | archivo | paper | enlace |
 |---|---|---|
 | 01 | Höhlein et al. 2020 · CNN para downscaling de viento (DeepRU) | https://arxiv.org/abs/2008.12257 |
