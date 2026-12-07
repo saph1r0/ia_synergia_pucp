@@ -39,6 +39,15 @@
           "prototipo/index.html"
         ],
         "createdAt": "2026-12-07T00:50:51.248Z"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "prototipo/index.html"
+        ],
+        "createdAt": "2026-12-07T22:34:50.713Z",
+        "reason": "Claude, 7-dic: las maquetas de pantalla (escritorio y teléfono) dentro de los paneles de los momentos son vistas previas intencionales del producto; el mismo anidado ya existía en la sección «La demo» antes de esta sesión"
       }
     ]
   }

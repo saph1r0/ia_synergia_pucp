@@ -38,7 +38,7 @@
   H = angosto ? 300 : 400; m = angosto ? { i: 44, d: 10, a: 52, b: 40 } : { i: 62, d: 24, a: 46, b: 46 };
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="perfil-t perfil-d">
     <title id="perfil-t">Perfil del relieve a lo largo del corte del paper</title>
-    <desc id="perfil-d">De la costa (A) a la vertiente oriental (B), ${fmt(F.largo_km, 0)} km. El relieve real sube hasta ${miles(Math.max(...F.dem))} m; el que ve el pronóstico gratis es una escalera suave que se aparta del real ${miles(absMedia)} m en promedio.</desc>`;
+    <desc id="perfil-d">De la costa (A) a la vertiente oriental (B), ${fmt(F.largo_km, 0)} km. El relieve real sube hasta ${miles(Math.max(...F.dem))} m; el que ve el pronóstico global es una escalera suave que se aparta del real ${miles(absMedia)} m en promedio.</desc>`;
 
   /* Bandas de región */
   REG.forEach((r, k) => {
@@ -67,7 +67,7 @@
   s += `<circle class="punto" cx="${xm}" cy="${ym}" r="5"/><circle class="punto-g" cx="${xm}" cy="${yg}" r="5" fill="${GFS}"/>`;
   /* Etiquetas bajo el punto real, sobre el relieve, para no cruzar la línea del GFS */
   s += `<text class="anota" x="${xm}" y="${ym + 24}" text-anchor="middle">Marcará · ${miles(marc.altura)} m</text>`;
-  s += `<text class="anota suave" x="${xm}" y="${ym + 41}" text-anchor="middle">el gratis la ve a ${miles(F.dem_gfs[kMarc])} m</text>`;
+  s += `<text class="anota suave" x="${xm}" y="${ym + 41}" text-anchor="middle">el global la ve a ${miles(F.dem_gfs[kMarc])} m</text>`;
 
   /* Capa de lectura */
   s += `<line class="cruz" id="perfil-cruz" x1="0" x2="0" y1="${m.a - 8}" y2="${H - m.b}" visibility="hidden"/>`;
@@ -81,7 +81,7 @@
     const k = F.km.reduce((a, v, j) => Math.abs(v - km) < Math.abs(F.km[a] - km) ? j : a, 0);
     cruz.setAttribute("x1", X(F.km[k])); cruz.setAttribute("x2", X(F.km[k])); cruz.setAttribute("visibility", "visible");
     const d = dif[k], rg = region(F.km[k]);
-    tip.innerHTML = `<b>km ${fmt(F.km[k], 0)}</b> · ${rg.id} ${rg.nombre.split(" · ")[0]}<br>Real: ${miles(F.dem[k])} m · Gratis: ${miles(F.dem_gfs[k])} m<br>${d >= 0 ? "El gratis lo ve " + miles(d) + " m más bajo" : "El gratis lo ve " + miles(-d) + " m más alto"}`;
+    tip.innerHTML = `<b>km ${fmt(F.km[k], 0)}</b> · ${rg.id} ${rg.nombre.split(" · ")[0]}<br>Real: ${miles(F.dem[k])} m · Global: ${miles(F.dem_gfs[k])} m<br>${d >= 0 ? "El global lo ve " + miles(d) + " m más bajo" : "El global lo ve " + miles(-d) + " m más alto"}`;
     tip.hidden = false;
     const px = X(F.km[k]) / W * r.width;
     tip.style.left = Math.min(r.width - tip.offsetWidth - 4, Math.max(4, px + 12)) + "px";
@@ -97,18 +97,18 @@
   /* Cifras bajo el gráfico */
   /* Cifras en tabla, con unidad y de dónde salen (acceptance Q2) */
   $("perfil-cifras").innerHTML = `<table class="dato cifras-corte"><tbody>
-    <tr><th scope="row" class="num">${miles(absMedia)} m</th><td>separa, en promedio, el relieve real del que ve el pronóstico gratis en este corte</td></tr>
+    <tr><th scope="row" class="num">${miles(absMedia)} m</th><td>separa, en promedio, el relieve real del que ve el pronóstico global en este corte</td></tr>
     <tr><th scope="row" class="num">${miles(Math.abs(dif[kMax]))} m</th><td>la mayor diferencia, en el km ${fmt(F.km[kMax], 0)} (${region(F.km[kMax]).id})</td></tr>
     <tr><th scope="row" class="num">km ${fmt(marc.km, 0)}</th><td>ahí está Marcará, a ${fmt(marc.fuera_km, 1)} km de la línea del corte del paper</td></tr></tbody></table>`;
 
   /* Tabla: un punto cada ~10 km */
   const paso = Math.max(1, Math.round(N / (F.largo_km / 10)));
-  let t = `<table class="dato"><thead><tr><th scope="col">km</th><th scope="col">Región</th><th scope="col">Real (m)</th><th scope="col">Gratis (m)</th><th scope="col">Diferencia (m)</th></tr></thead><tbody>`;
+  let t = `<table class="dato"><thead><tr><th scope="col">km</th><th scope="col">Región</th><th scope="col">Real (m)</th><th scope="col">Global (m)</th><th scope="col">Diferencia (m)</th></tr></thead><tbody>`;
   for (let k = 0; k < N; k += paso) t += `<tr><td class="num">${fmt(F.km[k], 0)}</td><td>${region(F.km[k]).id}</td><td class="num">${miles(F.dem[k])}</td><td class="num">${miles(F.dem_gfs[k])}</td><td class="num">${miles(dif[k])}</td></tr>`;
   $("perfil-tabla").innerHTML = t + "</tbody></table>";
 
   /* Franja «De la investigación al aviso» */
   const T8 = P.cifras.paper.tabla8, G = P.global, Nu = P.cifras.nuestro;
-  $("camino-paper").innerHTML = `Baja el pronóstico global a cuadros de 3 km con IA: ${fmt(T8.ia_s_dia, 2)} s por día frente a ${miles(T8.wrf_s_dia)} s del WRF, la simulación física (Tabla 8). Falla más en la cordillera (R2).`;
-  $("camino-nw").innerHTML = `El mismo objetivo con la data del reto y el relieve de cada cuadro. Error típico de temperatura en junio de 2024: ${fmt(G.modelo.T, 2)} °C, frente a ${fmt(G.gfs.T, 2)} °C del gratis. Calcula 72 h en ${fmt(Nu.latencia_cpu_s_72h, 1)} s en CPU, sin tarjeta gráfica.`;
+  if ($("camino-paper")) $("camino-paper").innerHTML = `Baja el pronóstico global a cuadros de 3 km con IA: ${fmt(T8.ia_s_dia, 2)} s por día frente a ${miles(T8.wrf_s_dia)} s del WRF, la simulación física (Tabla 8). Falla más en la cordillera (R2).`;
+  if ($("camino-nw")) $("camino-nw").innerHTML = `El mismo objetivo con la data del reto y el relieve de cada cuadro. Error típico de temperatura en junio de 2024: ${fmt(G.modelo.T, 2)} °C, frente a ${fmt(G.gfs.T, 2)} °C del pronóstico global. Calcula 72 h en ${fmt(Nu.latencia_cpu_s_72h, 1)} s en CPU, sin tarjeta gráfica.`;
 })();
