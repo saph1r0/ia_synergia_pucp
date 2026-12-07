@@ -42,6 +42,11 @@ El núcleo es **el mismo modelo de Kaggle** (GFS → humedad, temperatura y vien
 ### F2 · «Parte del día» (municipalidad, laptop)
 - Mapa de los distritos con su nivel en **3 colores** y la **confianza** de cada distrito.
 - Lista: distrito · nivel · horario de peligro · confianza.
+- **Confianza (definida el 6-dic, caso A8):** cuánto coinciden las 5 semillas del modelo sobre el FFWI en cada lectura
+  (`app/confianza.py`). Dos clases: **alta** y **media**. Al lado, el acierto que tuvo cada clase en junio de 2024 contra
+  el WRF: lectura alta 90.7 % (n = 86) y media 80.6 % (n = 175). Se rotula como acierto histórico, no como probabilidad
+  (E7). Cortes y cifras: `app/confianza_cortes.json`, de `experiments/p7_confianza_cortes.py`. Usa los mismos pesos y
+  ningún dato externo.
 - **Mensaje propuesto, editable**, en español y quechua.
 - Botón **«Aprobar y enviar»** (en el MVP, el envío es simulado o por Telegram) e **historial** descargable de los avisos emitidos.
 

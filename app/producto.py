@@ -29,6 +29,7 @@ APP = RAIZ / "app"
 SALIDAS = APP / "salidas"
 sys.path.insert(0, str(APP))
 
+import confianza  # noqa: E402
 import gfs_forecast as G  # noqa: E402
 import nucleo  # noqa: E402
 import reglas  # noqa: E402
@@ -46,8 +47,9 @@ def _lima(tutc: str) -> datetime:
     return datetime.strptime(tutc, "%Y%m%d%H").replace(tzinfo=timezone.utc).astimezone(LIMA)
 
 
-def semaforo_zonas(Y: np.ndarray, tiempos) -> dict:
-    """Y (n,70,35,4) en unidades físicas, fila 0 = sur. Devuelve nivel por zona y hora de Lima."""
+def semaforo_zonas(Y: np.ndarray, tiempos, Dsp: np.ndarray | None = None, corte: float | None = None) -> dict:
+    """Y (n,70,35,4) en unidades físicas, fila 0 = sur. Devuelve nivel por zona y hora de Lima.
+    Con Dsp (n,70,35), la dispersión del FFWI entre semillas (app/confianza.py), y su corte, agrega la confianza."""
     geo = nucleo.geometria()  # sin data/
     lats, lons = geo["wrf_lats"], geo["wrf_lons"]
     F = ffwi(Y[..., 0], Y[..., 1], Y[..., 2], Y[..., 3])
@@ -57,9 +59,10 @@ def semaforo_zonas(Y: np.ndarray, tiempos) -> dict:
     for nombre, (lat, lon) in ((z, ZONAS[z]) for z in PILOTO):
         r, c = caja(lats, lons, lat, lon)
         niveles = nivel_zona(C, r, c)
+        dz = None if Dsp is None else confianza.dispersion_zona(Dsp, r, c)
         filas = []
         for i, h in enumerate(horas_lima):
-            filas.append({
+            fila = {
                 "hora_utc": tiempos[i],
                 "hora_lima": h.strftime("%Y-%m-%d %H:%M"),
                 "nivel": NOMBRES_NIVEL[niveles[i]],
@@ -67,7 +70,11 @@ def semaforo_zonas(Y: np.ndarray, tiempos) -> dict:
                 "rh_mediana": round(float(np.median(Y[i][r][:, c, 0])), 1),
                 "t_c_mediana": round(float(np.median(Y[i][r][:, c, 1]) - 273.15), 1),
                 "viento_kmh_mediana": round(float(np.median(np.hypot(Y[i][r][:, c, 2], Y[i][r][:, c, 3])) * 3.6), 1),
-            })
+            }
+            if dz is not None:
+                fila["dispersion_ffwi"] = round(float(dz[i]), 3)
+                fila["confianza"] = confianza.clase_lectura(dz[i], corte)
+            filas.append(fila)
         zonas[nombre] = filas
     return zonas
 
@@ -87,6 +94,8 @@ def aviso_del_dia(zonas: dict, fecha_lima: str) -> dict:
             "horas_señal": [f["hora_lima"] for f in alertas],
             "lecturas_evaluadas": [f["hora_lima"] for f in ventana],
         }
+        if ventana and all("confianza" in f for f in ventana):   # A8: confianza del día = mayoría de lecturas de quema
+            resultado[zona]["confianza"] = confianza.clase_dia(f["confianza"] for f in ventana)
     return resultado
 
 
@@ -105,10 +114,11 @@ def ejecutar(fecha: str | None, horas_vivo: int = 48) -> dict:
     tiempos = np.asarray(tiempos, dtype=str)
 
     t1 = time.time()
-    tiempos_out, Y = nucleo.predecir_t3c_congelado(X, tiempos)  # sin data/: contexto congelado
+    tiempos_out, Y, Ps = nucleo.predecir_t3c_congelado(X, tiempos, por_semilla=True)  # sin data/: contexto congelado
     t_nucleo = time.time() - t1
 
-    zonas = semaforo_zonas(Y, tiempos_out)
+    cortes = confianza.cargar_cortes()
+    zonas = semaforo_zonas(Y, tiempos_out, confianza.dispersion_ffwi(Ps), cortes["corte_dispersion_ffwi"])
     dia = fecha or _lima(tiempos[len(tiempos) // 2]).strftime("%Y-%m-%d")
     mes = int(dia[5:7])
     aviso = {
@@ -119,6 +129,11 @@ def ejecutar(fecha: str | None, horas_vivo: int = 48) -> dict:
         "latencia_s": {"gfs": round(t_gfs, 2), "nucleo": round(t_nucleo, 2), "horas": int(len(tiempos_out))},
         "zonas": zonas,
         "aviso": aviso_del_dia(zonas, dia),
+        "confianza": {"regla": "Coincidencia de las 5 semillas sobre el FFWI (app/confianza.py)",
+                      "corte_dispersion_ffwi": cortes["corte_dispersion_ffwi"],
+                      "acierto_historico_lectura": cortes["acierto_lectura"],
+                      "acierto_historico_dia": cortes["acierto_dia"],
+                      "medido_en": cortes["medido_en"], "fuente": cortes["fuente"]},
         "avisos_pendientes": ["D1 texto del nivel bajo", "D2 umbrales 20/40 sin calibrar"],
     }
     SALIDAS.mkdir(parents=True, exist_ok=True)

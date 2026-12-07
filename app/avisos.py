@@ -49,17 +49,21 @@ def _lecturas(a: dict, zona: str) -> list[dict]:
             continue
         if int(f["hora_lima"][11:13]) in LECTURAS_LIMA:
             filas.append({"hora": f["hora_lima"][11:16], "nivel": f["nivel"], "rh": f["rh_mediana"],
-                          "t_c": f["t_c_mediana"], "viento_kmh": f["viento_kmh_mediana"]})
+                          "t_c": f["t_c_mediana"], "viento_kmh": f["viento_kmh_mediana"],
+                          "confianza": f.get("confianza")})
     return filas
 
 
 def resumen_aviso(a: dict) -> dict:
-    """Lo que la interfaz necesita de un aviso del día."""
+    """Lo que la interfaz necesita de un aviso del día. La confianza (A8) va con su acierto histórico, rotulado como
+    histórico (E7); los avisos generados antes de A8 no la traen y salen con None."""
     return {
         "fecha_lima": a["fecha_lima"], "fuente": a["fuente"], "modelo": a["modelo"],
         "fuera_de_temporada": a["fuera_de_temporada"], "latencia_s": a["latencia_s"],
-        "distritos": {z: {"texto": v["texto"], "horas_señal": v["horas_señal"], "lecturas": _lecturas(a, z)}
+        "distritos": {z: {"texto": v["texto"], "horas_señal": v["horas_señal"], "confianza": v.get("confianza"),
+                          "lecturas": _lecturas(a, z)}
                       for z, v in a["aviso"].items()},
+        "confianza_historica": a.get("confianza"),
         "pendientes": a["avisos_pendientes"],
     }
 

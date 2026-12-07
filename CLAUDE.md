@@ -33,7 +33,11 @@
 | Señal en jul–ago (sin calibrar, D2) | 46.5 % en Marcará · 45.5 % en Carhuaz · 36.4 % en Yungay | `experiments/p5_senal_julio_agosto.py` → `experiments/logs/p5_senal_julio_agosto.txt` |
 | Pesos | `models/f_t3c_s0..4.pt` (5 semillas, ~72 MB) y `models/t3c_contexto.npz` | `models/README.md` |
 | Reporte y README | Reescritos. Tienen [POR COMPLETAR] para el enlace del Space, el video y los integrantes | `REPORTE_PRODUCTO.md`, `README.md` |
-| Notebook reproducible de entrenamiento | **Pendiente** (entregable obligatorio) | `train/submission_notebook.ipynb` |
+| Notebook reproducible de entrenamiento | **Pendiente** (entregable obligatorio): todavía reproduce el #9, no el #24 | `train/submission_notebook.ipynb` |
+| Notebook de punta a punta | **Hecho** (6-dic): data oficial → t3c desde cero → mezcla global del #24 → análisis → producto. Probado en modo `humo`; `rapido` y `completo` sin correr | `train/pipeline_punta_a_punta.ipynb`, `experiments/logs/pipeline_punta_a_punta_humo.txt` |
+| Repetibilidad con semillas | Con el código actual, la misma semilla **no** repite el modelo en la GPU; con el modo estricto de PyTorch, sí. Falta activarlo en `m7` | `experiments/r1_determinismo.py` → `experiments/logs/r1_determinismo.txt` |
+| Confianza por lectura (A8, 7-dic) | **Hecha en el backend.** Dispersión del FFWI entre las 5 semillas: lectura alta acierta 90.7 % (n = 86), media 80.6 % (n = 175), junio de 2024. Falta mostrarla en la interfaz | `app/confianza.py`, `app/confianza_cortes.json`, `experiments/logs/p7_confianza_cortes.txt` |
+| Aporte frente al artículo (R2, relieve, viento; 7-dic) | R2 −40 % de error de viento y −80 % de T frente al GFS. Ablación A13: el relieve como entrada **no** ayuda (quitarlo sube el CV +0.0053; sin relieve ni lugar, +0.0068, 3 semillas). Producto sin cambios; candidato abierto para Kaggle | `docs/modelo/APORTE_R2_VIENTO.md`, `experiments/logs/a12_aporte_r2_viento.txt`, `experiments/logs/a13_ablacion_regiones.txt` |
 
 ## 3. Foco del producto: incendios (por quema agrícola)
 - **Dónde funciona el modelo:** solo en un dominio fijo de **Áncash / Cordillera Blanca** (lat −10.26 a −8.40, lon −78.03 a −77.10; 70×35 celdas de 3 km). **Arequipa queda fuera**: el modelo **no** puede dar mapas de Arequipa. Para llevarlo allá hace falta un WRF de entrenamiento de esa región.
@@ -67,6 +71,8 @@
 |---|---|
 | **`docs/producto/plan.md`** | Qué hace la app, quién la usa, las funciones del MVP, las fases y la aceptación (fuente de verdad) |
 | **`docs/producto/abordaje-problema-friccion-venta.md`** | El problema específico, los usuarios, qué nos diferencia, interfaces sin fricción y la venta económica y social |
+| `docs/modelo/APORTE_R2_VIENTO.md` | Aporte frente al artículo base: R2, relieve y arranque del WRF, error por piso de Pulgar Vidal, vertiente, latitud y clima, confianza por semillas, ablación A13 y papers |
+| **`docs/modelo/RESUMEN_MODELO_24.md`** | Resumen del modelo vigente: hiperparámetros y activaciones de t3c, semillas y repetibilidad, notebook de punta a punta, relación con el artículo base (Carhuancho et al. 2025) y veredicto |
 | `prototipo/` · `docs/producto/DESIGN.md` · `docs/producto/PRODUCT.md` | Prototipo HTML clicable (Mi zona, Parte del día, Mapa vivo), su sistema visual «Hoja técnica» (NW-1) y el resumen del producto para el diseño |
 | `docs/producto/interfaz-virtual-telefono-laptop.md` · `docs/producto/propuestas-producto-interfaz-incendios.md` · `docs/producto/usuarios-incendios-beneficio.md` | Bocetos, banco de ideas y beneficio por usuario (antecedentes del plan) |
 | `docs/producto/RESUMEN-feat-soph123.md` | Qué se hizo en la rama `feat/soph123` |

@@ -120,8 +120,9 @@ def _entrada_congelada(X_sur: np.ndarray, tiempos: np.ndarray):
 
 
 # ------------------------------------------------------------------ inferencia común
-def _inferir(entrada, pesos) -> np.ndarray:
-    """Promedio de las semillas sobre la entrada ya preparada (cualquiera de los dos contextos)."""
+def _inferir(entrada, pesos, por_semilla: bool = False):
+    """Promedio de las semillas sobre la entrada ya preparada (cualquiera de los dos contextos).
+    Con por_semilla=True devuelve (promedio, Ps) con Ps (S, n, 70, 35, 4): la base de la confianza (app/confianza.py)."""
     import torch
     _, Xv, rv, Gv, sdr = entrada
     Xv = torch.as_tensor(Xv).to(M.DEV)
@@ -132,17 +133,23 @@ def _inferir(entrada, pesos) -> np.ndarray:
         red = _cargar_red(Path(ruta))
         Ps.append(M.predecir(red, Xv, rv, Gv, sdr))
         del red
-    return np.mean(Ps, 0).astype(np.float32)
+    P = np.mean(Ps, 0).astype(np.float32)
+    return (P, np.stack(Ps).astype(np.float32)) if por_semilla else P
+
+
+def _salida(tiempos, r, por_semilla: bool):
+    return (tiempos, *r) if por_semilla else (tiempos, r)
 
 
 def predecir(X_norte: np.ndarray, tiempos, contexto: str = "congelado", pesos=None,
-             ruta_datos: str | None = None, contexto_path=None):
+             ruta_datos: str | None = None, contexto_path=None, por_semilla: bool = False):
     """Predice el WRF para todas las horas, con 2 horas de contexto antes de la primera.
 
     X_norte  (n, 17, 13, 4): RH %, T K, U m/s, V m/s; fila 0 = norte.
     tiempos  (n,) 'YYYYMMDDHH' UTC.
     contexto "congelado" (producto, sin data/) o "data" (referencia).
     Devuelve (tiempos, P) con P (n', 70, 35, 4), fila 0 = sur, promedio de las semillas.
+    Con por_semilla=True devuelve (tiempos, P, Ps), con Ps (S, n', 70, 35, 4) la predicción de cada semilla.
     """
     if contexto not in CONTEXTOS:
         raise ValueError(f"contexto debe ser uno de {CONTEXTOS}")
@@ -152,21 +159,22 @@ def predecir(X_norte: np.ndarray, tiempos, contexto: str = "congelado", pesos=No
     tiempos = np.asarray(tiempos, dtype=str)
     if contexto == "data":
         entrada = _entrada_desde_data(X_sur, tiempos, ruta_datos)
-        return entrada[0], _inferir(entrada, pesos)
+        return _salida(entrada[0], _inferir(entrada, pesos, por_semilla), por_semilla)
     # El contexto congelado debe estar activo durante toda la inferencia: la red lee sus estadísticos al construirse.
     with _cache_datos(_cache_congelado(X_sur, tiempos, contexto_path)):
         entrada = _entrada_congelada(X_sur, tiempos)
-        return entrada[0], _inferir(entrada, pesos)
+        return _salida(entrada[0], _inferir(entrada, pesos, por_semilla), por_semilla)
 
 
-def predecir_t3c(X_norte, tiempos, pesos=None, ruta_datos: str | None = None):
+def predecir_t3c(X_norte, tiempos, pesos=None, ruta_datos: str | None = None, por_semilla: bool = False):
     """Compatibilidad: contexto desde data/."""
-    return predecir(X_norte, tiempos, contexto="data", pesos=pesos, ruta_datos=ruta_datos)
+    return predecir(X_norte, tiempos, contexto="data", pesos=pesos, ruta_datos=ruta_datos, por_semilla=por_semilla)
 
 
-def predecir_t3c_congelado(X_norte, tiempos, pesos=None, contexto_path=None):
+def predecir_t3c_congelado(X_norte, tiempos, pesos=None, contexto_path=None, por_semilla: bool = False):
     """Compatibilidad: contexto congelado, sin data/."""
-    return predecir(X_norte, tiempos, contexto="congelado", pesos=pesos, contexto_path=contexto_path)
+    return predecir(X_norte, tiempos, contexto="congelado", pesos=pesos, contexto_path=contexto_path,
+                    por_semilla=por_semilla)
 
 
 # ------------------------------------------------------------------ puertas de equivalencia

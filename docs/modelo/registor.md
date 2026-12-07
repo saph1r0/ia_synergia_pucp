@@ -1323,3 +1323,56 @@ Ensayo de armado del #25 (19:30, sin envío; archivos borrados): `armar_25.sh` c
 - **Candidato #26 sin enviar**: el paquete 151 (+0.000204 sobre el #25 en la validación, los tres folds mejoran: F1 +0.00023, F2 +0.00021, F3 +0.00018; finales `h0612nhw_fin_test` y `h1521nhw_fin_test` listos). No alcanza la barra de envío.
 
 **Envío #26 (6-12, ~23:55, a pedido de Mauricio)**: el paquete 151 armado con `experiments/colas/armar_26.sh` (SANIDAD OK; frente al #25 solo cambian las 09 y 18 UTC, RMS RH 0.40 / 0.48, y apenas las 12 y 21 UTC por el α común recalculado). **LB público 0.52061** (#25: 0.52082; #24: 0.52100). Tres mejoras seguidas de la validación de 46 días (#24 +0.00639 → #25 +0.00782 → #26 +0.00802) bajaron el LB público (0.52100 → 0.52082 → 0.52061). Cada paso está dentro del ruido del LB público (~±0.0005), pero la tendencia sugiere que lo ganado con los especialistas por hora y el α común en mayo–junio no se traslada a julio. Para la selección final, el #24 sigue siendo el mejor en el público.
+
+### A13 · Ablación del relieve y del «lugar» por región (6-12, para el reporte y el producto, no para Kaggle)
+
+Pregunta del artículo base (Carhuancho et al. 2025, p. 8): agregar la altura ayudó en R1 y R3 pero **empeoró R2** (cordillera
+central). ¿Pasa lo mismo en t3c? Y para la expansión a otras regiones del Perú: ¿cuánto del acierto sale del relieve (física
+que se traslada a otra región) y cuánto de memorizar el lugar (coordenadas y mapa estático aprendido, que no se trasladan)?
+Receta t3c (`--sobre gfs --static 8 --coords --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16`), F2 y F3, semillas 0–2,
+GPU local (`experiments/colas/cola_a13_ablacion.sh`):
+
+| id | quita | queda |
+|---|---|---|
+| `ab_ref` | nada (t3c, corrida de nuevo con el mismo código para comparar pareado) | GFS ventana, hora, relieve (dem, dem_desc, viento_relieve, dem_abrigo), coords, mapa estático |
+| `ab_sinrel` | los 4 bloques del relieve | GFS ventana, hora, coords, mapa estático |
+| `ab_sinlugar` | coords y mapa estático | GFS ventana, hora, relieve |
+| `ab_sinnada` | relieve, coords y mapa estático | GFS ventana, hora |
+
+Lectura (escrita antes de correr; `experiments/a13_ablacion_regiones.py`): por región (R1/R2/R3 aproximadas de A12, regiones
+de Pulgar Vidal por altura, vertiente, latitud y zonas piloto), RMSE por variable y L = media de RMSE_v/c_v, promedio de las 3
+semillas, diferencia pareada por semilla frente a `ab_ref`. Se afirma «el relieve ayuda (o empeora) en una región» solo si las
+3 semillas dan el mismo signo en F2 y en F3. No cambia ningún envío ni los pesos del producto.
+
+**Resultado A13 (7-12, 23:53–01:35, GPU local).** Log de la cola: `experiments/logs/cola_a13_ablacion.txt`. Lectura:
+`experiments/logs/a13_ablacion_regiones.txt`, secciones 2 y 3.
+
+| id | CV F2 · F3 (3 semillas) | Por semilla F2 / F3 |
+|---|---|---|
+| `ab_ref` (t3c) | 0.4879 · 0.4900 → 0.4889 | 0.4714 0.4685 0.4692 / 0.4782 0.4731 0.4757 |
+| `ab_sinrel` | 0.4953 · 0.4930 → 0.4942 (+0.0053) | 0.4765 0.4758 0.4774 / 0.4839 0.4754 0.4768 |
+| `ab_sinlugar` | 0.4951 · 0.4896 → 0.4924 (+0.0035) | 0.4758 0.4797 0.4744 / 0.4704 0.4776 0.4795 |
+| `ab_sinnada` | 0.4947 · 0.4967 → 0.4957 (**+0.0068**) | 0.4747 0.4790 0.4734 / 0.4851 0.4787 0.4845 |
+
+- **Según la regla, quitar el relieve no empeora ningún grupo en los 6 pares.**
+  - `ab_sinrel` mejora 6/6 en el dominio, R1, la vertiente del Pacífico, Janca, la latitud sur, el clima seco y húmedo, y
+    el relieve plano y medio.
+  - En R2 mejora 5 de 6 (ΔL −3.3 × 10⁻³).
+  - `ab_sinnada` mejora 6/6 en R1, **R2** (−7.2 × 10⁻³), Quechua, Suni, Puna, el relieve abrupto y el dominio.
+  - Sin un 6/6 en `ab_sinnada`: R3, Chala, Yunga fluvial, la vertiente del Atlántico, la latitud norte, las zonas
+    piloto y Huaraz.
+  - `ab_sinlugar` no llega a 6/6 en ningún grupo.
+- **Viento:** Δ error vectorial de −0.01 a −0.05 m/s. Es despreciable.
+- **Semáforo** (celdas, 10/13/16 h de Lima):
+  - En las zonas piloto, el acierto de 2 niveles va de 85.6 a 85.8–86.8 %, pero los rojos falsos suben de 25.7 a 29.5–33.8 %.
+  - En R2 y el dominio, el acierto de 2 niveles cambia ≤ 0.3 pt y el peligro detectado ≤ 1.2 pt.
+- **Lectura:**
+  - El relieve explícito (que entró junto con otros cambios en R10, nunca aislado) sobra en el dominio fijo: la red lo
+    aprende del WRF.
+  - No prueba portabilidad. Sin coordenadas ni mapa estático, la red sigue ubicando cada celda [HIPÓTESIS: por el
+    patrón del GFS y los bordes].
+- **Decisiones:**
+  - No se tocan los pesos del producto.
+  - `ab_sinnada` queda como **candidato abierto** para Kaggle. Falta el control F1, los finales de 5 semillas y el
+    miembro en la mezcla del #24; necesita confirmación porque entrena y sube.
+- Detalle y lectura para el reporte: `docs/modelo/APORTE_R2_VIENTO.md` §4d.

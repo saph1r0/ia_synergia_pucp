@@ -1,0 +1,29 @@
+{
+  "regla": "app/confianza.py",
+  "corte_dispersion_ffwi": 0.9413,
+  "acierto_lectura": {
+    "alta": {
+      "acierto_pct": 90.7,
+      "n": 86
+    },
+    "media": {
+      "acierto_pct": 80.6,
+      "n": 175
+    }
+  },
+  "acierto_dia": {
+    "alta": {
+      "acierto_pct": 100.0,
+      "n": 24
+    },
+    "media": {
+      "acierto_pct": 95.2,
+      "n": 63
+    }
+  },
+  "acierto_sin_confianza_pct": 83.9,
+  "pct_alta_temporada_jul_ago": 28.3,
+  "medido_en": "junio de 2024 (F2 + F3), zonas piloto, lecturas de 10, 13 y 16 h de Lima, contra el WRF; acierto por clase con el corte de una quincena aplicado en la otra",
+  "fuente": "experiments/p7_confianza_cortes.py -> experiments/logs/p7_confianza_cortes.txt",
+  "generado": "2026-12-06"
+}
