@@ -59,13 +59,6 @@
         <table class="dia-zonas" id="dia-zonas"></table>
         <p class="leyenda" style="margin-top:8px">Lecturas cada 3 horas; «—» es una lectura que falta. Columna marcada: la hora que se ve en el mapa. Reproduce el día para recorrerla.</p>
       </section>
-      <section aria-label="Horas de peligro detectadas en Carhuaz, junio de 2024">
-        <p class="cap">Carhuaz, junio de 2024, contra el WRF</p>
-        <div class="cifras">
-          <div class="g"><b class="num" id="cg"></b><span>de las horas de peligro las ve el pronóstico <b>gratis</b></span></div>
-          <div class="m"><b class="num" id="cm"></b><span>las ve <b>NW-1</b></span></div>
-        </div>
-      </section>
       <section>
         <p class="cap">Prueba medida por zona: junio de 2024, contra el WRF (modelo físico de 3 km)</p>
         <table class="dato">
@@ -166,8 +159,6 @@
   /* Tablas fijas */
   $("fecha").innerHTML = dias.map(f => `<option value="${f}">${NW.fechaCorta(f)} · ${NW.diaSemana(f)}</option>`).join("");
   const m = D.metricas_junio;
-  $("cg").textContent = m.Carhuaz.peligro_detectado_gfs.toFixed(0) + " %";
-  $("cm").textContent = m.Carhuaz.peligro_detectado_modelo.toFixed(0) + " %";
   $("tabla").innerHTML = ZONAS.map(({ zona: z }) => `<tr><td>${z}${z === "Huaraz" ? "<small>referencia</small>" : ""}</td><td class="num">${m[z].peligro_detectado_gfs.toFixed(1)} → <span class="r">${m[z].peligro_detectado_modelo.toFixed(1)} %</span></td><td class="num">${m[z].acierto2_quema_gfs.toFixed(0)} → ${m[z].acierto2_quema_modelo.toFixed(0)} %</td></tr>`).join("");
 
   /* Línea de tiempo y botón de reproducir */

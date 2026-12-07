@@ -24,7 +24,7 @@ h2.sec{font-size:20px;font-weight:700;letter-spacing:-.015em;margin-bottom:10px}
 .cel.n2{background:var(--rojo);color:var(--sobre-rojo);box-shadow:none}
 
 /* La ventana oscura: el mapa de cada vista */
-.figura{background:var(--noche);color:var(--noche-texto);border-radius:var(--r);padding:18px;box-shadow:var(--sombra);border:1px solid var(--noche-borde)}
+.figura{background:var(--noche);color:var(--noche-texto);border-radius:var(--r);padding:18px;border:1px solid var(--noche-borde)}
 .figura .esq{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:12.5px;color:var(--noche-texto-2);margin-bottom:12px}
 .figura canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:8px;background:var(--mapa-fondo)}
 .figura .leyenda,.figura .campo{color:var(--noche-texto-2)}
@@ -215,12 +215,6 @@ dialog .acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;m
 .dia-zonas td.fuente{font-size:12.5px;font-weight:650;color:var(--tinta-3);text-align:left;white-space:nowrap}
 .dia-zonas tbody tr:nth-child(2n) td,.dia-zonas tbody tr:nth-child(2n) th{border-bottom:1px solid var(--linea-2)}
 .dia-zonas td.ahora{background:var(--fondo-2)}
-.cifras{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--linea)}
-.cifras div{padding:18px 20px 6px 0;display:grid;gap:4px}
-.cifras div+div{border-left:1px solid var(--linea);padding-left:20px}
-.cifras b.num{font-weight:760;font-size:52px;line-height:1;letter-spacing:-.03em}
-.cifras .m b.num{color:var(--rojo-texto)}
-.cifras span{font-size:15px;color:var(--tinta-2)}
 .figura input[type=range]{width:100%;height:36px;accent-color:var(--noche-texto);cursor:ew-resize}
 
 @media (max-width:980px){
@@ -233,7 +227,6 @@ dialog .acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;m
   .cabeza .campo{width:100%}
   .zona-titulo{font-size:38px}
   .veredicto .ventana{font-size:48px}
-  .cifras b.num{font-size:42px}
   .dato.parte thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .dato.parte tr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px 12px;padding:16px 0;border-bottom:1px solid var(--linea)}
   .dato.parte td{border:0;padding:0}

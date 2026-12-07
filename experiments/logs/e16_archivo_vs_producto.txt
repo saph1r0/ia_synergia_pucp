@@ -1,0 +1,41 @@
+== 2024-07-15 · producto: GFS histórico de Open-Meteo, 2024-07-14 a 2024-07-16
+  Marcará (archivo -> producto)
+     7 h: nivel 0->0 · RH 56->56 % · T 8.1->8.1 °C · viento 9->10 km/h
+    10 h: nivel 0->0 · RH 37->37 % · T 14.2->14.2 °C · viento 8->8 km/h
+    13 h: nivel 0->0 · RH 29->29 % · T 17.2->17.2 °C · viento 7->7 km/h
+    16 h: nivel 1->1 · RH 27->27 % · T 17.8->17.8 °C · viento 18->18 km/h
+    19 h: nivel 0->0 · RH 53->53 % · T 6.9->6.9 °C · viento 6->6 km/h
+  Carhuaz (archivo -> producto)
+     7 h: nivel 0->0 · RH 57->57 % · T 9.6->9.6 °C · viento 9->9 km/h
+    10 h: nivel 0->0 · RH 38->38 % · T 15.9->15.9 °C · viento 7->7 km/h
+    13 h: nivel 0->0 · RH 28->28 % · T 19.2->19.2 °C · viento 9->9 km/h
+    16 h: nivel 1->1 · RH 26->26 % · T 20.0->20.0 °C · viento 22->22 km/h
+    19 h: nivel 0->0 · RH 52->52 % · T 7.5->7.5 °C · viento 5->5 km/h
+  Yungay (archivo -> producto)
+     7 h: nivel 0->0 · RH 61->61 % · T 10.9->10.9 °C · viento 5->5 km/h
+    10 h: nivel 0->0 · RH 40->40 % · T 17.1->17.1 °C · viento 4->4 km/h
+    13 h: nivel 0->0 · RH 27->26 % · T 21.1->21.1 °C · viento 10->10 km/h
+    16 h: nivel 1->1 · RH 25->25 % · T 20.9->20.9 °C · viento 24->24 km/h
+    19 h: nivel 0->0 · RH 50->50 % · T 9.0->9.0 °C · viento 3->3 km/h
+== 2024-07-29 · producto: GFS histórico de Open-Meteo, 2024-07-28 a 2024-07-30
+  Marcará (archivo -> producto)
+     7 h: nivel 0->0 · RH 31->31 % · T 7.6->7.6 °C · viento 8->8 km/h
+    10 h: nivel 0->0 · RH 18->18 % · T 14.8->14.8 °C · viento 9->9 km/h
+    13 h: nivel 1->1 · RH 13->14 % · T 18.7->18.7 °C · viento 11->11 km/h
+    16 h: nivel 2->2 · RH 12->12 % · T 19.4->19.4 °C · viento 23->23 km/h
+    19 h: nivel 0->0 · RH 47->47 % · T 7.4->7.4 °C · viento 11->11 km/h
+  Carhuaz (archivo -> producto)
+     7 h: nivel 0->0 · RH 42->42 % · T 8.4->8.4 °C · viento 7->7 km/h
+    10 h: nivel 0->0 · RH 25->25 % · T 15.6->15.6 °C · viento 6->6 km/h
+    13 h: nivel 1->1 · RH 13->13 % · T 20.6->20.6 °C · viento 11->11 km/h
+    16 h: nivel 2->2 · RH 11->11 % · T 21.6->21.6 °C · viento 20->20 km/h
+    19 h: nivel 0->0 · RH 44->44 % · T 8.3->8.3 °C · viento 10->10 km/h
+  Yungay (archivo -> producto)
+     7 h: nivel 0->0 · RH 50->50 % · T 9.5->9.5 °C · viento 7->7 km/h
+    10 h: nivel 0->0 · RH 30->30 % · T 16.2->16.2 °C · viento 6->6 km/h
+    13 h: nivel 0->0 · RH 13->13 % · T 22.0->22.0 °C · viento 8->8 km/h
+    16 h: nivel 1->1 · RH 15->15 % · T 22.9->22.9 °C · viento 15->15 km/h
+    19 h: nivel 0->0 · RH 36->36 % · T 10.5->10.5 °C · viento 9->9 km/h
+
+Nivel igual: 30/30 lecturas (100 %) · en las lecturas de quema (10, 13, 16 h): 18/18
+Niveles: 0 verde, 1 ámbar, 2 rojo. Avisos de producto con fecha de 2024 en app/salidas/.

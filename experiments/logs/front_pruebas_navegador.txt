@@ -23,6 +23,6 @@ E14 · sin conexión (servidor de prueba que devuelve 502 en /api/)
 E15 · teclado a 390 px (tecla Tab real; se comprueba :focus-visible con contorno ≥ 2 px o anillo de 2 px)
   Parte del día: 17 controles, todos con anillo; cada control queda dentro de la pantalla al recibir el foco; tras «Descargar CSV» vuelve a la cabecera
   Mi zona: 16 controles (Cambiar, Escuchar, ¿Por qué?, Compartir, Runasimi, 6 días), todos con anillo
-  Mapa vivo: 20 controles (día, reproducir, 5 horas, cortina, 4 zonas, variables), todos con anillo
+  Mapa vivo: los primeros 20 controles (día, reproducir, 5 horas, cortina, 4 zonas, variables), todos con anillo
   Ficha: 27 controles (¿Quién eres?, interruptor, cortina, tabla del perfil, recorrido de la demo, enlaces), todos con anillo
   Ancho de página a 390 px: 390 en las cuatro vistas (sin desborde horizontal)

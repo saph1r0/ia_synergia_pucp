@@ -9,7 +9,7 @@
 .portada .credito{margin-top:18px;font-size:14px;color:var(--tinta-3)}
 
 /* Ventana de producto */
-.ventana{margin:44px auto 0;max-width:var(--ancho);background:var(--noche);color:var(--noche-texto);border-radius:var(--r) var(--r) 0 0;box-shadow:var(--sombra);overflow:hidden;text-align:left;border:1px solid var(--noche-borde);border-bottom:0}
+.ventana{margin:44px auto 0;max-width:var(--ancho);background:var(--noche);color:var(--noche-texto);border-radius:var(--r) var(--r) 0 0;box-shadow:var(--sombra);overflow:hidden;text-align:left;border-bottom:0}
 .v-barra{display:flex;align-items:center;gap:16px;height:54px;padding:0 18px;border-bottom:1px solid var(--noche-linea);background:var(--noche-2)}
 .v-barra .v-titulo{font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px}
 .v-barra .v-titulo img{width:24px;height:15px}
