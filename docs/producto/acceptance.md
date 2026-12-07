@@ -78,7 +78,7 @@ Criterios del catálogo de Impeccable (`~/.claude/skills/impeccable/reference/cr
 |---|---|---|---|
 | D1 | Texto del nivel bajo | Mantener «SIN PELIGRO» (`docs/producto/plan.md` §4 F1) o usar «Sin señal elevada en estas lecturas» (`contexto-proyecto.md`) | E4, A4, vista rural |
 | D2 | Umbral del aviso | Subir el umbral, avisar solo con rojo o con ámbar en ≥ 2 lecturas, o calibrar con incendios reportados (`docs/producto/plan.md` §7b) | A2, A6 |
-| D3 | Pesos del producto | Mezcla #24 completa o un miembro más liviano, según la latencia en CPU | A7 |
+| D3 | Pesos del producto | Mezcla #24 completa o un miembro más liviano, según la latencia en CPU. **Decidida el 7-dic (rama `feat/angelo-prototipo`): miembro t3c** | A7 |
 | D4 | Vista del usuario final | Diseñarla antes de la fase 3 o después de la validación de la fase 2 | A4, E1–E3 |
 | D5 | Nombre de la oficina municipal | Confirmar el cargo y la oficina en Carhuaz [POR VERIFICAR] | Texto de la municipalidad |
 
@@ -123,7 +123,7 @@ Pruebas automatizadas: `python -m pytest tests/ -v` (8 pasan; la puerta de equiv
 | A4 | **Parcial** | Parte técnica cumplida: Mi zona a 375 px sin desborde, **0 textos bajo 16 px y 0 objetivos bajo 48 px**. Falta la parte humana: que un agricultor lo entienda. Guion listo: `docs/producto/prueba_con_personas.md` (T1–T4) |
 | A5 | **Cumple** | El historial guarda fecha de registro, día, distritos, estado «Aprobado · simulado» y texto (servidor `app/salidas/nina.sqlite` o navegador). `test_E9` pasa. Sello «APROBADO · SIMULADO · NO ENVIADO» |
 | A6 | **Cumple** | Aviso en vivo del 7-dic-2026 (`experiments/logs/producto_vivo_2026-12-07.txt`, `fuera_de_temporada: true`): las vistas muestran «Fuera de temporada…» (`avisosDeEstado`). `test_A6` pasa |
-| A7 | **Parcial** | **Técnica, cumplida:** el producto carga `models/f_t3c_s0..4.pt` sin cambios. La puerta oficial pasa en la máquina de Sophia (1.3·10⁻⁴; `experiments/logs/nucleo_verificar.txt`, `nucleo_verificar_congelado.txt`). En esta máquina, el modo del producto (contexto congelado) da lo mismo que el de referencia: 9.2·10⁻⁵ en CPU y GPU (`test_A7_contexto_congelado_igual_a_data`; `experiments/logs/nucleo_a7_local.txt`). La falla anterior de 7.8·10⁻³ venía de TF32 en la GPU; `app/nucleo.py` ahora lo desactiva. La puerta oficial se salta aquí porque faltan `experiments/oof/f_t3c_s0..4.npz` [POR VERIFICAR: repetirla en la máquina de Sophia con el cambio de TF32]. **Lo que falta no es técnico: D3.** El caso pide «los pesos de la submission seleccionada», y la #24 es una mezcla; el producto usa su miembro t3c. Decide el equipo |
+| A7 | **Cumple** (D3 decidida el 7-dic: t3c) | **Decisión D3:** el producto usa el miembro t3c de la submission #24 (5 semillas), la misma receta y sin reentrenar. Se decidió en esta rama el 7-dic, por latencia y riesgo antes del 8-dic. **Pesos sin cambios:** `models/f_t3c_s0..4.pt` y `models/t3c_contexto.npz` son idénticos byte a byte (mismo hash de git) a los de `feat/soph123`, donde la puerta oficial pasó con 1.3·10⁻⁴ (`experiments/logs/nucleo_verificar.txt`, `nucleo_verificar_congelado.txt`). **En esta máquina:** el modo del producto (congelado) da lo mismo que el de referencia, 9.2·10⁻⁵ en CPU y GPU (`test_A7_contexto_congelado_igual_a_data`; `experiments/logs/nucleo_a7_local.txt`). `app/nucleo.py` desactiva TF32 (la causa de la diferencia de 7.8·10⁻³ en GPU). La puerta oficial se salta aquí porque faltan `experiments/oof/f_t3c_s0..4.npz` (no están en ningún commit ni rama). Conviene repetirla en la máquina de Sophia tras el cambio de TF32 [POR VERIFICAR], que en CPU no cambia nada |
 
 ### 7.2 Escenarios de diseño
 
@@ -165,13 +165,11 @@ Pruebas automatizadas: `python -m pytest tests/ -v` (8 pasan; la puerta de equiv
 
 | Grupo | Total | Cumple | Parcial | No cumple | Pendiente |
 |---|---|---|---|---|---|
-| Plan (A1–A7) | 7 | 5 | 2 | 0 | 0 |
+| Plan (A1–A7) | 7 | 6 | 1 | 0 | 0 |
 | Escenarios (E1–E16) | 16 | 15 | 1 | 0 | 0 |
 | Calidad visual (Q1–Q10) | 10 | 10 | 0 | 0 | 0 |
 
-**Los tres Parcial no se pueden cerrar con código:**
-- **A4 y E1** necesitan personas de la zona. El guion está en `docs/producto/prueba_con_personas.md`.
-- **A7** necesita la decisión D3 (t3c o la mezcla #24) y repetir la puerta oficial donde están las referencias OOF.
+**Los dos Parcial (A4 y E1) no se pueden cerrar con código.** Piden que una persona real entienda Mi zona, y una prueba técnica no reemplaza esa validación (`criterios-aceptacion.md`). La parte técnica de ambos está cumplida y medida. Decisión del 7-dic: **no se simula una prueba con personas**. El equipo la corre con el guion `docs/producto/prueba_con_personas.md` antes de la final (12-dic) y anota el resultado en `experiments/logs/prueba_personas_<fecha>.txt` y aquí.
 
 **Pruebas automáticas en esta rama:**
 - `python -m pytest tests/ -m "not lenta" -v`: 10 pasan y 1 se salta (el caso A2 con datos reales, porque no hay día sin señal; lo cubre la prueba con aviso de prueba).
@@ -181,4 +179,4 @@ Pruebas automatizadas: `python -m pytest tests/ -v` (8 pasan; la puerta de equiv
 **Decisiones abiertas del equipo:**
 - **D1:** texto del nivel bajo; se usa «Sin señal elevada en estas lecturas».
 - **D2:** umbrales; todos los días de jul–ago tienen señal en algún distrito.
-- **D3:** t3c o la mezcla #24.
+- **D3 (decidida el 7-dic):** el producto usa t3c, miembro de la #24.
