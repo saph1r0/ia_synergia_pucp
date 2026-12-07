@@ -124,6 +124,16 @@
   }
   /* «la lectura de 16 h» o «las lecturas de 13 y 16 h»: concuerda con el número de lecturas */
   const lecturasDe = hs => (hs.length > 1 ? "las lecturas de " : "la lectura de ") + lecturasTexto(hs);
+  /* Horas como las dice la gente: [13, 16] -> «1 y 4 p. m.»; [10, 13] -> «10 a. m. y 1 p. m.» */
+  const yLista = a => a.length <= 1 ? a.join("") : `${a.slice(0, -1).join(", ")} y ${a[a.length - 1]}`;
+  const sufijo = h => h < 12 ? "a.\u00a0m." : "p.\u00a0m.";
+  function relojLista(hs) {
+    const a = hs.map(x => typeof x === "number" ? x : x.h);
+    return a.every(h => sufijo(h) === sufijo(a[0]))
+      ? `${yLista(a.map(h => h % 12 || 12))}\u00a0${sufijo(a[0])}`
+      : yLista(a.map(h => `${h % 12 || 12}\u00a0${sufijo(h)}`));
+  }
+  const lecturasReloj = hs => (hs.length > 1 ? "las lecturas de " : "la lectura de ") + relojLista(hs);
 
   /* Acierto histórico por zona: aviso de 2 niveles en lecturas de quema, junio 2024 contra el WRF.
      Es evaluación histórica, no confianza de un aviso individual (E7). */
@@ -230,7 +240,7 @@
 
   window.NW = {
     cabecera, procedencia, D, DATOS_OK, API, HORAS_DIA, HORAS_QUEMA, TEXTO_BAJO, PILOTOS, aLima, fechaLarga, fechaSinAnio, fechaCorta, diaSemana, mesAnio,
-    diasZona, fechasDisponibles, fechaInicial, resumenDia, lecturasTexto, lecturasDe, aciertoHistorico, origen, fueraDeTemporada, avisosDeEstado, listo,
+    diasZona, fechasDisponibles, fechaInicial, resumenDia, lecturasTexto, lecturasDe, yLista, relojLista, lecturasReloj, aciertoHistorico, origen, fueraDeTemporada, avisosDeEstado, listo,
     km, dentroDelDominio, pilotoCercano, palabrasRH, palabrasViento, momento, momentoTexto, sinTildes,
     ICON, nivelTexto, nivelFrase, marca,
   };

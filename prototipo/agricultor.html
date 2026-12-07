@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="estilo.css">
 <link rel="stylesheet" href="mizona.css">
+<link rel="stylesheet" href="aparato.css">
 </head>
 <body>
 <div id="cabecera"></div>
@@ -83,6 +84,7 @@
 
 <script src="datos/semaforo.js"></script>
 <script src="comun.js"></script>
+<script src="aparato.js"></script>
 <script>
 NW.listo(function () {
   const { ICON, PILOTOS, D } = NW;
@@ -90,79 +92,15 @@ NW.listo(function () {
   const CLAVE = "nina-willay-zona";
   const NOMBRES = PILOTOS.map(p => p.zona);
 
-  /* ---------- Modo de la página ----------
-     marco=telefono|laptop: la app dentro del aparato (iframe), con su propia barra y sin la navegación del sitio.
-     Sin marco y en pantalla ancha: el escenario con el aparato. En el teléfono, o con marco=0: la app tal cual. */
-  const qs = new URLSearchParams(location.search), marco = qs.get("marco");
-  const enMarco = marco === "telefono" || marco === "laptop";
-  const ancho = matchMedia("(min-width: 900px)");
-  if (!marco && window.self === window.top && ancho.matches) { montarEscenario(); return; }
-  if (window.self === window.top) ancho.addEventListener("change", () => location.reload());
-  if (enMarco) {
-    document.body.classList.add("en-marco", "marco-" + marco);
-    $("cabecera").innerHTML = `<header class="app-cab"><img src="marca/simbolo.svg" alt=""><b>Nina Willay</b><span>Mi zona</span></header>`;
-  } else $("cabecera").innerHTML = NW.cabecera("agricultor.html");
-
-  function montarEscenario() {
+  /* ---------- Modo de la página (aparato.js): escenario, dentro del aparato o tal cual ---------- */
+  const AP = NW_APARATO, enMarco = AP.enMarco;
+  if (AP.escenario) {
     $("cabecera").innerHTML = NW.cabecera("agricultor.html");
-    $("app").hidden = true; $("escenario").hidden = false;
-    const G = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
-    const IA = {
-      telefono: `<svg viewBox="0 0 24 24" aria-hidden="true" ${G}><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 5.5h3"/></svg>`,
-      laptop: `<svg viewBox="0 0 24 24" aria-hidden="true" ${G}><rect x="4.5" y="5" width="15" height="10.5" rx="1.4"/><path d="M2 18.5h20"/></svg>`,
-    };
-    const NOMBRE = { telefono: "Teléfono", laptop: "Laptop" };
-    /* Medidas naturales del aparato (px); se escala entero para que quepa */
-    const MEDIDA = { telefono: [416, 870], laptop: [1382, 806] };
-    const CLAVE_AP = "nina-willay-aparato";
-    let aparato = "telefono";
-    try { const g = localStorage.getItem(CLAVE_AP); if (g in MEDIDA) aparato = g; } catch (e) {}
-    /* Zona y día: los del enlace; la app de adentro avisa cuando cambian */
-    const estado = { zona: NOMBRES.includes(qs.get("zona")) ? qs.get("zona") : null, fecha: qs.get("fecha"), elegir: qs.has("elegir") };
-    const fuente = tipo => {
-      const q = new URLSearchParams({ marco: tipo });
-      if (estado.zona) q.set("zona", estado.zona); else if (estado.elegir) q.set("elegir", "");
-      if (estado.fecha) q.set("fecha", estado.fecha);
-      return "agricultor.html?" + q.toString().replace("elegir=&", "elegir&").replace(/elegir=$/, "elegir");
-    };
-    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const botones = [...document.querySelectorAll(".aparato button")];
-    botones.forEach(b => { b.innerHTML = IA[b.dataset.aparato] + NOMBRE[b.dataset.aparato]; b.addEventListener("click", () => poner(b.dataset.aparato, true)); });
-
-    function escala() {
-      const [w, h] = MEDIDA[aparato], esc = $("esc-escena");
-      /* Que el aparato entero quepa en la primera vista, debajo del encabezado */
-      const arriba = esc.getBoundingClientRect().top + scrollY;
-      const disponibleW = esc.clientWidth, disponibleH = innerHeight - arriba - 64;
-      const k = Math.min(1, disponibleW / w, Math.max(aparato === "telefono" ? .62 : .5, disponibleH / h));
-      const caja = $("caja");
-      caja.style.width = `${w * k}px`; caja.style.height = `${h * k}px`;
-      caja.firstElementChild.style.transform = `scale(${k})`;
-    }
-    function poner(tipo, animar) {
-      aparato = tipo;
-      try { localStorage.setItem(CLAVE_AP, tipo); } catch (e) {}
-      botones.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.aparato === tipo)));
-      const titulo = tipo === "telefono" ? "Mi zona en un teléfono" : "Mi zona en una laptop";
-      $("caja").innerHTML = tipo === "telefono"
-        ? `<div class="disp tel"><span class="tel-botones" aria-hidden="true"></span><div class="tel-pantalla"><div class="tel-estado" aria-hidden="true"><span class="isla"></span></div><iframe title="${titulo}" src="${fuente(tipo)}"></iframe><span class="tel-inicio" aria-hidden="true"></span></div></div>`
-        : `<div class="disp lap"><div class="lap-tapa"><div class="lap-pantalla"><div class="lap-barra" aria-hidden="true"></div><iframe title="${titulo}" src="${fuente(tipo)}"></iframe></div><span class="muesca" aria-hidden="true"></span></div><div class="lap-base" aria-hidden="true"><span class="ranura"></span></div></div>`;
-      escala();
-      if (animar && !quieto) $("caja").animate([{ opacity: 0, transform: "translateY(18px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
-    }
-    addEventListener("message", e => {
-      const m = e.data;
-      if (!m || m.nw !== "mizona") return;
-      estado.zona = m.zona; estado.fecha = m.fecha; estado.elegir = !m.zona;
-      const q = new URLSearchParams(); if (m.zona) q.set("zona", m.zona); if (m.fecha) q.set("fecha", m.fecha);
-      history.replaceState(null, "", "?" + (m.zona ? q.toString() : `elegir&fecha=${m.fecha}`));
-      $("esc-completa").href = `?marco=0&${m.zona ? q.toString() : `elegir&fecha=${m.fecha}`}`;
-    });
-    addEventListener("resize", escala);
-    ancho.addEventListener("change", () => location.reload());
-    $("esc-completa").href = "?marco=0" + (location.search ? "&" + location.search.slice(1) : "");
-    poner(aparato, false);
+    $("app").hidden = true;
+    AP.montar({ pagina: "agricultor.html", defecto: "telefono", clave: "nina-willay-aparato", titulos: { telefono: "Mi zona en un teléfono", laptop: "Mi zona en una laptop" } });
+    return;
   }
+  $("cabecera").innerHTML = enMarco ? AP.cabeceraApp("Mi zona") : NW.cabecera("agricultor.html");
   $("i-buscar").outerHTML = ICON.buscar;
   $("i-pin").outerHTML = ICON.ubicacion;
   $("compartir").innerHTML = ICON.compartir + "Compartir con mi familia";
@@ -371,7 +309,7 @@ NW.listo(function () {
       const ds = NW.diaSemana(f).slice(0, 2), num = +f.slice(6);
       if (!rr) return `<li><span class="d sin" aria-label="${NW.fechaSinAnio(f)}: sin lecturas"><span class="ds">${ds}</span><b class="num">${num}</b><span class="di">—</span></span></li>`;
       leidos++; if (p) pel++;
-      return `<li><a href="?${enMarco ? `marco=${marco}&` : ""}zona=${encodeURIComponent(zona)}&fecha=${f}" class="d ${p ? "p" : "x"}${f === fecha ? " hoy" : ""}" data-fecha="${f}" aria-label="${NW.fechaSinAnio(f)}: ${p ? "tarde peligrosa" : "sin señal de peligro"}"${f === fecha ? ' aria-current="date"' : ""}><span class="ds">${ds}</span><b class="num">${num}</b><span class="di">${p ? ICON.fuego : ICON.bien}</span></a></li>`;
+      return `<li><a href="?${AP.prefijo}zona=${encodeURIComponent(zona)}&fecha=${f}" class="d ${p ? "p" : "x"}${f === fecha ? " hoy" : ""}" data-fecha="${f}" aria-label="${NW.fechaSinAnio(f)}: ${p ? "tarde peligrosa" : "sin señal de peligro"}"${f === fecha ? ' aria-current="date"' : ""}><span class="ds">${ds}</span><b class="num">${num}</b><span class="di">${p ? ICON.fuego : ICON.bien}</span></a></li>`;
     }).join("");
     const nota = leidos && pel / leidos >= .7
       ? `<p class="leyenda">Con los umbrales de hoy, el aviso sale casi todos los días (${pel} de ${leidos}). Todavía se están calibrando para que avise solo cuando de verdad importa.</p>` : "";
@@ -398,7 +336,7 @@ NW.listo(function () {
     const hayZona = !!zona;
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     $("elegir").hidden = hayZona; $("aviso").hidden = !hayZona;
-    history.replaceState(null, "", (enMarco ? `?marco=${marco}&` : marco === "0" ? "?marco=0&" : "?") + (hayZona ? `zona=${encodeURIComponent(zona)}&fecha=${fecha}` : `elegir&fecha=${fecha}`));
+    history.replaceState(null, "", "?" + AP.prefijo + (hayZona ? `zona=${encodeURIComponent(zona)}&fecha=${fecha}` : `elegir&fecha=${fecha}`));
     $("estado-datos").innerHTML = hayZona ? "" : NW.avisosDeEstado(fecha);
     const o = NW.origen(fecha);
     $("nota-pie").textContent = (o.tipo === "producto"
@@ -406,7 +344,7 @@ NW.listo(function () {
       : "Ejemplo con salidas reales del modelo para julio y agosto de 2024: no es un pronóstico en vivo.")
       + " Lecturas cada 3 horas. Los límites del aviso todavía se ajustan, y el texto de un día sin señal está por validar con agricultores.";
     if (hayZona) pintarAviso(); else { document.title = "¿Dónde está tu chacra? · Nina Willay"; pintarLista(); }
-    if (enMarco) parent.postMessage({ nw: "mizona", zona, fecha }, "*");
+    AP.avisar();
   }
 
   $("porque").addEventListener("click", () => {
