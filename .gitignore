@@ -28,3 +28,7 @@ experiments/oof/
 
 # PDFs de papers (pesados / con licencia)
 papers/*.pdf
+
+# Pesos de experimentos (se regeneran); solo se versiona el modelo vigente (git add -f para actualizarlo)
+models/*
+!models/README.md
