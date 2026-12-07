@@ -122,6 +122,8 @@
     const a = hs.map(x => typeof x === "number" ? x : x.h);
     return a.length <= 1 ? `${a[0]} h` : `${a.slice(0, -1).join(", ")} y ${a[a.length - 1]} h`;
   }
+  /* «la lectura de 16 h» o «las lecturas de 13 y 16 h»: concuerda con el número de lecturas */
+  const lecturasDe = hs => (hs.length > 1 ? "las lecturas de " : "la lectura de ") + lecturasTexto(hs);
 
   /* Acierto histórico por zona: aviso de 2 niveles en lecturas de quema, junio 2024 contra el WRF.
      Es evaluación histórica, no confianza de un aviso individual (E7). */
@@ -228,7 +230,7 @@
 
   window.NW = {
     cabecera, procedencia, D, DATOS_OK, API, HORAS_DIA, HORAS_QUEMA, TEXTO_BAJO, PILOTOS, aLima, fechaLarga, fechaSinAnio, fechaCorta, diaSemana, mesAnio,
-    diasZona, fechasDisponibles, fechaInicial, resumenDia, lecturasTexto, aciertoHistorico, origen, fueraDeTemporada, avisosDeEstado, listo,
+    diasZona, fechasDisponibles, fechaInicial, resumenDia, lecturasTexto, lecturasDe, aciertoHistorico, origen, fueraDeTemporada, avisosDeEstado, listo,
     km, dentroDelDominio, pilotoCercano, palabrasRH, palabrasViento, momento, momentoTexto, sinTildes,
     ICON, nivelTexto, nivelFrase, marca,
   };

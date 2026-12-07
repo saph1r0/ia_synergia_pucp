@@ -304,7 +304,7 @@ NW.listo(function () {
   $("v-fecha").textContent = `${NW.fechaLarga(FECHA)} · ${horaCorta(HORA_MAPA)}`;
   const m = R("Marcará");
   if (m && m.senal.length) {
-    $("aviso-t").innerHTML = `El ${diaTxt}, en las lecturas de ${NW.lecturasTexto(m.senal)}, <em>el fuego se escapa fácil.</em>`;
+    $("aviso-t").innerHTML = `El ${diaTxt}, en ${NW.lecturasDe(m.senal)}, <em>el fuego se escapa fácil.</em>`;
     $("aviso-h").textContent = consejo();
   } else {
     $("aviso-t").textContent = `El ${diaTxt}: ${NW.TEXTO_BAJO.toLowerCase()}.`;
@@ -353,7 +353,7 @@ NW.listo(function () {
   }
   recorte("p-gratis", dm.gfs); recorte("p-nw", dm.modelo);
   const rc = R("Carhuaz");
-  $("p-aviso").innerHTML = rc.senal.length ? `<b>Carhuaz · ${diaTxt}</b>Señal elevada en las lecturas de ${NW.lecturasTexto(rc.senal)}: el fuego se escapa fácil. ${consejo()}` : `<b>Carhuaz · ${diaTxt}</b>${NW.TEXTO_BAJO}.`;
+  $("p-aviso").innerHTML = rc.senal.length ? `<b>Carhuaz · ${diaTxt}</b>Señal elevada en ${NW.lecturasDe(rc.senal)}: el fuego se escapa fácil. ${consejo()}` : `<b>Carhuaz · ${diaTxt}</b>${NW.TEXTO_BAJO}.`;
 
   const cNw = $("c-nw"), lienzo = $("lienzo"), rango = $("rango"), bG = $("b-gratis"), bN = $("b-nw");
   function corte(v) {
@@ -419,7 +419,7 @@ NW.listo(function () {
     <table><thead><tr><th scope="col">Distrito</th><th scope="col">Peor nivel</th><th scope="col">Lecturas con señal</th><th scope="col">Acierto histórico</th></tr></thead>
     <tbody>${ZONAS.map(z => { const r = R(z), k = NW.aciertoHistorico(z);
       return `<tr><td class="zona">${z}</td><td>${niv(r.max)}</td><td class="num">${rangoH(r)}</td><td class="num">${k.pct.toFixed(0)} %</td></tr>`; }).join("")}</tbody></table>
-    <div class="e-pie"><span>Acierto histórico: junio de 2024 contra el WRF; no es la probabilidad de este aviso.</span><b aria-hidden="true">Aprobar y enviar</b></div>`;
+    <div class="e-pie"><span>Acierto histórico: junio de 2024 contra el WRF; no es la probabilidad de este aviso.</span><b aria-hidden="true">Revisar y aprobar</b></div>`;
 
   /* Prueba por zona */
   const mj = D.metricas_junio;

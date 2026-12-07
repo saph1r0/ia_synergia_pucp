@@ -148,7 +148,7 @@ NW.listo(function () {
     if (!r) return "";
     const f = NW.fechaLarga(fecha);
     if (!hay(r)) return `${zona}, ${f}: ${NW.TEXTO_BAJO.toLowerCase()} (${NW.lecturasTexto(r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas)}). Eso no significa que no haya peligro: nunca dejes un fuego solo.`;
-    return `${zona}, ${f}: tarde peligrosa. Señal elevada en las lecturas de ${NW.lecturasTexto(r.senal)}: un fuego se escapa fácil. Evita hacer fuego en esas horas. Mejor aún: incorpora el rastrojo o haz un cortafuego. Nunca dejes un fuego solo.`;
+    return `${zona}, ${f}: tarde peligrosa. Señal elevada en ${NW.lecturasDe(r.senal)}: un fuego se escapa fácil. Evita hacer fuego en ${r.senal.length > 1 ? "esas horas" : "esa hora"}. Mejor aún: incorpora el rastrojo o haz un cortafuego. Nunca dejes un fuego solo.`;
   }
 
   function pintarAviso() {
@@ -166,7 +166,7 @@ NW.listo(function () {
       const peligro = hay(r);
       const faltaTxt = r.quemaFaltan.length ? `<p class="falta">Falta la lectura de las ${NW.lecturasTexto(r.quemaFaltan)}: no sabemos cómo estará el aire a esa hora.</p>` : "";
       const cuerpo = peligro
-        ? `<div class="palabra">${ICON.fuego}TARDE PELIGROSA</div><p class="lect">Señal elevada en las lecturas de</p><div class="ventana num">${NW.lecturasTexto(r.senal)}</div><p>Un fuego se escapa fácil.</p>${faltaTxt}`
+        ? `<div class="palabra">${ICON.fuego}TARDE PELIGROSA</div><p class="lect">Señal elevada en ${r.senal.length > 1 ? "las lecturas" : "la lectura"} de</p><div class="ventana num">${NW.lecturasTexto(r.senal)}</div><p>Un fuego se escapa fácil.</p>${faltaTxt}`
         : `<div class="palabra">${ICON.bien}SIN SEÑAL ELEVADA</div><p class="lect">En las lecturas de <b class="num">${r.quemaSinSenal.length ? NW.lecturasTexto(r.quemaSinSenal) : "la tarde"}</b></p><p>No significa que no haya peligro: el fuego siempre puede escaparse.</p>${faltaTxt}`;
       const pines = r.horas.map(x => {
         const hh = String(x.h).padStart(2, "0");

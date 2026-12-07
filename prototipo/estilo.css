@@ -262,7 +262,7 @@ dialog .acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;m
   .dia-zonas thead th:nth-child(2){width:46px}
   .reproductor{grid-template-columns:1fr}
   .semana>a,.semana>span{min-height:64px}
-  .botones .boton{font-size:15px}
+  .botones .boton{font-size:16px;padding:0 10px;gap:8px}
 }
 
 /* ===== Mapa vivo · contraste con el paper ===== */

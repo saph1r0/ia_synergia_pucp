@@ -102,7 +102,7 @@ NW.listo(function () {
   const elegidos = {};          // distritos marcados por fecha
   let filasDia = [], enviando = false;
 
-  $("aprobar").innerHTML = ICON.sello + "Aprobar y enviar";
+  $("aprobar").innerHTML = ICON.sello + "Revisar y aprobar";
   $("fecha").innerHTML = fechas.map(f => `<option value="${f}">${NW.fechaCorta(f)} ${f.slice(0, 4)} · ${NW.diaSemana(f)}${NW.origen(f).tipo === "producto" ? " · modelo" : ""}</option>`).join("");
   const iso = f => `${f.slice(0, 4)}-${f.slice(4, 6)}-${f.slice(6, 8)}`;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -112,7 +112,7 @@ NW.listo(function () {
     if (!sel.length) return "";
     const nombres = sel.map(f => f.zona).join(" y ").replace(/ y (?=.* y )/g, ", ");
     const horas = [...new Set(sel.flatMap(f => f.r.senal.map(x => x.h)))].sort((a, b) => a - b);
-    return `Vecinos de ${nombres}: el ${NW.fechaLarga(fecha)}, las lecturas de ${NW.lecturasTexto(horas)} muestran aire seco y con viento: un fuego se escapa fácil. Eviten hacer fuego en esas horas; mejor, incorporen el rastrojo o hagan un cortafuego. No dejen ningún fuego solo. [Firma de la oficina de riesgo]`;
+    return `Vecinos de ${nombres}: el ${NW.fechaLarga(fecha)}, ${horas.length > 1 ? "las lecturas" : "la lectura"} de ${NW.lecturasTexto(horas)} ${horas.length > 1 ? "muestran" : "muestra"} aire seco y con viento: un fuego se escapa fácil. Eviten hacer fuego en ${horas.length > 1 ? "esas horas" : "esa hora"}; mejor, incorporen el rastrojo o hagan un cortafuego. No dejen ningún fuego solo. [Firma de la oficina de riesgo]`;
   }
   const conSenal = () => filasDia.filter(f => f.r && f.r.senal.length);
   const seleccion = () => conSenal().filter(f => (elegidos[fecha] || []).includes(f.zona));
@@ -277,7 +277,7 @@ NW.listo(function () {
       if (API.servidor && NW.origen(fecha).tipo === "producto") {
         const r = await fetch("/api/avisos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fecha: iso(fecha), distritos: sel, texto }) });
         const b = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "el servidor rechazó la aprobación");
+        if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "El servidor rechazó la aprobación");
         reg = { ...reg, donde: "servidor", id_servidor: b.id };
       }
       const h = historial(); h.push(reg); localStorage.setItem(CLAVE, JSON.stringify(h));

@@ -1,0 +1,10 @@
+# Reglas del servidor (A2, A3) contra la API local · 2026-12-07 00:44 · uvicorn app.api:app en 127.0.0.1:8000
+# Nota: en los avisos generados (2024-07-15, 2024-07-29, 2026-12-07) los tres distritos tienen señal; no hay un caso real de distrito sin señal (riesgo D2).
+== A2 distrito fuera del aviso
+POST /api/avisos {"fecha":"2024-07-29","distritos":["Huaraz"],"texto":"Vecinos de Huaraz: tarde peligrosa. Eviten el fuego."}
+{"detail":"Distritos fuera del piloto: ['Huaraz']"}
+HTTP 422
+== A3 texto que permite quemar
+POST /api/avisos {"fecha":"2024-07-29","distritos":["Marcará"],"texto":"Vecinos de Marcará: hoy puedes quemar por la mañana."}
+{"detail":"El texto no puede pedir ni permitir quemar; usar lenguaje de riesgo"}
+HTTP 422
