@@ -223,9 +223,9 @@ def main():
                     "lb_mezcla": 0.52100},
         "hallazgos": [
             {"titulo": "El WRF se reinicia a las 00 UTC", "envios": "#19 a #21", "lb": [0.51506, 0.51706],
-             "fuente": "experiments/HISTORIAL_LB.md"},
+             "fuente": "docs/modelo/HISTORIAL_LB.md"},
             {"titulo": "Interpolación aprendida por píxel", "envios": "#22 a #24", "lb": [0.51706, 0.52100],
-             "fuente": "experiments/HISTORIAL_LB.md"},
+             "fuente": "docs/modelo/HISTORIAL_LB.md"},
         ],
     }
     print(f"\nPesos t3c: {len(pesos)} archivos, {tam_mb} MB · parámetros por semilla: {params}")

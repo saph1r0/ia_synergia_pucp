@@ -1,0 +1,21 @@
+# Nina Willay · imagen para el host (Hugging Face Spaces con SDK Docker, puerto 7860).
+# SIN PROBAR: Docker Desktop no estaba abierto en la Mac de desarrollo. Probar con `docker build`.
+FROM python:3.10-slim
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+# torch de CPU (la imagen con CUDA pesa varios GB; el host gratuito no tiene GPU)
+RUN pip install --index-url https://download.pytorch.org/whl/cpu --no-deps torch==2.2.0 \
+ && pip install filelock typing-extensions sympy networkx jinja2 fsspec
+COPY requirements.txt .
+RUN grep -v -E "^torch|^playwright|^pytest" requirements.txt > req-runtime.txt && pip install -r req-runtime.txt
+COPY app/ app/
+COPY experiments/datos.py experiments/m7_unet_residual.py experiments/fase2_validacion.py experiments/
+COPY models/f_t3c_s0.pt models/f_t3c_s1.pt models/f_t3c_s2.pt models/f_t3c_s3.pt models/f_t3c_s4.pt models/t3c_contexto.npz models/
+COPY app/salidas/aviso_2024-07-15.json app/salidas/aviso_2024-07-29.json app/salidas/
+# Front del pitch en / y maqueta IHC en /diseno/ (app/api.py)
+COPY prototipo/ prototipo/
+COPY output/diseno/v2/ output/diseno/v2/
+# Hugging Face ejecuta el contenedor con un usuario sin privilegios: la BD local y los avisos necesitan escritura
+RUN mkdir -p app/salidas && chmod -R 777 app/salidas
+EXPOSE 7860
+CMD ["python", "-m", "uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "7860"]

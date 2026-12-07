@@ -12,7 +12,7 @@ E3 (--grupos): pesos por (variable, grupo) en vez de solo por variable. Grupos l
 E4 (--recal-viento): después del ensamble, U y V se recalibran con Y ≈ a·P + b por (vertiente, hora UTC),
     ajustado fuera de fold: corrige la contracción hacia la media del viento fuerte (D10). Son 2 números
     por celda, se imprimen en una tabla.
-I4 (--iw λ, propuestas_sub10.md): los pesos se ajustan con cada hora ponderada por (p_test / p_conjunto)^λ de su
+I4 (--iw λ, docs/modelo/propuestas_sub10.md): los pesos se ajustan con cada hora ponderada por (p_test / p_conjunto)^λ de su
     régimen del GFS (datos.pesos_iw, Sugiyama et al. 2007), para que las horas parecidas al test (viento fuerte,
     seco) cuenten más. Sigue siendo UN juego de pesos por variable. La misma corrida reporta la mezcla sin IW y con
     IW, cada una con el juez normal y con el juez ponderado al test (λ = 1), para comparar pareado.

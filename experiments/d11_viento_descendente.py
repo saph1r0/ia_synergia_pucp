@@ -1,5 +1,5 @@
 """
-D11 · ¿Falla el viento que baja por la vertiente oeste cuando sopla del este? (papers_2026.md, sección D.2)
+D11 · ¿Falla el viento que baja por la vertiente oeste cuando sopla del este? (docs/modelo/papers_2026.md, sección D.2)
 ========================================================================================================
 Hipótesis (Liston y Elder 2006, MicroMet; resultados negativos de los emuladores GFS→WRF): con viento del este, el aire
 baja acelerado por la vertiente oeste de la cordillera; el GFS (~25 km) no lo resuelve y la red podría quedarse corta.
@@ -12,7 +12,7 @@ t3c (`o_t3c_tta`, 3 semillas sin TTA) · j1_t3c_mm (mismas semillas) · mezcla d
 un fold y evaluados en el otro, como `a10_juez_doble.py`).
 Métricas de U, V: error vectorial (RMSE de la diferencia de vectores) y sesgo de la velocidad (modelo − WRF).
 
-Uso: python experiments/d11_viento_descendente.py   -> tablas en pantalla y en experiments/informe_D11_viento_descendente.md
+Uso: python experiments/d11_viento_descendente.py   -> tablas en pantalla y en docs/modelo/informe_D11_viento_descendente.md
 """
 import json
 import os
@@ -28,7 +28,7 @@ import m10_ensamble as E  # noqa: E402
 from a4_miembro_nuevo import leer  # noqa: E402
 
 SUB = os.path.join(AQUI, "..", "submissions", "sub_17_fno_u2w_corr.json")
-INFORME = os.path.join(AQUI, "informe_D11_viento_descendente.md")
+INFORME = os.path.join(AQUI, "..", "docs", "modelo", "informe_D11_viento_descendente.md")
 REGIMENES = (("este fuerte (u < −1)", lambda u: u < -1), ("este débil (−1 ≤ u < 0)", lambda u: (u >= -1) & (u < 0)),
              ("oeste (u ≥ 0)", lambda u: u >= 0))
 

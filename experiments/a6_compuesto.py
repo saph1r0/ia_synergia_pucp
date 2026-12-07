@@ -1,5 +1,5 @@
 """Miembro compuesto de un especialista (zona, hora o régimen): usa al especialista solo donde se especializó y al modelo
-general en el resto. Las zonas, horas y regímenes se fijan a priori (registor.md), no se ajustan.
+general en el resto. Las zonas, horas y regímenes se fijan a priori (docs/modelo/registor.md), no se ajustan.
 
 Uso:
   python experiments/a6_compuesto.py oeste  oof/w_vesp_oeste.npz  oof/c_w_oeste.npz

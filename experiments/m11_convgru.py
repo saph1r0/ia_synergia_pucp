@@ -1,5 +1,5 @@
 """
-M11 · I1 de propuestas_sub10.md · U-Net con memoria del día (ConvGRU desde el reinicio del WRF)
+M11 · I1 de docs/modelo/propuestas_sub10.md · U-Net con memoria del día (ConvGRU desde el reinicio del WRF)
 ===============================================================================================
 El WRF se reinicia a las 00 UTC e integra el día; su error frente al GFS crece con las horas (score 0.84 a las
 00 UTC, ~0.44 entre 06 y 12). t3c ve cada hora por separado (GFS t−2..t+2). Aquí la muestra es un DÍA: la misma

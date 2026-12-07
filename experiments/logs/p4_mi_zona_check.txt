@@ -1,0 +1,19 @@
+{
+  "telefono_375": {
+    "ancho_doc": 375,
+    "ancho_vis": 375,
+    "botones_bajos": [],
+    "textos_chicos": [],
+    "n_botones": 6,
+    "cambio_distrito": "Tarde con señal elevada en Yungay"
+  },
+  "escritorio_1440": {
+    "ancho_doc": 1440,
+    "ancho_vis": 1440,
+    "botones_bajos": [],
+    "textos_chicos": [],
+    "n_botones": 6,
+    "cambio_distrito": "Tarde con señal elevada en Yungay"
+  }
+}
+errores de consola/página: ninguno

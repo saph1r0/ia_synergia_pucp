@@ -12,4 +12,4 @@ tests/test_aceptacion.py::test_A2_el_servidor_rechaza_un_distrito_sin_senal PASS
 tests/test_aceptacion.py::test_F4_sin_aviso_aprobado_no_se_envia_nada PASSED [ 85%]
 tests/test_aceptacion.py::test_F4_envia_el_texto_aprobado_una_sola_vez PASSED [ 92%]
 tests/test_aceptacion.py::test_F4_el_canal_revalida_las_reglas PASSED    [100%]
-=========== 13 passed, 1 skipped, 3 deselected, 2 warnings in 3.39s ============
+=========== 13 passed, 1 skipped, 3 deselected, 2 warnings in 3.37s ============

@@ -2,7 +2,8 @@
 Nina Willay · API (FastAPI) y servidor de la interfaz. Traduce HTTP a la lógica de app/avisos.py.
 
     python -m uvicorn app.api:app --port 8000     (desde la raíz del repositorio)
-    abrir http://127.0.0.1:8000/   (sirve prototipo/: Ficha, Mi zona, Parte del día y Mapa vivo)
+    abrir http://127.0.0.1:8000/          (prototipo/: Ficha, Mi zona, Parte del día y Mapa vivo)
+          http://127.0.0.1:8000/diseno/   (output/diseno/v2/: maqueta IHC de Sophia, exploracion-ihc.html)
 
 Las reglas de docs/producto/acceptance.md (A2, A3) viven en app/reglas.py y se aplican en el servidor, no solo en la interfaz.
 """
@@ -19,7 +20,8 @@ from pydantic import BaseModel, Field
 from app import almacen, avisos
 
 RAIZ = Path(__file__).resolve().parent.parent
-INTERFAZ = RAIZ / "prototipo"   # front de la rama feat/angelo-prototipo; lee /api/aviso cuando la sirve esta API
+INTERFAZ = RAIZ / "prototipo"   # front del pitch (decisión del 7-dic): Ficha, Mi zona, Parte del día y Mapa vivo
+MAQUETA = RAIZ / "output" / "diseno" / "v2"   # maqueta IHC de Sophia (6-dic), servida en /diseno/ con la misma API
 
 app = FastAPI(title="Nina Willay", version="0.3")
 _CANDADO_GENERAR = threading.Lock()
@@ -114,6 +116,8 @@ def historial():
     return avisos.historial()
 
 
-# La interfaz va al final para que las rutas /api tengan prioridad.
+# Las interfaces van al final para que las rutas /api tengan prioridad.
+if MAQUETA.exists():
+    app.mount("/diseno", StaticFiles(directory=MAQUETA, html=True), name="maqueta")
 if INTERFAZ.exists():
     app.mount("/", StaticFiles(directory=INTERFAZ, html=True), name="interfaz")

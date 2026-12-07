@@ -1,0 +1,4 @@
+días con predicción: 35 (el test no trae el 31 de julio)
+Marcará: lecturas 10/13/16 h = 99 · con señal elevada = 46 (46.5 %)
+Carhuaz: lecturas 10/13/16 h = 99 · con señal elevada = 45 (45.5 %)
+Yungay: lecturas 10/13/16 h = 99 · con señal elevada = 36 (36.4 %)

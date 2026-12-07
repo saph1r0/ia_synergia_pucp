@@ -18,7 +18,7 @@ Uso:
     python experiments/x1_explicabilidad.py --partes ridge,errores --oof unet=oof/unet_R19.npz
     python experiments/x1_explicabilidad.py --partes permut,saliencia      # entrena 1 U-Net en F3 (~min)
     python experiments/x1_explicabilidad.py --partes shap
-Salidas: experiments/figs/x1/*.png y experiments/informe_X1_explicabilidad.md (se agrega por secciones).
+Salidas: experiments/figs/x1/*.png y docs/modelo/informe_X1_explicabilidad.md (se agrega por secciones).
 """
 import argparse
 import os
@@ -33,7 +33,7 @@ sys.path.insert(0, AQUI)
 import datos as D  # noqa: E402
 
 FIGS = os.path.join(AQUI, "figs", "x1")
-INFORME = os.path.join(AQUI, "informe_X1_explicabilidad.md")
+INFORME = os.path.join(AQUI, "..", "docs", "modelo", "informe_X1_explicabilidad.md")
 FOLD = "F3"
 # misma configuración que R19 / sub #2
 ARGS_R19 = dict(feats="gfs_ventana,dem,hora,dem_desc,viento_relieve,dem_abrigo", ridge_in=True, coords=True,

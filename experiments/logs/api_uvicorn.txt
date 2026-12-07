@@ -1,0 +1,22 @@
+INFO:     Started server process [58615]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:51531 - "GET /mi-zona.html HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51531 - "GET /assets/mi-zona.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51532 - "GET /assets/mi-zona.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51532 - "GET /assets/fuentes/archivo-latin-ext.woff2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51531 - "GET /api/salud HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51531 - "GET /api/aviso?fecha=2024-07-15 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51532 - "GET /assets/fuentes/archivo-latin.woff2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51533 - "GET /mi-zona.html HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51533 - "GET /assets/mi-zona.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51534 - "GET /assets/mi-zona.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51534 - "GET /assets/fuentes/archivo-latin-ext.woff2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51533 - "GET /api/salud HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51533 - "GET /api/aviso?fecha=2024-07-15 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51534 - "GET /assets/fuentes/archivo-latin.woff2 HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [58615]

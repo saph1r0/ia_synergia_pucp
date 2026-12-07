@@ -1,15 +1,4 @@
-============================= test session starts ==============================
-platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- /home/yizens/Documents/TRABAJOS_TEAM/ia_synergia_pucp/.venv/bin/python
-cachedir: .pytest_cache
-rootdir: /home/yizens/Documents/TRABAJOS_TEAM/ia_synergia_pucp
-configfile: pytest.ini
-plugins: platformdirs-4.14.8, anyio-4.16.0
-collecting ... collected 13 items / 10 deselected / 3 selected
-
 tests/test_aceptacion.py::test_A7_la_puerta_de_equivalencia_pasa SKIPPED [ 33%]
 tests/test_aceptacion.py::test_A7_contexto_congelado_igual_a_data PASSED [ 66%]
 tests/test_aceptacion.py::test_forma_y_rangos_de_la_salida_del_nucleo PASSED [100%]
-
-=========================== short test summary info ============================
-SKIPPED [1] tests/test_aceptacion.py:93: Faltan las referencias experiments/oof/f_t3c_s[0, 1, 2, 3, 4].npz en esta máquina (ver experiments/logs/nucleo_a7_local.txt)
-================= 2 passed, 1 skipped, 10 deselected in 24.18s =================
+================= 2 passed, 1 skipped, 14 deselected in 35.34s =================

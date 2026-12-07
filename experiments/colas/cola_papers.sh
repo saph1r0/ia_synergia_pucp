@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pendientes de papers_2026.md (sección D): D.3 FiLM con la hora y D.1 DANN con el GFS del test. Un entrenamiento a la vez.
 # Cribado como reemplazo de t3c (configuración de t3c, F2/F3, semillas 0–2, pareado con o_t3c_tta) + juez doble (a10)
-# con t3c reemplazado en la mezcla del #17. Reglas escritas antes de correr en experiments/registor.md.
+# con t3c reemplazado en la mezcla del #17. Reglas escritas antes de correr en docs/modelo/registor.md.
 # Uso: PY=.venv/Scripts/python bash experiments/colas/cola_papers.sh [film|dann|todo]   (Windows: PY=.venv/Scripts/python)
 cd "$(dirname "$0")/../.." || exit 1
 P=${PY:-.venv/bin/python}; S=experiments/m7_unet_residual.py; L=experiments/oof

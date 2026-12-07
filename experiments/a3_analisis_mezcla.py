@@ -1,7 +1,7 @@
 """Análisis de una mezcla (submission) en F2 y F3: dónde y cuándo falla, para orientar nuevas ideas.
 Versión general de a2_analisis_sub6.py: lee los miembros y los pesos del .json de la submission.
 Uso: python experiments/a3_analisis_mezcla.py --sub submissions/sub_09_8_con_10_semillas.json --nombre "#9" \
-         --salida experiments/analisis_sub9.md
+         --salida docs/modelo/analisis_sub9.md
 (requiere los OOF de los miembros en experiments/oof/; el OOF del #9 es el mismo que el del #8: solo cambia el test)
 """
 import argparse
@@ -36,7 +36,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sub", default="submissions/sub_09_8_con_10_semillas.json")
     ap.add_argument("--nombre", default="#9")
-    ap.add_argument("--salida", default="experiments/analisis_sub9.md")
+    ap.add_argument("--salida", default="docs/modelo/analisis_sub9.md")
     a = ap.parse_args()
     raiz = os.path.join(AQUI, "..")
     d = D.cargar()

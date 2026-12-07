@@ -1,0 +1,9 @@
+tests/test_aceptacion.py::test_A3_ningun_texto_dice_puedes_quemar PASSED [ 12%]
+tests/test_aceptacion.py::test_A1_tres_zonas_piloto_con_niveles_del_modelo PASSED [ 25%]
+tests/test_aceptacion.py::test_A2_sin_peligro_no_genera_horas_de_senal PASSED [ 37%]
+tests/test_aceptacion.py::test_E12_el_texto_nombra_lecturas_no_intervalos PASSED [ 50%]
+tests/test_aceptacion.py::test_A6_fuera_de_temporada_es_un_booleano_por_mes PASSED [ 62%]
+tests/test_aceptacion.py::test_salida_sin_nan_ni_valores_imposibles PASSED [ 75%]
+tests/test_aceptacion.py::test_A7_la_puerta_de_equivalencia_pasa PASSED  [ 87%]
+tests/test_aceptacion.py::test_forma_y_rangos_de_la_salida_del_nucleo PASSED [100%]
+======================== 8 passed, 2 warnings in 30.69s ========================
