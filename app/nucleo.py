@@ -123,6 +123,10 @@ def _entrada_congelada(X_sur: np.ndarray, tiempos: np.ndarray):
 def _inferir(entrada, pesos) -> np.ndarray:
     """Promedio de las semillas sobre la entrada ya preparada (cualquiera de los dos contextos)."""
     import torch
+    # Precisión completa también en GPU: con TF32 la salida cambia hasta ~1e-2 entre corridas y no cumple la
+    # tolerancia de 1e-3 (experiments/logs/nucleo_a7_local.txt). Así la GPU da lo mismo que la CPU.
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
     _, Xv, rv, Gv, sdr = entrada
     Xv = torch.as_tensor(Xv).to(M.DEV)
     Gv = None if Gv is None else torch.as_tensor(Gv).to(M.DEV)

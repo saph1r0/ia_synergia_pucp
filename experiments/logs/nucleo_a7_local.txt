@@ -1,0 +1,48 @@
+# A7 en esta máquina (7-dic-2026). Las referencias oficiales experiments/oof/f_t3c_s0..4.npz no están aquí;
+# se usa como referencia experiments/oof/e_t3c_final_test.npz (test_P de models/e_t3c_final_s0..4.pt, hecha por el código de entrenamiento).
+
+## Antes del cambio: GPU con TF32 (valor por defecto de torch)
+torch 2.15.0+cu132 · dispositivo: cuda
+[1] e_t3c_final (5 semillas, contexto data) frente a e_t3c_final_test.npz: horas=264 · máx |Δ| = 0.00601 · media |Δ| = 6.76e-06 · 12.5 s · FALLA (tolerancia 0.001)
+    RH: máx |Δ| = 0.00601
+    T: máx |Δ| = 0.00061
+    U: máx |Δ| = 0.000852
+    V: máx |Δ| = 0.000921
+[2] f_t3c (producto) congelado frente a data, 792 horas: máx |Δ| = 0.00782 · FALLA
+    RH: máx |Δ| = 0.00782
+    T: máx |Δ| = 0.0014
+    U: máx |Δ| = 0.00285
+    V: máx |Δ| = 0.00149
+
+## Después del cambio (app/nucleo.py desactiva TF32): GPU
+torch 2.15.0+cu132 · dispositivo: cuda
+[1] e_t3c_final (5 semillas, contexto data) frente a e_t3c_final_test.npz: horas=264 · máx |Δ| = 0.023 · media |Δ| = 0.000541 · 12.5 s · FALLA (tolerancia 0.001)
+    RH: máx |Δ| = 0.023
+    T: máx |Δ| = 0.00287
+    U: máx |Δ| = 0.00857
+    V: máx |Δ| = 0.0112
+[2] f_t3c (producto) congelado frente a data, 792 horas: máx |Δ| = 9.16e-05 · OK
+    RH: máx |Δ| = 5.72e-05
+    T: máx |Δ| = 9.16e-05
+    U: máx |Δ| = 1.96e-05
+    V: máx |Δ| = 1.34e-05
+
+## Después del cambio: CPU
+torch 2.15.0+cu132 · dispositivo: cpu
+[1] e_t3c_final (5 semillas, contexto data) frente a e_t3c_final_test.npz: horas=264 · máx |Δ| = 0.023 · media |Δ| = 0.000541 · 42.5 s · FALLA (tolerancia 0.001)
+    RH: máx |Δ| = 0.023
+    T: máx |Δ| = 0.0029
+    U: máx |Δ| = 0.00857
+    V: máx |Δ| = 0.0112
+[2] f_t3c (producto) congelado frente a data, 792 horas: máx |Δ| = 9.16e-05 · OK
+    RH: máx |Δ| = 2.29e-05
+    T: máx |Δ| = 9.16e-05
+    U: máx |Δ| = 7.63e-06
+    V: máx |Δ| = 4.77e-06
+
+## Lectura
+- [2] El modo del producto (contexto congelado, sin data/) da lo mismo que el contexto de referencia (data/): 9.2e-5, dentro de 1e-3, en CPU y en GPU.
+  La falla anterior (7.8e-3, experiments/logs/nucleo_congelado_vs_data.txt) venía de TF32 en la GPU, no del contexto congelado.
+- [1] La referencia e_t3c_final_test.npz se generó con TF32 (en ese modo la media de |Δ| es 6.8e-6). Con precisión completa difiere hasta 0.023 por el redondeo de TF32,
+  así que no sirve como puerta estricta de 1e-3. Muestra que el núcleo reproduce la inferencia del entrenamiento, pero la puerta oficial sigue siendo
+  `python app/nucleo.py --verificar` contra f_t3c_s0..4.npz, que pasó en la máquina de Sophia (experiments/logs/nucleo_verificar.txt) [POR VERIFICAR: repetirla allá con este cambio].

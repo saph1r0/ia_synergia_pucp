@@ -5,3 +5,4 @@ U: máx |Δ| = 0.00285 · media |Δ| = 9.51e-05
 V: máx |Δ| = 0.00149 · media |Δ| = 8.68e-05
 FALLA (tolerancia 0.001)
 Nota: corrió en GPU (NVIDIA RTX 4060 Laptop, torch 2.15.0+cu132); las diferencias son de orden de float32/cuDNN. La puerta oficial (app/nucleo.py --verificar-congelado, contra experiments/oof/f_t3c_s*.npz) no se pudo correr en local: esas referencias no están en esta máquina.
+Actualización 7-dic: la causa era TF32 en la GPU. Con app/nucleo.py sin TF32 pasa (9.2e-5) en GPU y CPU: experiments/logs/nucleo_a7_local.txt.

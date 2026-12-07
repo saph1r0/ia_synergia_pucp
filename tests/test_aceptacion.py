@@ -88,7 +88,22 @@ def test_salida_sin_nan_ni_valores_imposibles(aviso):
 @pytest.mark.lenta
 def test_A7_la_puerta_de_equivalencia_pasa():
     import nucleo
+    faltan = [s for s in range(5) if not (RAIZ / "experiments" / "oof" / f"f_t3c_s{s}.npz").exists()]
+    if faltan:
+        pytest.skip(f"Faltan las referencias experiments/oof/f_t3c_s{faltan}.npz en esta máquina (ver experiments/logs/nucleo_a7_local.txt)")
     assert nucleo._verificar() == 0, "El núcleo no reproduce test_P de f_t3c_s*.npz"
+
+
+@pytest.mark.lenta
+def test_A7_contexto_congelado_igual_a_data():
+    """El producto (contexto congelado, sin data/) da lo mismo que el contexto de referencia."""
+    import nucleo
+    import datos as D
+    te = np.load(D.find("test.npz", None))
+    X, t = te["X"].astype(np.float32), te["times"].astype(str)
+    _, Pd = nucleo.predecir(X, t, contexto="data")
+    _, Pc = nucleo.predecir(X, t, contexto="congelado")
+    assert np.abs(Pd - Pc).max() <= nucleo.TOLERANCIA
 
 
 @pytest.mark.lenta
