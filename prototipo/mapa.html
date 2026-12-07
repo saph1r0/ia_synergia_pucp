@@ -76,10 +76,78 @@
       </section>
     </div>
   </div>
-  <p class="nota-pie">El mapa muestra julio y agosto de 2024, que no tienen WRF: ahí no se puede medir el acierto, solo comparar lo que dice cada uno. Coordenadas de las zonas aproximadas.</p>
+  <section class="paper" id="paper" aria-labelledby="t-paper">
+    <div class="paper-cab">
+      <div>
+        <p class="antetitulo">Contraste con el paper base del reto</p>
+        <h2 class="titular" id="t-paper">Gratis, NW-1 y WRF, lado a lado.</h2>
+        <p class="bajada">El mismo formato que las figuras 8 a 11 de Carhuancho et al. (2025), el estudio de la PUCP que dio origen al reto. Junio de 2024, el único mes con WRF (la simulación física del clima a 3 km) para medir el acierto.</p>
+      </div>
+      <div class="global">
+        <p class="cap">Error típico en junio de 2024</p>
+        <table class="dato compacta" id="pp-global"></table>
+        <p class="leyenda" id="pp-global-pie"></p>
+      </div>
+    </div>
+
+    <div class="controles" role="group" aria-label="Qué mostrar">
+      <div class="segmentado" id="pp-var" role="group" aria-label="Variable"></div>
+      <label class="campo">Día <select id="pp-dia-sel"></select></label>
+      <div class="segmentado" id="pp-hora" role="group" aria-label="Hora de Lima"></div>
+    </div>
+
+    <figure class="figura paneles-fig">
+      <div class="paneles">
+        <div class="panel-c"><p class="p-t">Gratis (GFS)<small>27 km, interpolado</small></p><canvas id="pp-gfs" width="280" height="560" role="img"></canvas></div>
+        <div class="panel-c"><p class="p-t">NW-1<small>nuestro modelo, 3 km</small></p><canvas id="pp-mod" width="280" height="560" role="img"></canvas></div>
+        <div class="panel-c"><p class="p-t">WRF<small>referencia física, 3 km</small></p><canvas id="pp-wrf" width="280" height="560" role="img"></canvas></div>
+        <div class="panel-c"><p class="p-t"><span id="pp-err-t">Error de NW-1</span><small id="pp-err-s">|NW-1 − WRF|</small></p><div class="mini-seg" id="pp-errde" role="group" aria-label="Error de cuál pronóstico"></div><canvas id="pp-err" width="280" height="560" role="img"></canvas></div>
+      </div>
+      <div class="paneles-info">
+        <figcaption class="pp-dia" id="pp-dia"></figcaption>
+        <div class="ley-paneles" id="pp-ley"></div>
+        <div class="lectura" id="pp-lectura" aria-live="polite"></div>
+      </div>
+    </figure>
+
+    <div class="graficos">
+      <section aria-labelledby="pp-g-hora-t"><p class="cap" id="pp-g-hora-t"></p><div class="grafico" id="pp-g-hora"></div>
+        <p class="leyenda">A las 19 h de Lima (00 UTC) el error del viento cae casi a cero en los dos: el WRF de los datos se reinicia desde el GFS. El peor momento del viento son las 16 h, justo la hora que importa para una quema.</p></section>
+      <section aria-labelledby="pp-g-alt-t"><p class="cap" id="pp-g-alt-t"></p><div class="grafico" id="pp-g-alt"></div>
+        <p class="leyenda">Como en el paper, la montaña es lo más difícil. NW-1 baja el error en todas las alturas; donde más falla el viento es entre 1 500 y 2 500 m, en las laderas.</p></section>
+    </div>
+
+    <div class="graficos">
+      <section aria-labelledby="pp-v-t"><p class="cap" id="pp-v-t">Con viento fuerte, ¿cuánto se queda corto cada uno?</p><div class="grafico" id="pp-g-viento"></div></section>
+      <section class="texto-viento"><p id="pp-viento-txt" style="font-size:18px"></p>
+        <p class="leyenda">Cada punto es cuánto le falta al viento predicho frente al del WRF (0 = igual que el WRF), según qué tan fuerte sopló en realidad.</p></section>
+    </div>
+
+    <h3 class="sub-paper">Lo que aportamos al trabajo del paper</h3>
+    <div class="aportes" id="pp-aportes"></div>
+    <p class="leyenda" style="margin-top:12px">Las notas son de la mezcla de modelos que enviamos a Kaggle (leaderboard público; <code>experiments/HISTORIAL_LB.md</code>). El producto usa uno de sus miembros, t3c.</p>
+
+    <div class="graficos">
+      <section><h3 class="sub-paper">Ligero frente al WRF, en números</h3>
+        <table class="dato" id="pp-cifras"></table>
+        <p class="leyenda" style="margin-top:8px">Las cifras del paper son de su Tabla 8 y las midieron en otra máquina y con otra tarea: sirven para ver el orden de magnitud, no para comparar uno a uno. Nuestra latencia: <code>experiments/logs/p3_latencia.txt</code> (rama de Sophia).</p></section>
+      <section><h3 class="sub-paper">Lo que todavía no resolvemos</h3>
+        <ul class="limites">
+          <li><b>El viento fuerte se queda corto.</b> El aviso puede quedarse bajo en una tarde muy ventosa.</li>
+          <li><b>La evidencia es de junio.</b> Julio y agosto, el inicio de la temporada de quema, no tienen WRF para medir.</li>
+          <li><b>Se compara con una simulación,</b> no con incendios reales.</li>
+          <li><b>No comparamos cifras con la Tabla 7 del paper:</b> el reto usa sus datos reprocesados.</li>
+        </ul></section>
+    </div>
+    <p class="fuente">Fuente: <code>experiments/p7_contraste_paper.py</code> → <code>prototipo/datos/paper.js</code> y <code>experiments/logs/p7_contraste_paper.txt</code>. Predicciones fuera de fold del miembro t3c (no vio esos días al entrenar). Carhuancho, Villanueva, Yarlequé, Principe y Castromonte (2025), <i>Artificial Intelligence in Geosciences</i> 6:100143.</p>
+  </section>
+
+  <p class="nota-pie">El mapa de arriba muestra julio y agosto de 2024, que no tienen WRF: ahí no se puede medir el acierto, solo comparar lo que dice cada uno. El contraste con el paper usa junio. Coordenadas de las zonas aproximadas.</p>
 </main>
 <script src="datos/semaforo.js"></script>
+<script src="datos/paper.js"></script>
 <script src="comun.js"></script>
+<script src="contraste.js" defer></script>
 <script>
 (function () {
   const { D, ICON, HORAS_DIA } = NW;
