@@ -1,0 +1,10 @@
+=== modo ACTUAL (código de m7 tal cual) · cuda NVIDIA GeForce RTX 3050 · torch 2.11.0+cu128
+corrida 0: 13 s · score F2 tras 1 época -0.102848
+corrida 1: 11 s · score F2 tras 1 época -0.102195
+misma semilla, dos corridas: máx |Δ| = 0.348 · media |Δ| = 0.0132 · DISTINTAS
+operaciones no deterministas avisadas por PyTorch: ninguna
+=== modo ESTRICTO · cuda NVIDIA GeForce RTX 3050 · torch 2.11.0+cu128
+corrida 0: 13 s · score F2 tras 1 época -0.102207
+corrida 1: 12 s · score F2 tras 1 época -0.102207
+misma semilla, dos corridas: máx |Δ| = 0 · media |Δ| = 0 · IDÉNTICAS
+operaciones no deterministas avisadas por PyTorch: ninguna

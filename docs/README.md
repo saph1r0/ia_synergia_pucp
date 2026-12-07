@@ -7,7 +7,7 @@
 | `producto/` | Plan (fuente de verdad), aceptación, problema y usuarios, propuestas de interfaz, diseño, resúmenes de sesiones | Para entender qué hace el producto y por qué |
 | `producto/analisis/` | Problemas de Áncash, repos abiertos comparados, análisis económico | Para la justificación del problema |
 | `producto/guias/` | Guías del producto y análisis de negocio (PDF) | Para material de presentación |
-| `modelo/` | Registro de experimentos (`registor.md`), historial del leaderboard, planes e informes del modelo | Solo si se toca el modelo |
+| `modelo/` | Resumen del modelo vigente (`RESUMEN_MODELO_24.md`: hiperparámetros, semillas, notebook de punta a punta, artículo base y veredicto), registro de experimentos (`registor.md`), historial del leaderboard, planes e informes | Para entender el modelo, empezar por el resumen; el resto, solo si se toca el modelo |
 | `referencias/` | Papers de referencia (`papers/`, PDF no versionados) y el emulador de clima | Para la bibliografía |
 | `reglamento/` | Bases oficiales de la competencia y «El reto» (PDF) | Para reglas y fechas |
 | `planificacion/` | Plan de trabajo del equipo (PDF) [POR VERIFICAR su contenido] | Para la planificación general |
