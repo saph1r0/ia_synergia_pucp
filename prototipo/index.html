@@ -25,15 +25,18 @@
 </header>
 
 <main>
+
   <section class="portada" aria-labelledby="t-portada">
     <div class="envoltura">
       <h1 id="t-portada">Un día antes, te avisa a qué hora <em>el fuego se escapa fácil.</em></h1>
-      <p class="bajada">Nina Willay lee el pronóstico de mañana para Marcará, Carhuaz y Yungay, lo lleva a cuadros de 3 km y avisa desde qué hora una quema se sale de control.</p>
-      <div class="acciones">
-        <a class="boton principal" href="agricultor.html"><span data-icono="ubicacion"></span>Ver el aviso de mi zona</a>
-        <a class="boton secundario" href="municipalidad.html"><span data-icono="sello"></span>Ver el parte del día</a>
-      </div>
-      <p class="credito">Prototipo de SynergIA · Hackathon IA PUCP 2026 · datos reales del modelo, temporada 2024</p>
+      <p class="bajada">En junio de 2024, el pronóstico gratis no marcó <b>ni una hora de peligro</b> en Marcará, Carhuaz ni Yungay. Nina Willay lo baja a cuadros de 3 km con nuestro modelo y avisa la víspera en qué lecturas de la tarde una quema se sale de control.</p>
+      <nav class="quien" aria-labelledby="t-quien">
+        <p class="quien-t" id="t-quien">¿Quién eres?</p>
+        <a href="agricultor.html"><span data-icono="ubicacion"></span><b>Vivo en la zona</b><small>Mira el aviso de tu distrito</small></a>
+        <a href="municipalidad.html"><span data-icono="sello"></span><b>Trabajo en la municipalidad</b><small>Revisa el parte del día y aprueba el aviso</small></a>
+        <a href="mapa.html"><span data-icono="mapa"></span><b>Quiero ver la evidencia</b><small>Pronóstico gratis frente a nuestro modelo</small></a>
+      </nav>
+      <p class="credito">Prototipo de SynergIA · Hackathon IA PUCP 2026 · datos reales del modelo, temporada 2024 · <code>experiments/logs/p2_zonas_piloto.txt</code></p>
     </div>
 
     <div class="envoltura">
@@ -60,21 +63,36 @@
           </div>
           <div class="v-lado">
             <article class="aviso claro" aria-labelledby="aviso-t">
-              <p class="de"><img src="marca/simbolo.svg" alt=""><span><b>Nina Willay</b> · Marcará</span><time>la víspera, 6&nbsp;p.&nbsp;m.</time></p>
+              <p class="de"><img src="marca/simbolo.svg" alt=""><span><b>Nina Willay</b> · Marcará</span><time>domingo 28 jul, 6&nbsp;p.&nbsp;m.</time></p>
               <p class="titulo" id="aviso-t"></p>
               <p class="hacer" id="aviso-h"></p>
               <span class="chip" id="aviso-c"><i aria-hidden="true"></i>Tarde peligrosa</span>
             </article>
             <div class="franja">
-              <h2>El día hora por hora, según NW-1</h2>
+              <h2>Las lecturas del día, según NW-1</h2>
               <p class="sub" id="franja-sub"></p>
               <div class="tabla-horas" id="tabla-horas" role="table" aria-label="Nivel de peligro por distrito y hora"></div>
-              <div class="leyenda-v" aria-hidden="true"><span><i class="n0"></i>Sin peligro</span><span><i class="n1"></i>Ámbar: el fuego se escapa fácil</span><span><i class="n2"></i>Rojo: se escapa muy fácil</span></div>
+              <div class="leyenda-v" aria-hidden="true"><span><i class="n0"></i>Sin señal elevada</span><span><i class="n1"></i>Ámbar: el fuego se escapa fácil</span><span><i class="n2"></i>Rojo: se escapa muy fácil</span></div>
             </div>
-            <p class="v-nota"><b>Datos de validación, no en vivo.</b> Salida real del modelo (miembro t3c) para el 29 de julio de 2024. El aviso de las 6&nbsp;p.&nbsp;m. es un plan: aún no se envía.</p>
+            <p class="v-nota"><b>Datos de validación, no en vivo.</b> Salida real del modelo (miembro t3c) para el 29 de julio de 2024. El aviso de las 6&nbsp;p.&nbsp;m. de la víspera es un plan: aún no se envía.</p>
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="seccion gris problema-s" id="problema" aria-labelledby="t-problema">
+    <div class="envoltura problema">
+      <div>
+        <h2 class="oculto" id="t-problema">El problema</h2>
+        <p class="grande">En Áncash hubo <b>396 incendios en 2024</b> y 224 en 2026 hasta octubre. El 95 % los causa el ser humano, sobre todo la quema de pastos y rastrojo.</p>
+        <p class="fuente">COER Áncash y SERFOR, vía Defensoría: <code>experiments/producto_analisis_economico.md</code>.</p>
+      </div>
+      <ul>
+        <li><h3>Para quién</h3><p>El agricultor de Marcará, Carhuaz o Yungay que decide si quema mañana, y la oficina de riesgo de la municipalidad provincial que decide dónde avisar.</p></li>
+        <li><h3>Por qué ahora</h3><p>El pronóstico gratuito casi nunca marca peligro en estas quebradas. Avisar a una persona por WhatsApp costaría unos S/ 16 por temporada (estimación propia, tarifa de Meta por confirmar).</p></li>
+        <li><h3>Lo que nunca dice</h3><p>Nina Willay no dice «puedes quemar»: habla de riesgo y siempre da una salida, como incorporar el rastrojo o hacer un cortafuego.</p></li>
+      </ul>
     </div>
   </section>
 
@@ -89,7 +107,7 @@
     </div>
   </section>
 
-  <section class="seccion corte" id="corte" aria-labelledby="t-corte">
+  <section class="seccion gris corte" id="corte" aria-labelledby="t-corte">
     <div class="envoltura">
       <div class="cab">
         <p class="antetitulo">El corte del paper base del reto</p>
@@ -129,7 +147,7 @@
     </div>
   </section>
 
-  <section class="seccion gris" aria-labelledby="t-funciona">
+  <section class="seccion" aria-labelledby="t-funciona">
     <div class="envoltura">
       <div class="cab">
         <h2 id="t-funciona">Cómo funciona</h2>
@@ -155,11 +173,17 @@
     </div>
   </section>
 
-  <section class="seccion" aria-labelledby="t-dos">
+  <section class="seccion gris" aria-labelledby="t-dos">
     <div class="envoltura">
       <div class="cab">
-        <h2 id="t-dos">Un aviso claro para quien quema y un parte para quien previene</h2>
-        <p>El agricultor recibe dos niveles: tarde peligrosa o sin peligro. La oficina de riesgo ve los tres colores y cuánto confiar en cada distrito.</p>
+        <h2 id="t-dos">La demo: la Ing. Rosa aprueba, Don Teodoro recibe</h2>
+        <p>El agricultor ve dos niveles: tarde peligrosa o sin señal elevada. La oficina de riesgo ve los tres colores, el acierto histórico de cada distrito y aprueba el aviso. Personajes ficticios: aún no hay usuarios entrevistados.</p>
+        <ol class="recorrido">
+          <li><a href="municipalidad.html?fecha=20240729"><span class="n">1</span>Parte del día del 29 de julio de 2024</a></li>
+          <li><a href="municipalidad.html?fecha=20240729#t-msg"><span class="n">2</span>Revisar el mensaje y aprobar (simulado)</a></li>
+          <li><a href="agricultor.html?zona=Marcar%C3%A1&amp;fecha=20240729"><span class="n">3</span>El aviso de Marcará en el teléfono</a></li>
+          <li><a href="mapa.html"><span class="n">4</span>Por qué: el mapa vivo y el contraste con el paper</a></li>
+        </ol>
       </div>
       <div class="dos">
         <div class="pantalla">
@@ -182,6 +206,17 @@
     </div>
   </section>
 
+  <section class="seccion vivo" id="en-vivo" aria-labelledby="t-vivo">
+    <div class="envoltura">
+      <div class="cab">
+        <h2 id="t-vivo">Hoy, con el pronóstico real</h2>
+        <p>El mismo modelo corre de punta a punta: baja el GFS de Open-Meteo, lo pasa por NW-1 (los mismos pesos de Kaggle) y calcula el aviso. El GFS solo entra: nunca se usa para reentrenar.</p>
+      </div>
+      <div class="vivo-caja" id="vivo-caja" aria-live="polite"></div>
+      <p class="fuente">Backend: <code>app/producto.py</code> (GFS → <code>app/nucleo.py</code> → semáforo) y <code>app/api.py</code>. Latencia del núcleo medida por el propio producto en cada corrida.</p>
+    </div>
+  </section>
+
   <section class="seccion gris" aria-labelledby="t-prueba">
     <div class="envoltura">
       <div class="cab">
@@ -196,18 +231,29 @@
     </div>
   </section>
 
-  <section class="seccion" aria-labelledby="t-problema">
-    <div class="envoltura problema">
+  <section class="seccion" id="escala" aria-labelledby="t-escala">
+    <div class="envoltura escala">
       <div>
-        <h2 class="oculto" id="t-problema">El problema</h2>
-        <p class="grande">En Áncash hubo <b>396 incendios en 2024</b> y 224 en 2026 hasta octubre. El 95 % los causa el ser humano, sobre todo la quema de pastos y rastrojo.</p>
-        <p class="fuente">COER Áncash y SERFOR, vía Defensoría: <code>experiments/producto_analisis_economico.md</code>.</p>
+        <h2 id="t-escala">Cómo crece</h2>
+        <ol class="pasos-escala">
+          <li><b>Piloto</b>Provincia de Carhuaz (Marcará) y Yungay.</li>
+          <li><b>Callejón de Huaylas</b>El resto de distritos dentro del dominio del modelo.</li>
+          <li><b>COER Áncash</b>Un parte regional para el Centro de Operaciones de Emergencia.</li>
+          <li><b>Arequipa</b>Mercado de expansión: necesita un WRF de entrenamiento propio, porque hoy el modelo no cubre esa región.</li>
+        </ol>
+        <p class="fuente">Avisar a una persona por WhatsApp costaría unos S/&nbsp;16 por temporada: estimación propia, tarifa de Meta por confirmar (<code>experiments/producto_analisis_economico.md</code>).</p>
       </div>
-      <ul>
-        <li><h3>Para quién</h3><p>El agricultor de Marcará, Carhuaz o Yungay que decide si quema mañana, y la oficina de riesgo de la municipalidad provincial que decide dónde avisar.</p></li>
-        <li><h3>Por qué ahora</h3><p>El pronóstico gratuito casi nunca marca peligro en estas quebradas. Avisar a una persona por WhatsApp costaría unos S/ 16 por temporada (estimación propia, tarifa de Meta por confirmar).</p></li>
-        <li><h3>Lo que nunca dice</h3><p>«Puedes quemar». Habla de riesgo y siempre da una salida: adelantar el trabajo a la mañana, hacer cortafuego o incorporar el rastrojo.</p></li>
-      </ul>
+      <div>
+        <h2 id="t-limites">Lo que todavía no resolvemos</h2>
+        <ul class="limites-lista">
+          <li><b>Umbrales sin calibrar.</b> Con los cortes actuales, Marcará tiene señal en el 46.5 % de las lecturas de quema de julio y agosto: un aviso casi diario pierde credibilidad. Siguiente paso: calibrar con incendios reportados.</li>
+          <li><b>La evidencia es de junio</b>, contra una simulación (WRF), no contra incendios reales. Julio y agosto no tienen WRF para medir el acierto.</li>
+          <li><b>El viento fuerte</b> es lo que peor predice el modelo, sobre todo a las 4&nbsp;p.&nbsp;m.</li>
+          <li><b>Solo un miembro del ensamble</b> (t3c, 5 semillas) corre en el producto.</li>
+          <li><b>Quechua y audio</b> pendientes de validar con hablantes. <b>Sin envío real</b>: la aprobación es simulada.</li>
+        </ul>
+        <p class="fuente">Detalle y cifras: <code>experiments/logs/p2_zonas_piloto.txt</code>, <code>experiments/logs/p7_contraste_paper.txt</code>.</p>
+      </div>
     </div>
   </section>
 
@@ -236,7 +282,7 @@
 <script src="comun.js"></script>
 <script src="perfil.js" defer></script>
 <script>
-(function () {
+NW.listo(function () {
   const { ICON, D } = NW;
   const $ = id => document.getElementById(id);
   const FECHA = "20240729", HORA_MAPA = 13, ZONAS = ["Marcará", "Carhuaz", "Yungay"];
@@ -248,34 +294,36 @@
   /* Hora en palabras: 13 -> "la 1 p. m.", 16 -> "las 4 p. m." */
   const hora = h => h === 12 ? "el mediodía" : `${h % 12 === 1 ? "la" : "las"} ${h % 12 || 12}\u00a0${h < 12 ? "a.\u00a0m." : "p.\u00a0m."}`;
   const horaCorta = h => `${h % 12 || 12}\u00a0${h < 12 ? "a.\u00a0m." : "p.\u00a0m."}`;
-  /* Consejo solo con horas leídas: termina antes de la última hora sin peligro (datos cada 3 h) */
-  const consejo = r => r.ultimaSegura !== null ? `Termina tu quema antes de ${hora(r.ultimaSegura)}, o ese día no hagas fuego.` : "Ese día no hagas fuego: el peligro empieza desde temprano.";
-  const diaTxt = NW.fechaSinAnio(FECHA).split(" ").slice(0, 2).join(" ");
+  /* La portada es la evidencia del archivo 2024 (mapas de 13 h): siempre lee ese origen */
+  const R = (z, fuente = "modelo") => NW.resumenDia(z, FECHA, fuente, "archivo");
+  /* Qué hacer: alternativas, sin derivar una hora «segura» (no hay regla local validada) */
+  const consejo = () => "Evita hacer fuego en esas horas. Mejor: incorpora el rastrojo o haz un cortafuego.";
+  const diaTxt = NW.fechaSinAnio(FECHA);
 
   /* Ventana: fecha y aviso del agricultor (Marcará) */
   $("v-fecha").textContent = `${NW.fechaLarga(FECHA)} · ${horaCorta(HORA_MAPA)}`;
-  const m = NW.resumenDia("Marcará", FECHA);
-  if (m && m.desde !== null) {
-    $("aviso-t").innerHTML = `Mañana ${diaTxt}, desde ${hora(m.desde)}, <em>el fuego se escapa fácil.</em>`;
-    $("aviso-h").textContent = consejo(m);
+  const m = R("Marcará");
+  if (m && m.senal.length) {
+    $("aviso-t").innerHTML = `El ${diaTxt}, en las lecturas de ${NW.lecturasTexto(m.senal)}, <em>el fuego se escapa fácil.</em>`;
+    $("aviso-h").textContent = consejo();
   } else {
-    $("aviso-t").textContent = `Mañana ${diaTxt}: sin peligro.`;
+    $("aviso-t").textContent = `El ${diaTxt}: ${NW.TEXTO_BAJO.toLowerCase()}.`;
     $("aviso-c").hidden = true;
   }
 
   /* Franja de horas: 3 distritos × 5 horas */
-  const palabra = n => n === 2 ? "Rojo" : n === 1 ? "Ámbar" : "Sin peligro";
+  const palabra = n => n === 2 ? "Rojo" : n === 1 ? "Ámbar" : "Sin señal";
   let filas = `<div role="row" style="display:contents"><span role="columnheader"><span class="oculto">Distrito</span></span>${NW.HORAS_DIA.map(h => `<span role="columnheader" class="h${h === HORA_MAPA ? " ahora" : ""}">${h} h</span>`).join("")}</div>`;
   ZONAS.forEach(z => {
-    const r = NW.resumenDia(z, FECHA);
+    const r = R(z);
     filas += `<div role="row" style="display:contents"><span role="rowheader" class="z">${z}</span>${r.horas.map(x =>
       `<span role="cell" class="celda n${x.nivel}${x.h === HORA_MAPA ? " ahora" : ""}" title="${z}, ${x.h} h: ${palabra(x.nivel)}"><span class="larga">${palabra(x.nivel)}</span><span class="corta" aria-hidden="true">${["Sin", "Ámbar", "Rojo"][x.nivel]}</span></span>`).join("")}</div>`;
   });
   $("tabla-horas").innerHTML = filas;
-  const enPeligro = ZONAS.filter(z => NW.resumenDia(z, FECHA).max >= 1).length;
-  const gratisPeligro = ZONAS.filter(z => NW.resumenDia(z, FECHA, "gfs").max >= 1).length;
+  const enPeligro = ZONAS.filter(z => R(z).senal.length).length;
+  const gratisPeligro = ZONAS.filter(z => R(z, "gfs").senal.length).length;
   $("franja-sub").textContent = gratisPeligro === 0
-    ? `En estos 3 distritos, el pronóstico gratis marcó todo el día sin peligro. NW-1 vio la tarde peligrosa en ${enPeligro} de 3.`
+    ? `En estos 3 distritos, el pronóstico gratis no marcó señal en ninguna lectura. NW-1 vio la tarde peligrosa en ${enPeligro} de 3.`
     : `NW-1 vio la tarde peligrosa en ${enPeligro} de 3 distritos; el pronóstico gratis, en ${gratisPeligro}.`;
 
   /* Mapa: dos lienzos con los niveles a las 13 h; NW-1 se recorta con el divisor */
@@ -292,7 +340,7 @@
     return `<span class="pin${z === "Marcará" ? " abajo" : ""}" style="left:${x}%;top:${y}%"><b>${z}</b></span>`;
   }).join("");
   const celdas = a => a.flat().filter(v => v >= 1).length, total = F * C;
-  $("pie-mapa").textContent = `A la 1\u00a0p.\u00a0m., gratis ve peligro en el ${r0(celdas(dm.gfs) / total * 100)} % del área que cubre el modelo; NW-1, en el ${r0(celdas(dm.modelo) / total * 100)} %.`;
+  $("pie-mapa").textContent = `A la 1\u00a0p.\u00a0m., gratis ve señal en el ${r0(celdas(dm.gfs) / total * 100)} % del área que cubre el modelo; NW-1, en el ${r0(celdas(dm.modelo) / total * 100)} %.`;
 
   /* Pasos: recorte de 15 × 15 cuadros alrededor de Carhuaz, gratis y NW-1, misma hora */
   const pc = D.zonas.Carhuaz, ci = M.lats.reduce((a, v, k) => Math.abs(v - pc.lat) < Math.abs(M.lats[a] - pc.lat) ? k : a, 0), cj = M.lons.reduce((a, v, k) => Math.abs(v - pc.lon) < Math.abs(M.lons[a] - pc.lon) ? k : a, 0);
@@ -304,8 +352,8 @@
     }
   }
   recorte("p-gratis", dm.gfs); recorte("p-nw", dm.modelo);
-  const rc = NW.resumenDia("Carhuaz", FECHA);
-  $("p-aviso").innerHTML = rc.desde !== null ? `<b>Carhuaz · mañana ${diaTxt}</b>Desde ${hora(rc.desde)}, el fuego se escapa fácil. ${consejo(rc)}` : `<b>Carhuaz · mañana ${diaTxt}</b>Sin peligro.`;
+  const rc = R("Carhuaz");
+  $("p-aviso").innerHTML = rc.senal.length ? `<b>Carhuaz · ${diaTxt}</b>Señal elevada en las lecturas de ${NW.lecturasTexto(rc.senal)}: el fuego se escapa fácil. ${consejo()}` : `<b>Carhuaz · ${diaTxt}</b>${NW.TEXTO_BAJO}.`;
 
   const cNw = $("c-nw"), lienzo = $("lienzo"), rango = $("rango"), bG = $("b-gratis"), bN = $("b-nw");
   function corte(v) {
@@ -354,24 +402,24 @@
   } else llenar();
 
   /* Teléfono: Mi zona en Yungay, mismo día */
-  const y = NW.resumenDia("Yungay", FECHA), peligroY = y.desde !== null;
+  const y = R("Yungay"), peligroY = y.senal.length > 0;
   $("telefono").innerHTML = `
-    <p class="t-cab"><span>Mi zona</span><span>${NW.fechaCorta(FECHA)}</span></p>
+    <p class="t-cab"><span>Mi zona</span><span>${NW.fechaCorta(FECHA)} 2024</span></p>
     <p class="t-zona">Tu chacra: Yungay</p>
-    <div class="t-veredicto${peligroY ? "" : " sin"}"><b>${peligroY ? "Tarde peligrosa" : "Sin peligro"}</b>
-      <span>${peligroY ? `Desde ${hora(y.desde)}, el fuego se escapa fácil.` : "Ese día el fuego no se escapa fácil."}</span></div>
-    <p class="t-hacer">${peligroY ? consejo(y) : "Igual ten agua y cortafuego a la mano."}</p>
+    <div class="t-veredicto${peligroY ? "" : " sin"}"><b>${peligroY ? "Tarde peligrosa" : "Sin señal elevada"}</b>
+      <span>${peligroY ? `Señal elevada en la lectura de ${NW.lecturasTexto(y.senal)}: el fuego se escapa fácil.` : "No significa que no haya peligro."}</span></div>
+    <p class="t-hacer">${peligroY ? consejo() : "Ten agua y cortafuego a la mano, y nunca dejes un fuego solo."}</p>
     <div class="t-botones" aria-hidden="true"><span>Escuchar</span><span>¿Por qué?</span><span>Compartir</span></div>`;
 
   /* Escritorio: Parte del día */
   const niv = n => `<span class="nivel n${n}"><i aria-hidden="true"></i>${palabra(n)}</span>`;
-  const rangoH = r => r.desde === null ? "ninguna" : r.desde === r.hasta ? `${r.desde} h` : `${r.desde} a ${r.hasta} h`;
+  const rangoH = r => r.senal.length ? NW.lecturasTexto(r.senal) : "ninguna";
   $("escritorio").innerHTML = `
     <div class="e-cab"><b>Parte del día · ${NW.fechaLarga(FECHA)}</b><span>Municipalidad provincial</span></div>
-    <table><thead><tr><th scope="col">Distrito</th><th scope="col">Peor nivel</th><th scope="col">Horas de peligro</th><th scope="col">Confianza</th></tr></thead>
-    <tbody>${ZONAS.map(z => { const r = NW.resumenDia(z, FECHA), k = NW.confianza(z);
-      return `<tr><td class="zona">${z}</td><td>${niv(r.max)}</td><td class="num">${rangoH(r)}</td><td>${NW.marcasConfianza(k.nivel)}${k.texto}</td></tr>`; }).join("")}</tbody></table>
-    <div class="e-pie"><span>Confianza: aciertos de junio de 2024 en cada distrito.</span><b aria-hidden="true">Aprobar y enviar</b></div>`;
+    <table><thead><tr><th scope="col">Distrito</th><th scope="col">Peor nivel</th><th scope="col">Lecturas con señal</th><th scope="col">Acierto histórico</th></tr></thead>
+    <tbody>${ZONAS.map(z => { const r = R(z), k = NW.aciertoHistorico(z);
+      return `<tr><td class="zona">${z}</td><td>${niv(r.max)}</td><td class="num">${rangoH(r)}</td><td class="num">${k.pct.toFixed(0)} %</td></tr>`; }).join("")}</tbody></table>
+    <div class="e-pie"><span>Acierto histórico: junio de 2024 contra el WRF; no es la probabilidad de este aviso.</span><b aria-hidden="true">Aprobar y enviar</b></div>`;
 
   /* Prueba por zona */
   const mj = D.metricas_junio;
@@ -381,7 +429,30 @@
     <td data-et="Gratis">${dato(mj[z].peligro_detectado_gfs)}</td>
     <td data-et="NW-1">${dato(mj[z].peligro_detectado_modelo, 1)}</td>
     <td data-et="Avisos correctos" class="num">${r0(mj[z].acierto2_quema_gfs)} → <b>${r0(mj[z].acierto2_quema_modelo)}</b> de 100</td></tr>`).join("");
-})();
+
+  /* Hoy, con el pronóstico real: lo que dice el backend (app/api.py), sin inventar nada si no responde */
+  const esc = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const vivas = Object.keys(NW.API.meta).sort();
+  if (vivas.length) {
+    const f = vivas[vivas.length - 1], mt = NW.API.meta[f];
+    const filasV = ZONAS.map(z => { const r = NW.resumenDia(z, f); const t = mt.textos[z] || "—";
+      return `<tr><td class="zona">${z}</td><td>${r ? niv(r.senal.length ? Math.max(...r.senal.map(x => x.nivel)) : 0) : "—"}</td><td>${esc(t)}</td></tr>`; }).join("");
+    $("vivo-caja").innerHTML = `
+      <div class="vivo-cab"><span class="tag vivo-tag">${NW.API.cache ? "Última consulta guardada" : "Salida del producto"}</span><b>${NW.fechaLarga(f)}</b></div>
+      ${NW.avisosDeEstado(f)}
+      <table class="vivo-tabla"><thead><tr><th scope="col">Distrito</th><th scope="col">Nivel</th><th scope="col">Texto del aviso (app/producto.py)</th></tr></thead><tbody>${filasV}</tbody></table>
+      <dl class="vivo-meta"><dt>Fuente</dt><dd>${esc(mt.fuente)}</dd><dt>Modelo</dt><dd>${esc(mt.modelo)}</dd>
+      ${mt.latencia ? `<dt>Latencia</dt><dd class="num">GFS ${mt.latencia.gfs} s · modelo ${mt.latencia.nucleo} s · ${mt.latencia.horas} horas predichas</dd>` : ""}
+      <dt>Pendiente</dt><dd>${esc(mt.pendientes.join(" · "))}</dd></dl>
+      <p class="vivo-acc"><a class="boton principal" href="municipalidad.html?fecha=${f}">Abrir el parte de ese día</a> <a class="boton secundario" href="agricultor.html?fecha=${f}">Ver Mi zona</a></p>`;
+  } else {
+    $("vivo-caja").innerHTML = `
+      <p class="vivo-off"><b>Esta página se abrió sin el servidor de avisos</b>, así que muestra el archivo de validación de 2024. Para la corrida en vivo, desde la raíz del repositorio:</p>
+      <pre class="vivo-cmd"><code>python app/producto.py --fecha 2024-07-29   # o sin --fecha: pronóstico de hoy
+python -m uvicorn app.api:app --port 8000</code></pre>
+      <p class="vivo-off">Luego abre <code>http://127.0.0.1:8000/</code>. En diciembre el aviso sale marcado «fuera de temporada»: el modelo se entrenó con febrero a junio.</p>`;
+  }
+});
 </script>
 </body>
 </html>

@@ -95,10 +95,11 @@
   if ("ResizeObserver" in window) new ResizeObserver(() => { if (Math.abs(caja.clientWidth - ancho) > 8) { ancho = caja.clientWidth; dibujar(); } }).observe(caja);
 
   /* Cifras bajo el gráfico */
-  $("perfil-cifras").innerHTML = `
-    <div><b class="num">${miles(absMedia)} m</b><span>separa, en promedio, el relieve real del que ve el pronóstico gratis en este corte</span></div>
-    <div><b class="num">${miles(Math.abs(dif[kMax]))} m</b><span>la mayor diferencia, en el km ${fmt(F.km[kMax], 0)} (${region(F.km[kMax]).id})</span></div>
-    <div><b class="num">${fmt(marc.km, 0)} km</b><span>desde la costa está Marcará, a ${fmt(marc.fuera_km, 1)} km de la línea del corte del paper</span></div>`;
+  /* Cifras en tabla, con unidad y de dónde salen (acceptance Q2) */
+  $("perfil-cifras").innerHTML = `<table class="dato cifras-corte"><tbody>
+    <tr><th scope="row" class="num">${miles(absMedia)} m</th><td>separa, en promedio, el relieve real del que ve el pronóstico gratis en este corte</td></tr>
+    <tr><th scope="row" class="num">${miles(Math.abs(dif[kMax]))} m</th><td>la mayor diferencia, en el km ${fmt(F.km[kMax], 0)} (${region(F.km[kMax]).id})</td></tr>
+    <tr><th scope="row" class="num">km ${fmt(marc.km, 0)}</th><td>ahí está Marcará, a ${fmt(marc.fuera_km, 1)} km de la línea del corte del paper</td></tr></tbody></table>`;
 
   /* Tabla: un punto cada ~10 km */
   const paso = Math.max(1, Math.round(N / (F.largo_km / 10)));

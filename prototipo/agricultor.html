@@ -12,11 +12,13 @@
 <body>
 <div id="cabecera"></div>
 <main class="telefono">
+  <div id="estado-datos"></div>
 
   <!-- Paso 1: elegir dónde está la chacra -->
   <section class="elegir" id="elegir" aria-labelledby="t-chacra" hidden>
     <h1 class="zona-titulo" id="t-chacra">¿Dónde está tu chacra?</h1>
-    <p class="guia">Elige tu distrito y te decimos si mañana el fuego se escapa fácil.</p>
+    <p class="guia">Elige tu distrito y mira si en las lecturas de la tarde el fuego se escapa fácil.</p>
+    <p class="volver" id="volver" hidden></p>
     <button class="boton negro ancho" id="ubicacion" type="button"></button>
     <p class="leyenda" id="ubic-estado" aria-live="polite"></p>
     <label class="buscar"><span id="i-buscar"></span><span class="oculto">Busca tu distrito</span>
@@ -24,7 +26,7 @@
     </label>
     <div class="lugares" id="lugares"></div>
     <p class="sin-lugar" id="sin-lugar" aria-live="polite" hidden></p>
-    <p class="leyenda">Por ahora Nina Willay avisa en estos 3 distritos del Callejón de Huaylas. El aviso de cada uno es para el <span id="dia-lista"></span>.</p>
+    <p class="leyenda">Por ahora Nina Willay avisa en estos 3 distritos del Callejón de Huaylas (Áncash); Arequipa todavía no tiene cobertura. El aviso de cada uno es para el <span id="dia-lista"></span>.</p>
   </section>
 
   <!-- Paso 2: el aviso -->
@@ -48,13 +50,13 @@
     <section class="panel" id="semana"></section>
   </section>
 
-  <p class="nota-pie" style="margin-top:32px">Datos reales del modelo de SynergIA para julio y agosto de 2024 (validación, no es un pronóstico en vivo). Lecturas cada 3 horas. Umbrales del semáforo por calibrar.</p>
+  <p class="nota-pie" id="nota-pie" style="margin-top:32px"></p>
 </main>
 
 <script src="datos/semaforo.js"></script>
 <script src="comun.js"></script>
 <script>
-(function () {
+NW.listo(function () {
   const { ICON, PILOTOS } = NW;
   const $ = id => document.getElementById(id);
   const CLAVE = "nina-willay-zona";
@@ -73,20 +75,26 @@
   const params = new URLSearchParams(location.search);
   let fecha = NW.fechaInicial(fechas, params.get("fecha"));
   let zona = NOMBRES.includes(params.get("zona")) ? params.get("zona") : null;
+  let previa = null;   // zona elegida antes de «Cambiar»: se conserva si la nueva búsqueda falla (E5)
   if (!zona && !params.has("elegir")) {
     try { const g = localStorage.getItem(CLAVE); if (NOMBRES.includes(g)) zona = g; } catch (e) {}
   }
+  const hay = r => !!(r && r.senal.length);
+  const COBERTURA = "Por ahora Nina Willay cubre <b>Marcará, Carhuaz y Yungay</b>, en el Callejón de Huaylas (Áncash). Arequipa y otras regiones todavía no tienen cobertura: el modelo solo funciona en este dominio.";
 
   /* ---------- Paso 1: elegir ---------- */
   function pintarLista() {
-    $("dia-lista").textContent = NW.fechaSinAnio(fecha) + " de 2024";
+    $("dia-lista").textContent = NW.fechaLarga(fecha);
     $("lugares").innerHTML = PILOTOS.map(({ zona: z, prov }) => {
-      const r = NW.resumenDia(z, fecha), hay = r && r.peligro.length;
-      const estado = !r ? `<span class="leyenda">Sin datos</span>`
-        : hay ? `<span class="nivel n2">${NW.marca(2)}Tarde peligrosa</span>` : `<span class="nivel n0">${NW.marca(0)}Sin peligro</span>`;
+      const r = NW.resumenDia(z, fecha);
+      const estado = !r ? `<span class="nivel sin-dato">Sin lecturas</span>`
+        : hay(r) ? `<span class="nivel n2">${NW.marca(2)}Tarde peligrosa</span>` : `<span class="nivel n0">${NW.marca(0)}Sin señal elevada</span>`;
       return `<button class="lugar" type="button" data-zona="${z}" data-buscar="${NW.sinTildes(z + " " + prov)}"><span><b>${z}</b><small>${prov}</small></span>${estado}${ICON.flecha}</button>`;
     }).join("");
     $("lugares").querySelectorAll(".lugar").forEach(b => b.addEventListener("click", () => elegir(b.dataset.zona)));
+    $("volver").hidden = !previa;
+    if (previa) $("volver").innerHTML = `<button class="enlace" type="button" id="b-volver">${ICON.flecha}Volver al aviso de ${previa}</button>`;
+    if (previa) $("b-volver").addEventListener("click", () => elegir(previa));
     filtrar();
   }
   function filtrar() {
@@ -94,7 +102,7 @@
     let visibles = 0;
     $("lugares").querySelectorAll(".lugar").forEach(b => { const ok = !q || b.dataset.buscar.includes(q); b.hidden = !ok; if (ok) visibles++; });
     $("sin-lugar").hidden = visibles > 0;
-    if (!visibles) $("sin-lugar").innerHTML = `No encontramos «${$("buscar").value.trim().replace(/[<>&]/g, "")}». Por ahora Nina Willay avisa en <b>Marcará, Carhuaz y Yungay</b>. Si tu chacra está cerca de uno de ellos, elige ese.`;
+    if (!visibles) $("sin-lugar").innerHTML = `No encontramos «${$("buscar").value.trim().replace(/[<>&]/g, "")}». ${COBERTURA} Si tu chacra está cerca de uno de estos distritos, elige ese.`;
   }
   $("buscar").addEventListener("input", filtrar);
   $("buscar").addEventListener("keydown", e => {
@@ -112,7 +120,7 @@
       listo();
       const { latitude: la, longitude: lo } = pos.coords;
       if (!NW.dentroDelDominio(la, lo)) {
-        estado.textContent = "Tu ubicación está fuera de la zona que cubre Nina Willay (Callejón de Huaylas). Elige un distrito en la lista.";
+        estado.innerHTML = `Tu ubicación está fuera de la zona que cubre Nina Willay. ${COBERTURA} Elige un distrito en la lista.`;
         return;
       }
       const c = NW.pilotoCercano(la, lo), d = Math.round(c.km);
@@ -126,87 +134,91 @@
   });
 
   function elegir(z, nota) {
-    zona = z;
+    zona = z; previa = null;
     try { localStorage.setItem(CLAVE, z); } catch (e) {}
     $("nota-ubic").hidden = !nota; $("nota-ubic").textContent = nota || "";
     mostrar();
     $("aviso").scrollIntoView({ block: "start" });
   }
-  $("cambiar").addEventListener("click", () => { zona = null; $("buscar").value = ""; mostrar(); $("buscar").focus(); });
+  $("cambiar").addEventListener("click", () => { previa = zona; zona = null; $("buscar").value = ""; mostrar(); $("buscar").focus(); });
 
   /* ---------- Paso 2: el aviso ---------- */
-  const franja = r => r.desde === r.hasta ? `${r.desde} h` : `${r.desde}–${r.hasta} h`;
+  /* Texto para escuchar y compartir: fecha absoluta, lecturas y alternativa; nunca un permiso */
   function texto(r) {
     if (!r) return "";
-    if (!r.peligro.length) return `${zona}, ${NW.fechaLarga(fecha)}: sin peligro en las horas leídas. Igual, nunca dejes un fuego solo.`;
-    return `${zona}, ${NW.fechaLarga(fecha)}: tarde peligrosa ${r.desde === r.hasta ? "hacia las " + r.desde : "de " + r.desde + " a " + r.hasta} horas. Un fuego se escapa fácil. ` +
-      (r.ultimaSegura !== null ? `Si vas a trabajar tu terreno, hazlo temprano: a las ${r.ultimaSegura} todavía no hay peligro. ` : "El peligro empieza temprano: mejor no hagas fuego. ") +
-      "Mejor aún: incorpora el rastrojo o haz un cortafuego.";
+    const f = NW.fechaLarga(fecha);
+    if (!hay(r)) return `${zona}, ${f}: ${NW.TEXTO_BAJO.toLowerCase()} (${NW.lecturasTexto(r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas)}). Eso no significa que no haya peligro: nunca dejes un fuego solo.`;
+    return `${zona}, ${f}: tarde peligrosa. Señal elevada en las lecturas de ${NW.lecturasTexto(r.senal)}: un fuego se escapa fácil. Evita hacer fuego en esas horas. Mejor aún: incorpora el rastrojo o haz un cortafuego. Nunca dejes un fuego solo.`;
   }
 
   function pintarAviso() {
     document.title = `${zona} · Mi zona · Nina Willay`;
     $("nombre-zona").textContent = zona;
-    const r = NW.resumenDia(zona, fecha);
+    const r = NW.resumenDia(zona, fecha), o = NW.origen(fecha);
     $("panel-porque").hidden = true; $("porque").setAttribute("aria-expanded", "false");
-    const tit = `<h1 class="zona-titulo">${zona}<small>Aviso para el ${NW.fechaSinAnio(fecha)} · datos de 2024</small></h1>`;
+    const tit = `<h1 class="zona-titulo">${zona}<small>Aviso para el ${NW.fechaLarga(fecha)}</small></h1>
+      <p class="origen-dato ${o.tipo}"><span class="tag">${o.tipo === "producto" ? "Modelo" : "Archivo 2024"}</span>${o.tipo === "producto" ? "Calculado por el modelo desde el pronóstico GFS" : "Datos de validación de 2024, no es un pronóstico en vivo"}</p>`;
     if (!r) {
-      $("dia").innerHTML = tit + `<div class="vacio"><b>Sin datos para este día.</b> El modelo no tiene lectura de esta fecha. Elige otro día de la semana.</div>`;
+      $("dia").innerHTML = tit + `<div class="vacio"><b>Sin lecturas para este día.</b> El modelo no tiene datos de esta fecha en ${zona}. Elige otro día de la lista.</div>`;
       ["escuchar", "porque", "compartir"].forEach(id => $(id).disabled = true);
     } else {
       ["escuchar", "porque", "compartir"].forEach(id => $(id).disabled = false);
-      const hay = r.peligro.length > 0;
-      const cuerpo = hay
-        ? `<div class="palabra">${ICON.fuego}TARDE PELIGROSA</div><div class="ventana num">${franja(r)}</div><p>Un fuego se escapa fácil.</p>`
-        : `<div class="palabra">${ICON.bien}SIN PELIGRO</div><p>En las horas leídas, el fuego no se escapa fácil.</p>`;
+      const peligro = hay(r);
+      const faltaTxt = r.quemaFaltan.length ? `<p class="falta">Falta la lectura de las ${NW.lecturasTexto(r.quemaFaltan)}: no sabemos cómo estará el aire a esa hora.</p>` : "";
+      const cuerpo = peligro
+        ? `<div class="palabra">${ICON.fuego}TARDE PELIGROSA</div><p class="lect">Señal elevada en las lecturas de</p><div class="ventana num">${NW.lecturasTexto(r.senal)}</div><p>Un fuego se escapa fácil.</p>${faltaTxt}`
+        : `<div class="palabra">${ICON.bien}SIN SEÑAL ELEVADA</div><p class="lect">En las lecturas de <b class="num">${r.quemaSinSenal.length ? NW.lecturasTexto(r.quemaSinSenal) : "la tarde"}</b></p><p>No significa que no haya peligro: el fuego siempre puede escaparse.</p>${faltaTxt}`;
       const pines = r.horas.map(x => {
-        const p = x.nivel >= 1, hh = String(x.h).padStart(2, "0");
-        return `<div class="${p ? "p" : "x"}" role="listitem">${ICON[NW.momento(x.h)]}<span>${hh}</span><span class="pal" aria-hidden="true">${p ? "Peligro" : "Sin"}</span><span class="oculto"> horas, ${NW.momentoTexto(x.h)}: ${p ? "peligro" : "sin peligro"}</span></div>`;
+        const hh = String(x.h).padStart(2, "0");
+        if (x.falta) return `<div class="f" role="listitem">${ICON[NW.momento(x.h)]}<span>${hh}</span><span class="pal" aria-hidden="true">—</span><span class="oculto"> horas: sin lectura</span></div>`;
+        const p = x.nivel >= 1;
+        return `<div class="${p ? "p" : "x"}" role="listitem">${ICON[NW.momento(x.h)]}<span>${hh}</span><span class="pal" aria-hidden="true">${p ? "Peligro" : "Sin"}</span><span class="oculto"> horas, ${NW.momentoTexto(x.h)}: ${p ? "señal elevada" : "sin señal elevada"}</span></div>`;
       }).join("");
-      const accion = hay
-        ? (r.ultimaSegura !== null
-            ? `<strong>${ICON.reloj}<span>Si vas a trabajar tu terreno, hazlo temprano: a las ${r.ultimaSegura}&nbsp;h todavía no hay peligro.</span></strong>`
-            : `<strong>${ICON.reloj}<span>El peligro empieza temprano: mejor no hagas fuego este día.</span></strong>`) +
-          `<small>Mejor aún: incorpora el rastrojo o haz un cortafuego. Nunca dejes un fuego solo.</small>`
-        : `<strong>${ICON.bien}<span>Nunca dejes un fuego solo, aunque no haya peligro.</span></strong>`;
-      $("dia").innerHTML = `${tit}
-        <section class="veredicto ${hay ? "peligro" : "seguro"}" aria-label="Aviso del día"><div class="cuerpo-v">${cuerpo}</div></section>
-        <div class="pines" role="list" aria-label="Horas del día">${pines}</div>
-        <p class="leyenda" style="margin-top:6px">Mañana, tarde y noche · lecturas de las 7, 10, 13, 16 y 19 h · Peligro: el fuego se escapa fácil · Sin: sin peligro</p>
+      const accion = peligro
+        ? `<strong>${ICON.reloj}<span>Evita hacer fuego en las horas marcadas.</span></strong><small>Mejor aún: incorpora el rastrojo o haz un cortafuego. Nunca dejes un fuego solo.</small>`
+        : `<strong>${ICON.bien}<span>Una lectura sin señal no es un permiso.</span></strong><small>Ten agua y cortafuego a mano, y nunca dejes un fuego solo.</small>`;
+      $("dia").innerHTML = `${tit}${NW.avisosDeEstado(fecha)}
+        <section class="veredicto ${peligro ? "peligro" : "seguro"}" aria-label="Aviso del día"><div class="cuerpo-v">${cuerpo}</div></section>
+        <div class="pines" role="list" aria-label="Lecturas del día">${pines}</div>
+        <p class="leyenda" style="margin-top:6px">Lecturas cada 3 horas: 7, 10, 13, 16 y 19 h. Peligro: el fuego se escapa fácil · Sin: sin señal elevada · —: sin lectura. El aviso mira las de 10, 13 y 16 h.</p>
         <div class="que-hacer">${accion}</div>`;
 
-      const p = r.peor || r.horas.reduce((a, b) => (b.rh < a.rh ? b : a));
+      const p = r.peor || r.leidas.reduce((a, b) => (b.rh < a.rh ? b : a));
       $("panel-porque").innerHTML = `<p class="cap">Así estará el aire a las ${p.h} h en ${zona}, según el modelo</p>
         <table class="dato"><thead><tr><th scope="col">Qué medimos</th><th scope="col">Valor</th><th scope="col">En palabras</th></tr></thead><tbody>
-          <tr><td>Humedad del aire</td><td class="num">${p.rh} %</td><td>${NW.palabrasRH(p.rh)}</td></tr>
-          <tr><td>Viento</td><td class="num">${p.v} km/h</td><td>${NW.palabrasViento(p.v)}</td></tr>
+          <tr><td>Humedad del aire</td><td class="num">${Math.round(p.rh)} %</td><td>${NW.palabrasRH(p.rh)}</td></tr>
+          <tr><td>Viento</td><td class="num">${Math.round(p.v)} km/h</td><td>${NW.palabrasViento(p.v)}</td></tr>
           <tr><td>Temperatura</td><td class="num">${Number(p.t).toFixed(1)} °C</td><td>—</td></tr>
         </tbody></table>
-        <p class="leyenda" style="margin-top:8px">Aire seco + viento = el fuego avanza rápido. Valores del centro de tu distrito, en cuadros de 3 km.</p>
+        <p class="leyenda" style="margin-top:8px">Aire seco + viento = el fuego avanza rápido. Valores del centro de tu distrito, en cuadros de 3 km. El viento es el promedio del modelo, no las ráfagas.</p>
         <p class="leyenda" style="margin-top:8px"><b>Si sopla fuerte en tu chacra, el fuego se escapa más fácil aunque el aviso no lo marque:</b> el modelo se queda corto con el viento fuerte.</p>
-        <p class="leyenda" style="margin-top:6px">Cómo se calcula: el pronóstico gratis se baja a cuadros de 3 km con IA, como propone el estudio de la PUCP (2025) que dio origen a este reto.</p>`;
+        <p class="leyenda" style="margin-top:6px">Cómo se calcula: el pronóstico gratis se baja a cuadros de 3 km con IA, como propone el estudio de la PUCP (2025) que dio origen a este reto. Los umbrales del aviso todavía se están calibrando.</p>`;
     }
 
-    /* 7 días seguidos del calendario alrededor del día elegido; los días sin lectura del modelo se muestran como «sin datos» */
+    /* 7 días seguidos alrededor del día elegido, en lista (texto de 16 px y filas de 52 px); los días sin lectura se dicen así */
     const aFecha = d => d.toISOString().slice(0, 10).replace(/-/g, "");
     const deFecha = f => new Date(Date.UTC(+f.slice(0, 4), +f.slice(4, 6) - 1, +f.slice(6, 8)));
     const primero = deFecha(fechas[0]), ultimo = deFecha(fechas[fechas.length - 1]);
     let ini = new Date(deFecha(fecha) - 3 * 864e5);
     if (ini < primero) ini = primero;
     if (new Date(+ini + 6 * 864e5) > ultimo) ini = new Date(Math.max(+primero, ultimo - 6 * 864e5));
-    const semana = Array.from({ length: 7 }, (_, k) => aFecha(new Date(+ini + k * 864e5))).map(f => {
-      const rr = fechas.includes(f) ? NW.resumenDia(zona, f) : null, pel = rr && rr.peligro.length;
-      if (!rr) return `<span class="sin" aria-label="${NW.fechaLarga(f)}: sin datos"><span>${NW.diaSemana(f).slice(0, 3)}</span><span class="d">${+f.slice(6)}</span><span aria-hidden="true">–</span></span>`;
-      return `<a href="?zona=${encodeURIComponent(zona)}&fecha=${f}" class="${f === fecha ? "hoy" : ""} ${pel ? "p" : ""}" data-fecha="${f}" aria-label="${NW.fechaLarga(f)}: ${pel ? "tarde peligrosa" : "sin peligro"}"${f === fecha ? ' aria-current="date"' : ""}><span>${NW.diaSemana(f).slice(0, 3)}</span><span class="d">${+f.slice(6)}</span><span class="pal" aria-hidden="true">${pel ? "Peligro" : "Sin"}</span></a>`;
+    const n = Math.min(7, Math.round((ultimo - primero) / 864e5) + 1);
+    const semana = Array.from({ length: n }, (_, k) => aFecha(new Date(+ini + k * 864e5))).map(f => {
+      const rr = fechas.includes(f) ? NW.resumenDia(zona, f) : null, pel = hay(rr);
+      const dia = `<span class="dd">${NW.fechaSinAnio(f)}</span>`;
+      if (!rr) return `<li><span class="fila sin">${dia}<span class="est">Sin lecturas</span></span></li>`;
+      return `<li><a href="?zona=${encodeURIComponent(zona)}&fecha=${f}" class="fila ${pel ? "p" : ""}${f === fecha ? " hoy" : ""}" data-fecha="${f}"${f === fecha ? ' aria-current="date"' : ""}>${dia}<span class="est">${pel ? ICON.fuego + "Tarde peligrosa" : ICON.bien + "Sin señal elevada"}</span></a></li>`;
     }).join("");
-    $("semana").innerHTML = `<p class="cap">La semana en ${zona} · toca un día para ver su aviso</p><nav class="semana" aria-label="Semana">${semana}</nav><p class="leyenda" style="margin-top:8px">Peligro: tarde peligrosa · Sin: sin peligro · –: el modelo no tiene lectura de ese día</p>`;
-    $("semana").querySelectorAll(".semana a").forEach(a => a.addEventListener("click", e => { e.preventDefault(); fecha = a.dataset.fecha; mostrar(); }));
+    $("semana").innerHTML = `<p class="cap">Otros días en ${zona}</p><ul class="semana-lista">${semana}</ul>`;
+    $("semana").querySelectorAll(".semana-lista a").forEach(a => a.addEventListener("click", e => { e.preventDefault(); fecha = a.dataset.fecha; mostrar(); window.scrollTo({ top: 0 }); }));
   }
 
   function mostrar() {
     const hayZona = !!zona;
     $("elegir").hidden = hayZona; $("aviso").hidden = !hayZona;
     history.replaceState(null, "", hayZona ? `?zona=${encodeURIComponent(zona)}&fecha=${fecha}` : `?elegir&fecha=${fecha}`);
+    $("estado-datos").innerHTML = hayZona ? "" : NW.avisosDeEstado(fecha);
+    $("nota-pie").textContent = NW.origen(fecha).texto + " Lecturas cada 3 horas. Umbrales del aviso por calibrar. Texto del nivel bajo por validar con usuarios.";
     if (hayZona) pintarAviso(); else { document.title = "¿Dónde está tu chacra? · Nina Willay"; pintarLista(); }
   }
 
@@ -227,7 +239,7 @@
     $("estado").textContent = "Leyendo el aviso en español (voz del navegador). El audio en quechua está pendiente de validación.";
   });
   $("compartir").addEventListener("click", async () => {
-    const t = texto(NW.resumenDia(zona, fecha)) + " (Nina Willay, prototipo con datos de 2024)";
+    const t = texto(NW.resumenDia(zona, fecha)) + (NW.origen(fecha).tipo === "archivo" ? " (Nina Willay, prototipo con datos de 2024)" : " (Nina Willay, prototipo)");
     try {
       if (navigator.share) { await navigator.share({ title: "Nina Willay", text: t }); return; }
       await navigator.clipboard.writeText(t);
@@ -235,7 +247,7 @@
     } catch (e) { $("estado").textContent = "No se pudo compartir desde este navegador."; }
   });
   mostrar();
-})();
+});
 </script>
 </body>
 </html>

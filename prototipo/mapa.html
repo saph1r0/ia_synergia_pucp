@@ -44,12 +44,12 @@
         <div class="ley" aria-label="Leyenda">
           <span><i class="mk n2"></i><span><b>Rojo</b> · el fuego se escapa muy fácil</span></span>
           <span><i class="mk n1"></i><span><b>Ámbar</b> · se escapa fácil</span></span>
-          <span><i class="mk n0"></i><span><b>Sin</b> · verde, sin peligro</span></span>
+          <span><i class="mk n0"></i><span><b>Sin</b> · verde, sin señal elevada</span></span>
           <span><i class="mk zona"></i><span><b>Zona piloto</b> · la etiqueta muestra el nivel de NW‑1</span></span>
           <span><i class="mk zona ref"></i><span><b>Huaraz</b> · referencia, no piloto</span></span>
         </div>
       </div>
-      <figcaption class="pie-fig">Mismo día y misma escala. El mapa completo es de las 13 h de Lima; a otras horas se ve el nivel de cada zona.</figcaption>
+      <figcaption class="pie-fig">Mismo día, misma hora y misma escala. El mapa completo es de las 13 h de Lima; a otras horas se ve el nivel de cada zona. <b>Versión:</b> NW-1 es el miembro t3c (U-Net, 5 semillas) del ensamble #24 de Kaggle; el semáforo usa FFWI con cortes 20/40 sin calibrar. Julio y agosto no tienen WRF: aquí se compara, no se mide el acierto (eso está abajo, con junio).</figcaption>
     </figure>
 
     <div style="display:grid;gap:32px">
@@ -57,7 +57,7 @@
       <section aria-labelledby="t1">
         <p class="cap" id="t1">El día hora por hora: lo que dice cada uno</p>
         <table class="dia-zonas" id="dia-zonas"></table>
-        <p class="leyenda" style="margin-top:8px">Columna marcada: la hora que se ve en el mapa. Reproduce el día para recorrerla.</p>
+        <p class="leyenda" style="margin-top:8px">Lecturas cada 3 horas; «—» es una lectura que falta. Columna marcada: la hora que se ve en el mapa. Reproduce el día para recorrerla.</p>
       </section>
       <section aria-label="Horas de peligro detectadas en Carhuaz, junio de 2024">
         <p class="cap">Carhuaz, junio de 2024, contra el WRF</p>
@@ -220,8 +220,9 @@
   });
 
   function nivelZona(z, fuente) {
-    const r = NW.resumenDia(z, fecha, fuente);
-    return r ? r.horas.find(x => x.h === hora()) : null;
+    const r = NW.resumenDia(z, fecha, fuente, "archivo");
+    const x = r ? r.horas.find(y => y.h === hora()) : null;
+    return x && !x.falta ? x : null;
   }
   function pintarZonas() {
     $("zonas").querySelectorAll(".etiqueta").forEach(b => {
@@ -253,9 +254,9 @@
     const cab = `<thead><tr><th scope="col"><span class="oculto">Zona</span></th><th scope="col"><span class="oculto">Fuente</span></th>${HORAS_DIA.map((h, i) => `<th scope="col" class="${i === paso ? "ahora" : ""}">${ICON[NW.momento(h)]}${h} h</th>`).join("")}</tr></thead>`;
     const filas = ZONAS.map(({ zona: z, ref }) => {
       const fila = fuente => {
-        const r = NW.resumenDia(z, fecha, fuente);
+        const r = NW.resumenDia(z, fecha, fuente, "archivo");
         return HORAS_DIA.map((h, i) => {
-          const x = r && r.horas.find(y => y.h === h);
+          const x = r && r.horas.find(y => y.h === h && !y.falta);
           return `<td class="${i === paso ? "ahora" : ""}">${x ? `<span class="cel n${x.nivel}" aria-hidden="true">${["Sin", "Ámbar", "Rojo"][x.nivel]}</span><span class="oculto">${NW.nivelTexto(x.nivel)}</span>` : "—"}</td>`;
         }).join("");
       };

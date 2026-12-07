@@ -1,9 +1,15 @@
-/* Nina Willay · prototipo · lógica común.
-   Lee window.SEMAFORO (datos/semaforo.js, generado por experiments/p2_zonas_piloto.py).
-   Niveles: 0 verde, 1 ámbar, 2 rojo (FFWI, umbrales ilustrativos). Hora de Lima = UTC − 5. */
+/* Nina Willay · lógica común de las cuatro vistas.
+   Dos orígenes de datos, siempre rotulados en pantalla:
+   - Archivo 2024: window.SEMAFORO (datos/semaforo.js, generado por experiments/p2_zonas_piloto.py). Funciona con doble clic.
+   - Producto: si la página la sirve app/api.py, lee /api/aviso (salida de app/producto.py: GFS de Open-Meteo → núcleo t3c → semáforo).
+     Para una misma fecha manda la salida del producto. Si la API falla, se usa la última consulta guardada y se dice así (E14).
+   Niveles: 0 verde, 1 ámbar, 2 rojo (FFWI, umbrales 20/40 sin calibrar: D2). Hora de Lima = UTC − 5. */
 (function () {
-  const D = window.SEMAFORO;
+  const D = window.SEMAFORO || { zonas: {}, metricas_junio: {}, mapa_13h: { lats: [0], lons: [0], dias: {} } };
+  const DATOS_OK = !!window.SEMAFORO;
   const HORAS_DIA = [7, 10, 13, 16, 19];
+  const HORAS_QUEMA = [10, 13, 16];            // lecturas de la ventana de quema: las mismas que usa app/producto.py
+  const TEXTO_BAJO = "Sin señal elevada en estas lecturas";   // D1: predeterminado del backend; el plan decía «SIN PELIGRO» (decisión abierta)
   const PILOTOS = [
     { zona: "Marcará", prov: "provincia de Carhuaz" },
     { zona: "Carhuaz", prov: "provincia de Carhuaz" },
@@ -24,50 +30,123 @@
   function diaSemana(f) { return DIAS[fechaObj(f).getUTCDay()]; }
   function mesAnio(f) { const d = fechaObj(f); return `${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
 
-  /* Agrupa la temporada de una zona por día de Lima: { fecha: { hora: {gfs, modelo, rh, t, v} } } */
+  /* ---------- Origen «producto»: avisos de app/api.py ---------- */
+  const API = { servidor: false, dias: {}, meta: {}, cache: null, error: null };
+  const NIV = { verde: 0, ambar: 1, rojo: 2 };
+  const CLAVE_CACHE = "nina-willay-api-cache";
+  function cargarAvisos(avisos) {
+    avisos.forEach(a => {
+      const f = a.fecha_lima.replace(/-/g, "");
+      API.meta[f] = { fuente: a.fuente, modelo: a.modelo, fuera_de_temporada: !!a.fuera_de_temporada, latencia: a.latencia_s, pendientes: a.pendientes || [], textos: {}, senal: {} };
+      Object.entries(a.distritos || {}).forEach(([z, v]) => {
+        API.meta[f].textos[z] = v.texto; API.meta[f].senal[z] = v["horas_señal"] || [];
+        const dz = (API.dias[z] = API.dias[z] || {}), dia = (dz[f] = {});
+        (v.lecturas || []).forEach(l => { dia[+l.hora.slice(0, 2)] = { modelo: NIV[l.nivel], gfs: null, rh: l.rh, t: l.t_c, v: l.viento_kmh }; });
+      });
+    });
+  }
+  const preparado = (async () => {
+    if (!location.protocol.startsWith("http")) return;
+    let r;
+    try { r = await fetch("/api/salud", { cache: "no-store" }); }
+    catch (e) { r = null; }
+    if (r && r.status === 404) return;                     // servidor estático sin API: solo archivo 2024
+    try {
+      if (!r || !r.ok) throw new Error("API sin respuesta");
+      const s = await r.json(); API.servidor = true;
+      const avisos = (await Promise.all((s.avisos_disponibles || []).map(f =>
+        fetch("/api/aviso?fecha=" + f, { cache: "no-store" }).then(x => x.ok ? x.json() : null).catch(() => null)))).filter(Boolean);
+      cargarAvisos(avisos);
+      try { localStorage.setItem(CLAVE_CACHE, JSON.stringify({ cuando: new Date().toISOString(), avisos })); } catch (e) {}
+    } catch (e) {
+      API.error = "No hay conexión con el servidor de Nina Willay.";
+      try {
+        const c = JSON.parse(localStorage.getItem(CLAVE_CACHE));
+        if (c && c.avisos) { cargarAvisos(c.avisos); API.cache = c.cuando; }
+      } catch (e2) {}
+    }
+  })();
+  function listo(fn) { preparado.then(fn, fn); }
+
+  /* Por zona y día de Lima: { fecha: { hora: {gfs, modelo, rh, t, v} } }. origen "archivo" = solo datos/semaforo.js */
   const cache = {};
-  function diasZona(zona) {
-    if (cache[zona]) return cache[zona];
-    const s = D.zonas[zona].temporada, out = {};
-    s.t_utc.forEach((t, i) => {
-      const { fecha, hora } = aLima(t);
+  function diasZona(zona, origen) {
+    const k = zona + "|" + (origen || "");
+    if (cache[k]) return cache[k];
+    const out = {}, z = D.zonas[zona];
+    if (z) z.temporada.t_utc.forEach((t, i) => {
+      const { fecha, hora } = aLima(t), s = z.temporada;
       (out[fecha] = out[fecha] || {})[hora] = { gfs: s.gfs[i], modelo: s.modelo[i], rh: s.rh[i], t: s.t_c[i], v: s.viento_kmh[i] };
     });
-    return (cache[zona] = out);
+    if (origen !== "archivo") Object.assign(out, API.dias[zona] || {});
+    return (cache[k] = out);
   }
-  function fechasDisponibles() {
-    const z = diasZona(Object.keys(D.zonas)[0]);
-    return Object.keys(z).filter(f => HORAS_DIA.every(h => z[f][h])).sort();
+  /* Días con al menos una lectura de la ventana de quema (10, 13 o 16 h) en algún distrito piloto */
+  function fechasDisponibles(origen) {
+    const set = new Set();
+    PILOTOS.forEach(p => Object.entries(diasZona(p.zona, origen)).forEach(([f, hs]) => { if (HORAS_QUEMA.some(h => hs[h])) set.add(f); }));
+    return [...set].sort();
   }
   function fechaInicial(fechas, pedida) {
     if (fechas.includes(pedida)) return pedida;
+    const vivas = fechas.filter(f => API.meta[f]);
+    if (vivas.length) return vivas[vivas.length - 1];
     return fechas.includes("20240729") ? "20240729" : fechas[0];
   }
 
-  /* Resumen de un día: horas leídas, horas de peligro (nivel >= 1), nivel máximo y hora pico */
-  function resumenDia(zona, fecha, fuente = "modelo") {
-    const dia = diasZona(zona)[fecha];
+  /* Resumen de un día. Las lecturas que faltan quedan como faltantes (E3): no se rellenan.
+     senal = lecturas de quema (10, 13, 16 h) con ámbar o rojo: es la regla del aviso (app/producto.py, A2). */
+  function resumenDia(zona, fecha, fuente = "modelo", origen) {
+    const dia = diasZona(zona, origen)[fecha];
     if (!dia) return null;
-    const horas = HORAS_DIA.filter(h => dia[h]).map(h => ({ h, ...dia[h], nivel: dia[h][fuente] }));
-    if (horas.length < HORAS_DIA.length) return null;
-    const peligro = horas.filter(x => x.nivel >= 1);
-    const max = Math.max(...horas.map(x => x.nivel));
-    const seguras = horas.filter(x => x.nivel === 0 && peligro.length && x.h < peligro[0].h);
+    const horas = HORAS_DIA.map(h => dia[h] && dia[h][fuente] != null ? { h, ...dia[h], nivel: dia[h][fuente] } : { h, falta: true, nivel: null });
+    const leidas = horas.filter(x => !x.falta);
+    if (!leidas.length) return null;
+    const peligro = leidas.filter(x => x.nivel >= 1);
+    const senal = peligro.filter(x => HORAS_QUEMA.includes(x.h));
+    const quema = horas.filter(x => HORAS_QUEMA.includes(x.h));
+    const peor = arr => arr.length ? arr.reduce((a, b) => (b.nivel > a.nivel || (b.nivel === a.nivel && b.rh < a.rh) ? b : a)) : null;
     return {
-      horas, peligro, max,
-      desde: peligro.length ? peligro[0].h : null,
-      hasta: peligro.length ? peligro[peligro.length - 1].h : null,
-      ultimaSegura: seguras.length ? seguras[seguras.length - 1].h : null,
-      peor: peligro.length ? peligro.reduce((a, b) => (b.nivel > a.nivel || (b.nivel === a.nivel && b.rh < a.rh) ? b : a)) : null,
+      horas, leidas, peligro, senal,
+      max: Math.max(...leidas.map(x => x.nivel)),
+      faltan: horas.filter(x => x.falta).map(x => x.h),
+      quemaSinSenal: quema.filter(x => !x.falta && x.nivel === 0).map(x => x.h),
+      quemaFaltan: quema.filter(x => x.falta).map(x => x.h),
+      desde: senal.length ? senal[0].h : null,
+      hasta: senal.length ? senal[senal.length - 1].h : null,
+      peor: peor(senal) || peor(peligro),
     };
   }
+  /* «13 y 16 h», «10, 13 y 16 h»: lecturas, no un intervalo continuo (E12) */
+  function lecturasTexto(hs) {
+    const a = hs.map(x => typeof x === "number" ? x : x.h);
+    return a.length <= 1 ? `${a[0]} h` : `${a.slice(0, -1).join(", ")} y ${a[a.length - 1]} h`;
+  }
 
-  /* Confianza por zona = acierto del aviso de 2 niveles en horas de quema, junio 2024 contra el WRF */
-  function confianza(zona) {
+  /* Acierto histórico por zona: aviso de 2 niveles en lecturas de quema, junio 2024 contra el WRF.
+     Es evaluación histórica, no confianza de un aviso individual (E7). */
+  function aciertoHistorico(zona) {
     const m = D.metricas_junio[zona];
-    if (!m) return null;
-    const p = m.acierto2_quema_modelo;
-    return { pct: p, nivel: p >= 85 ? 3 : p >= 75 ? 2 : 1, texto: p >= 85 ? "alta" : p >= 75 ? "media" : "baja" };
+    return m ? { pct: m.acierto2_quema_modelo, gfs: m.acierto2_quema_gfs } : null;
+  }
+
+  /* Origen y estado de los datos de una fecha, para mostrarlos siempre (plan §4, E2, E14, A6) */
+  function origen(fecha) {
+    const m = API.meta[fecha];
+    if (m) return { tipo: "producto", corto: "Salida del modelo (app/producto.py)", texto: `${m.fuente}. ${m.modelo}.`, meta: m };
+    return { tipo: "archivo", corto: "Archivo de validación 2024", texto: "Salida histórica del modelo (miembro t3c) para julio y agosto de 2024, generada por experiments/p2_zonas_piloto.py. No es un pronóstico en vivo." };
+  }
+  function fueraDeTemporada(fecha) {
+    const m = API.meta[fecha];
+    return m ? m.fuera_de_temporada : [12, 1, 2, 3, 4].includes(+fecha.slice(4, 6));
+  }
+  function avisosDeEstado(fecha) {
+    let h = "";
+    if (!DATOS_OK && !Object.keys(API.meta).length) h += `<p class="aviso-estado error" role="alert"><b>No se pudieron cargar los datos.</b> Falta <code>datos/semaforo.js</code> y no hay servidor de avisos. Abre la carpeta <code>prototipo/</code> completa o levanta <code>app/api.py</code>.</p>`;
+    if (API.cache) h += `<p class="aviso-estado" role="status"><b>Sin conexión con el servidor.</b> Se muestra la última consulta guardada en este navegador, del ${new Date(API.cache).toLocaleString("es-PE", { dateStyle: "long", timeStyle: "short" })}. No es una actualización reciente.</p>`;
+    else if (API.error && API.servidor === false && location.protocol.startsWith("http")) h += `<p class="aviso-estado" role="status"><b>${API.error}</b> Se muestran los datos de validación de 2024.</p>`;
+    if (fecha && fueraDeTemporada(fecha)) h += `<p class="aviso-estado temporada" role="status"><b>Fuera de temporada.</b> El modelo se entrenó con datos de febrero a junio; de diciembre a abril llueve y el aviso es menos confiable.</p>`;
+    return h;
   }
 
   /* Distancia en km entre dos puntos (haversine) y zona piloto más cercana a una ubicación */
@@ -116,12 +195,11 @@
     play: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>`,
     pausa: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>`,
   };
-  /* Símbolo de marca: medidor de peligro de 2 segmentos (hueco = sin peligro, lleno = tarde peligrosa). Un solo color: currentColor. */
+  /* Símbolo de marca: medidor de peligro de 2 segmentos (hueco = sin señal elevada, lleno = tarde peligrosa). Un solo color: currentColor. */
   ICON.medidor = `<svg class="medidor" viewBox="0 0 48 30" aria-hidden="true"><path d="M2 26A22 22 0 0 1 20.18 4.33L21.92 14.18A12 12 0 0 0 12 26Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M27.82 4.33A22 22 0 0 1 46 26L36 26A12 12 0 0 0 26.08 14.18Z" fill="currentColor"/><path d="M24 26L32.2 19.1" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/><circle cx="24" cy="26" r="3.4" fill="currentColor"/></svg>`;
 
   function nivelTexto(n) { return n === 2 ? "Rojo" : n === 1 ? "Ámbar" : "Verde"; }
-  function nivelFrase(n) { return n === 2 ? "se escapa muy fácil" : n === 1 ? "se escapa fácil" : "sin peligro"; }
-  function marcasConfianza(n) { return `<span class="conf" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= n ? "si" : ""}"></i>`).join("")}</span>`; }
+  function nivelFrase(n) { return n === 2 ? "se escapa muy fácil" : n === 1 ? "se escapa fácil" : "sin señal elevada"; }
   /* Marca de nivel dibujada (cuadro): hueco = verde, relleno ámbar o rojo. Siempre va con su palabra. */
   function marca(n) { return `<i class="mk n${n}" aria-hidden="true"></i>`; }
 
@@ -142,13 +220,16 @@
       </div></header>`;
   }
   /* Procedencia: de dónde vienen los datos, en cada vista */
-  function procedencia(extra) {
-    return `<p class="procedencia"><span class="tag">Prototipo</span><span class="mono">NW-1</span><span>Datos de validación de julio y agosto de 2024</span><span>No afiliado a ninguna institución</span>${extra ? `<span>${extra}</span>` : ""}</p>`;
+  function procedencia(fecha, extra) {
+    const o = fecha ? origen(fecha) : null;
+    const base = o ? `<span class="${o.tipo === "producto" ? "en-vivo" : ""}">${o.corto}</span>` : `<span>Datos de validación de julio y agosto de 2024</span>`;
+    return `<p class="procedencia"><span class="tag">Prototipo</span><span class="mono">NW-1</span>${base}<span>Umbrales por calibrar</span><span>No afiliado a ninguna institución</span>${extra ? `<span>${extra}</span>` : ""}</p>`;
   }
 
   window.NW = {
-    cabecera, procedencia, D, HORAS_DIA, PILOTOS, aLima, fechaLarga, fechaSinAnio, fechaCorta, diaSemana, mesAnio, diasZona, fechasDisponibles, fechaInicial,
-    resumenDia, confianza, km, dentroDelDominio, pilotoCercano, palabrasRH, palabrasViento, momento, momentoTexto, sinTildes,
-    ICON, nivelTexto, nivelFrase, marcasConfianza, marca,
+    cabecera, procedencia, D, DATOS_OK, API, HORAS_DIA, HORAS_QUEMA, TEXTO_BAJO, PILOTOS, aLima, fechaLarga, fechaSinAnio, fechaCorta, diaSemana, mesAnio,
+    diasZona, fechasDisponibles, fechaInicial, resumenDia, lecturasTexto, aciertoHistorico, origen, fueraDeTemporada, avisosDeEstado, listo,
+    km, dentroDelDominio, pilotoCercano, palabrasRH, palabrasViento, momento, momentoTexto, sinTildes,
+    ICON, nivelTexto, nivelFrase, marca,
   };
 })();

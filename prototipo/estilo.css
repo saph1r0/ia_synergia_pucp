@@ -310,7 +310,7 @@ dialog .acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;m
 .aportes article{background:var(--superficie);border-radius:var(--r);padding:22px;box-shadow:inset 0 0 0 1px var(--linea);display:grid;grid-template-rows:auto 1fr auto;gap:10px}
 .aportes h3{font-size:18px;font-weight:720;line-height:1.25;letter-spacing:-.01em}
 .aportes p{font-size:15.5px;color:var(--tinta-2)}
-.aportes .dato-a{font-size:22px;color:var(--tinta);border-top:1px solid var(--linea);padding-top:10px}
+.aportes .dato-a{font-size:18px;color:var(--tinta);border-top:1px solid var(--linea);padding-top:10px}
 .aportes .dato-a b{font-weight:760}
 .aportes .dato-a small{display:block;font-size:13px;color:var(--tinta-3)}
 .limites{list-style:none;display:grid;gap:12px}
@@ -329,6 +329,53 @@ dialog .acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;m
 }
 
 /* Parte del día · nota de alta montaña (paper base) */
-.nota-paper{margin-top:12px;padding:10px 14px;border-left:3px solid var(--ambar);background:var(--ambar-tinte);border-radius:0 8px 8px 0;color:var(--tinta-2);max-width:90ch}
+.nota-paper{margin-top:12px;padding:10px 14px;border:1px solid #E3CF9E;background:var(--ambar-tinte);border-radius:10px;color:var(--tinta-2);max-width:90ch}
 .nota-paper b{color:var(--tinta)}
 .nota-paper a{color:var(--accion-hondo);font-weight:600}
+
+/* Mi zona · reglas de la vista rural (plan §4 y acceptance Q4): texto ≥ 16 px y objetivos ≥ 48 px */
+.telefono .leyenda,.telefono .que-hacer small,.lugar small{font-size:16px}
+.telefono .enlace,.telefono .mi-chacra .enlace{min-height:48px}
+.telefono .boton{min-height:48px}
+.volver{margin-top:6px}
+.volver .enlace svg{width:18px;height:18px;transform:rotate(180deg);margin-right:4px}
+.origen-dato{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;font-size:16px;color:var(--tinta-2)}
+.origen-dato.producto .tag{border-color:var(--verde-texto);color:var(--verde-texto)}
+.veredicto .lect{font-size:18px;margin-top:10px;color:var(--tinta)}
+.veredicto .lect b{font-weight:780;font-size:22px}
+.veredicto .falta{font-size:16px;margin-top:10px;color:var(--tinta-2)}
+.telefono .pines div{font-size:16px}
+.telefono .pines .pal{font-size:16px;letter-spacing:-.01em}
+.telefono .pines{gap:4px}
+.pines .f{background:transparent;box-shadow:inset 0 0 0 1px var(--linea-2);color:var(--tinta-3)}
+.nivel.sin-dato{background:transparent;box-shadow:inset 0 0 0 1px var(--linea-2);color:var(--tinta-3)}
+.semana-lista{list-style:none;display:grid;gap:6px;margin-top:4px}
+.semana-lista .fila{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;border-radius:12px;background:var(--verde-tinte);color:var(--verde-texto);text-decoration:none;font-size:16px;font-weight:600}
+.semana-lista .fila .dd{color:var(--tinta);font-weight:650}
+.semana-lista .fila .est{display:inline-flex;align-items:center;gap:8px}
+.semana-lista .fila svg{width:18px;height:18px;flex:none}
+.semana-lista .fila.p{background:var(--rojo-tinte);color:var(--rojo-texto)}
+.semana-lista .fila.sin{background:transparent;box-shadow:inset 0 0 0 1px var(--linea);color:var(--tinta-3)}
+.semana-lista .fila.hoy{box-shadow:inset 0 0 0 2px var(--tinta)}
+.semana-lista a.fila:hover{filter:brightness(.97)}
+.telefono .tag,.telefono .nota-pie{font-size:16px}
+
+/* Parte del día · distritos del aviso, revisión y historial simulado */
+.distritos-aviso{border:0;margin:12px 0 10px;display:grid;gap:2px}
+.distritos-aviso legend{font-size:14px;font-weight:650;color:var(--tinta-2);margin-bottom:4px}
+.distritos-aviso label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:44px;cursor:pointer}
+.distritos-aviso label.no{cursor:default;color:var(--tinta-3)}
+.distritos-aviso input{width:19px;height:19px;accent-color:var(--tinta)}
+.borrador{min-height:1.4em;margin-top:6px}
+.borrador .enlace{min-height:32px;font-size:14px}
+.cel.falta{background:transparent;box-shadow:inset 0 0 0 1px var(--linea-2);color:var(--tinta-3)}
+td.num small{display:block;font-size:12.5px;color:var(--tinta-3);font-weight:500}
+.sello.mini{font-size:12.5px;padding:3px 10px;white-space:nowrap}
+.historial td small{display:block;font-size:12.5px;color:var(--tinta-3);margin-top:2px}
+#sellado .leyenda{margin-top:8px}
+.revisar{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:4px 0 16px;font-size:15px}
+.revisar dt{font-weight:650;color:var(--tinta-3)}
+.revisar dd{color:var(--tinta)}
+.revisar .texto-rev{white-space:pre-wrap;background:var(--fondo);border-radius:10px;padding:10px 12px;box-shadow:inset 0 0 0 1px var(--linea)}
+.error-envio{border:1px solid var(--rojo-tinte-2);background:var(--rojo-tinte);border-radius:10px;padding:10px 12px;color:var(--tinta)}
+@media (max-width:640px){.revisar{grid-template-columns:1fr;gap:2px}.revisar dd{margin-bottom:8px}}

@@ -17,6 +17,7 @@
       <h1 class="titular">Parte del día&nbsp;· <span id="fecha-titulo"></span></h1>
       <p class="leyenda" style="margin-top:8px">Para la oficina de Gestión del Riesgo de una municipalidad provincial (ejemplo: Carhuaz). Piloto: Carhuaz + Yungay.</p>
       <div id="procedencia" style="margin-top:12px"></div>
+      <div id="estado-datos"></div>
     </div>
     <label class="campo" style="min-width:240px">Día del parte <select id="fecha"></select></label>
   </div>
@@ -36,24 +37,26 @@
       <section aria-labelledby="t1">
         <p class="cap" id="t1"><b>Tabla 1.</b> Distritos y nivel de peligro de fuego</p>
         <table class="dato parte">
-          <thead><tr><th scope="col">Distrito</th><th scope="col">Nivel</th><th scope="col"><span class="oculto">Horas del día: </span><span class="dia-cab" id="dia-cab"></span></th><th scope="col">Confianza</th></tr></thead>
+          <thead><tr><th scope="col">Distrito</th><th scope="col">Nivel</th><th scope="col"><span class="oculto">Horas del día: </span><span class="dia-cab" id="dia-cab"></span></th><th scope="col">Acierto histórico</th></tr></thead>
           <tbody id="filas"></tbody>
         </table>
-        <p class="leyenda" style="margin-top:8px">Cuadro con borde: la hora de mayor riesgo de cada distrito. Confianza = aciertos del aviso de 2 niveles en las horas de quema (10–16 h), junio de 2024, contra el WRF (<code>experiments/logs/p2_zonas_piloto.txt</code>).</p>
-        <p class="leyenda nota-paper"><b>Alta montaña:</b> estos distritos están en la cordillera, la zona donde el paper base del reto (PUCP, 2025) reporta más error, sobre todo en el viento. NW-1 también acierta menos el viento que la humedad o la temperatura, y se queda corto cuando sopla fuerte: si la brigada reporta viento fuerte, trate la tarde como peligrosa aunque el parte no la marque. <a href="mapa.html#paper">Ver el contraste con el paper</a> (<code>experiments/logs/p7_contraste_paper.txt</code>).</p>
+        <p class="leyenda" style="margin-top:8px">Lecturas cada 3 horas; «—» es una lectura que falta. Cuadro con borde: la lectura de mayor riesgo del distrito. <b>Acierto histórico</b> = lecturas de quema (10, 13 y 16 h) en que el aviso de 2 niveles coincidió con el WRF en junio de 2024 (<code>experiments/logs/p2_zonas_piloto.txt</code>). Es una evaluación pasada contra una simulación: no es la probabilidad de que este aviso acierte.</p>
+        <p class="leyenda nota-paper"><b>Alta montaña.</b> estos distritos están en la cordillera, la zona donde el paper base del reto (PUCP, 2025) reporta más error, sobre todo en el viento. NW-1 también acierta menos el viento que la humedad o la temperatura, y se queda corto cuando sopla fuerte: si la brigada reporta viento fuerte, trate la tarde como peligrosa aunque el parte no la marque. <a href="mapa.html#paper">Ver el contraste con el paper</a> (<code>experiments/logs/p7_contraste_paper.txt</code>).</p>
       </section>
 
       <section class="redaccion" aria-labelledby="t-msg">
         <h2 class="sec" id="t-msg" style="margin:0">Mensaje propuesto <span class="leyenda">(puedes editarlo)</span></h2>
+        <fieldset class="distritos-aviso" id="distritos-aviso"><legend>Distritos que reciben el aviso</legend><div id="lista-distritos"></div></fieldset>
         <label class="oculto" for="mensaje">Mensaje del aviso</label>
         <textarea id="mensaje" rows="6"></textarea>
-        <fieldset class="canales"><legend class="oculto">Canales</legend>
+        <p class="leyenda borrador" id="borrador" aria-live="polite"></p>
+        <fieldset class="canales" id="canales"><legend class="leyenda">Canal previsto (simulado: aún no hay envío real)</legend>
           <label><input type="checkbox" checked> Suscriptores del distrito (Telegram, demo)</label>
           <label><input type="checkbox" checked> Grupo de brigadas</label>
           <label><input type="checkbox"> Guion de perifoneo</label>
         </fieldset>
         <div class="firmar">
-          <p>El envío es <b>simulado</b> en este prototipo. Queda en el historial como prueba de que se alertó.</p>
+          <p id="firmar-txt">El envío es <b>simulado</b>: la aprobación queda registrada, pero ningún mensaje sale del sistema.</p>
           <button class="boton rojo" id="aprobar" type="button"></button>
         </div>
         <div id="sellado" aria-live="polite"></div>
@@ -61,88 +64,98 @@
 
       <section aria-labelledby="t2">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">
-          <p class="cap" id="t2" style="margin:0">Historial de avisos emitidos</p>
+          <p class="cap" id="t2" style="margin:0">Historial de aprobaciones simuladas</p>
           <button class="boton" id="csv" type="button" style="min-height:48px;font-size:16px">Descargar CSV</button>
         </div>
-        <table class="dato"><thead><tr><th scope="col">Registrado</th><th scope="col">Día del aviso</th><th scope="col">Texto</th></tr></thead><tbody id="lista"></tbody></table>
+        <table class="dato historial"><thead><tr><th scope="col">Registrado</th><th scope="col">Día del aviso</th><th scope="col">Distritos</th><th scope="col">Estado</th><th scope="col">Texto</th></tr></thead><tbody id="lista"></tbody></table>
+        <p class="leyenda" style="margin-top:8px">Ninguna fila prueba un envío ni una recepción: son aprobaciones simuladas. Se guardan <span id="donde-hist">en este navegador</span>.</p>
       </section>
     </div>
   </div>
-  <p class="nota-pie">Prototipo, no afiliado a ninguna municipalidad. Datos reales del modelo de SynergIA para julio y agosto de 2024 (validación, no es un pronóstico en vivo). Lecturas cada 3 horas. Umbrales del semáforo por calibrar. Coordenadas de las zonas aproximadas.</p>
+  <p class="nota-pie" id="nota-pie"></p>
 </main>
 
 <dialog id="confirmar" aria-labelledby="t-conf">
-  <h2 id="t-conf">¿Aprobar y enviar este aviso?</h2>
-  <p id="resumen-conf"></p>
-  <p class="leyenda">En el prototipo no se envía nada: solo se registra en el historial.</p>
+  <h2 id="t-conf">Revisa el aviso antes de aprobarlo</h2>
+  <dl class="revisar" id="revisar"></dl>
+  <p class="leyenda"><b>Simulación:</b> al aprobar, el aviso queda registrado como «aprobado, simulado». No se envía ningún mensaje.</p>
+  <p class="leyenda error-envio" id="error-envio" role="alert" hidden></p>
   <div class="acciones">
-    <button class="boton" id="cancelar" type="button">Volver a revisar</button>
-    <button class="boton rojo" id="confirmar-si" type="button">Sí, aprobar y enviar</button>
+    <button class="boton" id="cancelar" type="button">Volver a editar</button>
+    <button class="boton rojo" id="confirmar-si" type="button">Aprobar (simulado)</button>
   </div>
 </dialog>
 
 <script src="datos/semaforo.js"></script>
 <script src="comun.js"></script>
 <script>
-(function () {
-  const { ICON, D } = NW;
+NW.listo(function () {
+  const { ICON, D, API } = NW;
   const $ = id => document.getElementById(id);
   $("cabecera").innerHTML = NW.cabecera("municipalidad.html");
-  $("procedencia").innerHTML = NW.procedencia();
   $("dia-cab").innerHTML = `<span>${ICON.manana}<span class="pal">Mañana</span></span><span>${ICON.tarde}<span class="pal">Tarde</span></span><span>${ICON.noche}<span class="pal">Noche</span></span>`;
   const ZONAS = [["Marcará", "Prov. Carhuaz"], ["Carhuaz", "Prov. Carhuaz"], ["Yungay", "Prov. Yungay · piloto 2"]];
   const fechas = NW.fechasDisponibles();
-  let fecha = NW.fechaInicial(fechas);
+  let fecha = NW.fechaInicial(fechas, new URLSearchParams(location.search).get("fecha"));
   const CLAVE = "nina-willay-historial";
+  const borradores = {};        // texto editado por fecha: cambiar de día o volver a editar no lo borra (E8)
+  const elegidos = {};          // distritos marcados por fecha
+  let filasDia = [], enviando = false;
 
   $("aprobar").innerHTML = ICON.sello + "Aprobar y enviar";
-  $("fecha").innerHTML = fechas.map(f => `<option value="${f}">${NW.fechaCorta(f)} · ${NW.diaSemana(f)}</option>`).join("");
+  $("fecha").innerHTML = fechas.map(f => `<option value="${f}">${NW.fechaCorta(f)} ${f.slice(0, 4)} · ${NW.diaSemana(f)}${NW.origen(f).tipo === "producto" ? " · modelo" : ""}</option>`).join("");
+  const iso = f => `${f.slice(0, 4)}-${f.slice(4, 6)}-${f.slice(6, 8)}`;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  function mensaje(filas) {
-    const p = filas.filter(f => f.r && f.r.peligro.length);
-    if (!p.length) return `Vecinos: el ${NW.fechaLarga(fecha)} no se espera peligro de fuego en las horas leídas. Igual, nunca dejen un fuego solo.`;
-    const nombres = p.map(f => f.zona).join(" y ").replace(/ y (?=.* y )/g, ", ");
-    const desde = Math.min(...p.map(f => f.r.desde)), hasta = Math.max(...p.map(f => f.r.hasta));
-    const franja = desde === hasta ? `hacia las ${desde} h` : `de ${desde} a ${hasta} h`;
-    return `Vecinos de ${nombres}: el ${NW.fechaLarga(fecha)}, ${franja}, el aire estará seco y con viento: un fuego se escapa fácil. Si van a trabajar su terreno, háganlo temprano, o incorporen el rastrojo. No dejen ningún fuego solo. [Firma de la oficina de riesgo]`;
+  /* Texto propuesto: solo distritos con señal (A2), lecturas y no intervalos (E12), riesgo y alternativa (A3) */
+  function propuesto(sel) {
+    if (!sel.length) return "";
+    const nombres = sel.map(f => f.zona).join(" y ").replace(/ y (?=.* y )/g, ", ");
+    const horas = [...new Set(sel.flatMap(f => f.r.senal.map(x => x.h)))].sort((a, b) => a - b);
+    return `Vecinos de ${nombres}: el ${NW.fechaLarga(fecha)}, las lecturas de ${NW.lecturasTexto(horas)} muestran aire seco y con viento: un fuego se escapa fácil. Eviten hacer fuego en esas horas; mejor, incorporen el rastrojo o hagan un cortafuego. No dejen ningún fuego solo. [Firma de la oficina de riesgo]`;
   }
+  const conSenal = () => filasDia.filter(f => f.r && f.r.senal.length);
+  const seleccion = () => conSenal().filter(f => (elegidos[fecha] || []).includes(f.zona));
 
-  /* Tira de horas agrupada en mañana, tarde y noche; la hora pico del distrito lleva borde */
+  /* Tira de lecturas agrupada en mañana, tarde y noche; la lectura pico lleva borde; la que falta, «—» */
   function tiraHoras(r) {
     const pico = r.peor ? r.peor.h : null;
     const grupos = [["manana", [7, 10]], ["tarde", [13, 16]], ["noche", [19]]];
     const celdas = grupos.map(([g, hs]) => `<div class="grupo">${ICON[g]}<div class="celdas">${hs.map(h => {
       const x = r.horas.find(y => y.h === h);
-      return `<span class="c${h === pico ? " pico-h" : ""}"><span class="cel n${x.nivel}" aria-hidden="true">${["Sin", "Ámbar", "Rojo"][x.nivel]}</span><span>${h}</span><span class="oculto">: ${NW.nivelTexto(x.nivel)}${h === pico ? ", hora de mayor riesgo" : ""}</span></span>`;
+      if (x.falta) return `<span class="c"><span class="cel falta" aria-hidden="true">—</span><span>${h}</span><span class="oculto">: sin lectura</span></span>`;
+      return `<span class="c${h === pico ? " pico-h" : ""}"><span class="cel n${x.nivel}" aria-hidden="true">${["Sin", "Ámbar", "Rojo"][x.nivel]}</span><span>${h}</span><span class="oculto">: ${NW.nivelTexto(x.nivel)}${h === pico ? ", lectura de mayor riesgo" : ""}</span></span>`;
     }).join("")}</div></div>`).join("");
-    const texto = r.peligro.length ? (r.desde === r.hasta ? `${r.desde} h` : `${r.desde}–${r.hasta} h`) : "sin peligro";
-    return `<div class="horas" aria-label="Horas del día">${celdas}</div><small class="tira-pie num">${texto}</small>`;
+    const texto = r.senal.length ? `señal en ${NW.lecturasTexto(r.senal)}` : NW.TEXTO_BAJO.toLowerCase();
+    return `<div class="horas" aria-label="Lecturas del día">${celdas}</div><small class="tira-pie num">${texto}</small>`;
   }
-  /* Momento de mayor riesgo del día entre los distritos piloto */
-  function pintarPico(filas) {
-    const conPico = filas.filter(f => f.r && f.r.peor);
+  function pintarPico() {
+    const conPico = filasDia.filter(f => f.r && f.r.senal.length);
     if (!conPico.length) {
       $("pico").className = "pico n0";
-      $("pico").innerHTML = `${ICON.bien}<p><strong>Día <em>sin peligro</em> en los distritos piloto</strong><small>Ninguna lectura del día pasa el umbral de aviso.</small></p>`;
+      $("pico").innerHTML = `${ICON.bien}<p><strong>${NW.TEXTO_BAJO} en los distritos piloto</strong><small>Ninguna lectura de quema (10, 13 y 16 h) pasa el umbral: no se prepara aviso para este día. No significa que no haya peligro.</small></p>`;
       return;
     }
     const f = conPico.reduce((a, b) => (b.r.peor.nivel > a.r.peor.nivel || (b.r.peor.nivel === a.r.peor.nivel && b.r.peor.rh < a.r.peor.rh) ? b : a));
     const p = f.r.peor;
     $("pico").className = "pico n" + p.nivel;
-    $("pico").innerHTML = `${ICON.fuego}<p><strong>Mayor riesgo del día: ${p.h} h en ${f.zona} · <em>${NW.nivelTexto(p.nivel)}</em></strong><small>${NW.momentoTexto(p.h)[0].toUpperCase() + NW.momentoTexto(p.h).slice(1)}: humedad ${p.rh} % (${NW.palabrasRH(p.rh)}), viento ${p.v} km/h (${NW.palabrasViento(p.v)}).</small></p>`;
+    $("pico").innerHTML = `${ICON.fuego}<p><strong>Lectura de mayor riesgo: ${p.h} h en ${f.zona} · <em>${NW.nivelTexto(p.nivel)}</em></strong><small>${NW.momentoTexto(p.h)[0].toUpperCase() + NW.momentoTexto(p.h).slice(1)}: humedad ${Math.round(p.rh)} % (${NW.palabrasRH(p.rh)}), viento ${Math.round(p.v)} km/h (${NW.palabrasViento(p.v)}).</small></p>`;
   }
 
   function dibujarMapa() {
-    const m = D.mapa_13h, dia = m.dias[fecha], cv = $("mapa"), cx = cv.getContext("2d");
+    const m = D.mapa_13h, dia = m.dias && m.dias[fecha], cv = $("mapa"), cx = cv.getContext("2d");
     const filas = m.lats.length, cols = m.lons.length, t = cv.width / cols;
     cx.fillStyle = "#ECE7DF"; cx.fillRect(0, 0, cv.width, cv.height);
-    if (!dia) { cx.fillStyle = "#6B655C"; cx.font = "15px Archivo, sans-serif"; cx.fillText("Sin mapa para este día", 20, 40); return; }
+    if (!dia) {
+      cx.fillStyle = "#4D4842"; cx.font = "15px Archivo, sans-serif";
+      ["El mapa de las 13 h solo existe", "para el archivo de 2024.", "", "La Tabla 1 sí usa la salida", "del modelo de este día."].forEach((l, i) => cx.fillText(l, 20, 44 + i * 22));
+      return;
+    }
     const color = ["#1F3A31", "#D6A243", "#C04F47"];
     for (let i = 0; i < filas; i++) for (let j = 0; j < cols; j++) {
       cx.fillStyle = color[dia.modelo[i][j]];
       cx.fillRect(j * t, (filas - 1 - i) * t, t, t);
     }
-    /* Pin en el centro de cada zona y etiqueta a la derecha, escalonada para que no se tapen, con guía al pin */
     cx.font = "700 12px Archivo, sans-serif";
     const lat0 = m.lats[0], dLat = (m.lats[filas - 1] - lat0) / (filas - 1), lon0 = m.lons[0], dLon = (m.lons[cols - 1] - lon0) / (cols - 1);
     let abajo = -Infinity;
@@ -150,70 +163,136 @@
       const zz = D.zonas[z];
       return { z, px: ((zz.lon - lon0) / dLon + 0.5) * t, py: (filas - 1 - (zz.lat - lat0) / dLat + 0.5) * t };
     }).sort((a, b) => a.py - b.py).forEach(({ z, px, py }) => {
-      const tx = z, tw = cx.measureText(tx).width;
-      const ly = Math.max(py, abajo + 24); abajo = ly;
+      const tw = cx.measureText(z).width, ly = Math.max(py, abajo + 24); abajo = ly;
       const lx = Math.min(px + 22, cv.width - tw - 10);
       cx.strokeStyle = "rgba(236,232,225,.85)"; cx.lineWidth = 1.5;
       cx.beginPath(); cx.moveTo(px, py); cx.lineTo(lx, ly); cx.stroke();
       cx.fillStyle = "#ECE8E1"; cx.beginPath(); cx.arc(px, py, 5, 0, 7); cx.fill(); cx.strokeStyle = "rgba(15,19,22,.75)"; cx.lineWidth = 2.5; cx.stroke();
       cx.fillStyle = "rgba(15,19,22,.92)"; cx.beginPath(); cx.roundRect ? cx.roundRect(lx, ly - 11, tw + 12, 22, 5) : cx.rect(lx, ly - 11, tw + 12, 22); cx.fill();
-      cx.fillStyle = "#ECE8E1"; cx.fillText(tx, lx + 6, ly + 4);
+      cx.fillStyle = "#ECE8E1"; cx.fillText(z, lx + 6, ly + 4);
     });
+  }
+
+  function pintarDistritos() {
+    const cs = conSenal().map(f => f.zona);
+    if (!elegidos[fecha]) elegidos[fecha] = cs.slice();
+    $("lista-distritos").innerHTML = filasDia.map(({ zona, r }) => {
+      const ok = cs.includes(zona), on = ok && elegidos[fecha].includes(zona);
+      return `<label class="${ok ? "" : "no"}"><input type="checkbox" value="${zona}"${on ? " checked" : ""}${ok ? "" : " disabled"}> <b>${zona}</b> <span class="leyenda">${ok ? "señal en " + NW.lecturasTexto(r.senal) : r ? "sin señal elevada: no se avisa" : "sin lecturas"}</span></label>`;
+    }).join("");
+    $("lista-distritos").querySelectorAll("input").forEach(i => i.addEventListener("change", () => {
+      elegidos[fecha] = [...$("lista-distritos").querySelectorAll("input:checked")].map(x => x.value);
+      if (!borradores[fecha]) $("mensaje").value = propuesto(seleccion());
+      else $("borrador").innerHTML = `Cambiaste los distritos y el texto es tuyo: revisa que nombre a los distritos correctos. <button type="button" class="enlace" id="restaurar">Usar el texto propuesto</button>`;
+      if ($("restaurar")) $("restaurar").onclick = restaurar;
+      estadoAprobar();
+    }));
+  }
+  function restaurar() { delete borradores[fecha]; $("mensaje").value = propuesto(seleccion()); $("borrador").textContent = ""; estadoAprobar(); }
+  function duplicado(fe, dist, txt) {
+    const k = [...dist].sort().join("|");
+    return historial().find(x => x.fecha === fe && [...x.distritos].sort().join("|") === k && x.texto === txt);
+  }
+  function estadoAprobar() {
+    const sel = seleccion(), txt = $("mensaje").value.trim();
+    let motivo = "";
+    if (!conSenal().length) motivo = "No hay distritos con señal elevada este día: no se prepara aviso.";
+    else if (!sel.length) motivo = "Marca al menos un distrito con señal.";
+    else if (txt.length < 10) motivo = "Escribe el mensaje (mínimo 10 caracteres).";
+    else if (/puedes?\s+quemar|puede\s+quemar|quema\s+permitida/i.test(txt)) motivo = "El texto no puede pedir ni permitir quemar: usa lenguaje de riesgo.";
+    else { const d = duplicado(fecha, sel.map(f => f.zona), txt); if (d) motivo = `Este aviso ya se registró (${d.cuando}). No se duplica.`; }
+    $("aprobar").disabled = !!motivo;
+    $("firmar-txt").innerHTML = motivo ? `<b>${esc(motivo)}</b>` : "El envío es <b>simulado</b>: la aprobación queda registrada, pero ningún mensaje sale del sistema.";
   }
 
   function pintar() {
     $("fecha").value = fecha;
-    $("fecha-titulo").textContent = NW.fechaCorta(fecha) + " 2024";
-    const filas = ZONAS.map(([zona, prov]) => ({ zona, prov, r: NW.resumenDia(zona, fecha), c: NW.confianza(zona) }));
-    $("filas").innerHTML = filas.map(({ zona, prov, r, c }) => {
-      if (!r) return `<tr><td>${zona}<small>${prov}</small></td><td colspan="3">Sin datos este día</td></tr>`;
+    history.replaceState(null, "", `?fecha=${fecha}`);
+    $("fecha-titulo").textContent = NW.fechaCorta(fecha) + " " + fecha.slice(0, 4);
+    $("procedencia").innerHTML = NW.procedencia(fecha);
+    $("estado-datos").innerHTML = NW.avisosDeEstado(fecha);
+    $("nota-pie").textContent = "Prototipo, no afiliado a ninguna municipalidad. " + NW.origen(fecha).texto + " Lecturas cada 3 horas. Umbrales del semáforo por calibrar (D2). Coordenadas de las zonas aproximadas.";
+    filasDia = ZONAS.map(([zona, prov]) => ({ zona, prov, r: NW.resumenDia(zona, fecha), c: NW.aciertoHistorico(zona) }));
+    $("filas").innerHTML = filasDia.map(({ zona, prov, r, c }) => {
+      if (!r) return `<tr><td>${zona}<small>${prov}</small></td><td colspan="3">Sin lecturas este día</td></tr>`;
       const n = r.max;
       return `<tr><td><b style="font-weight:600">${zona}</b><small>${prov}</small></td>
         <td><span class="nivel n${n}">${NW.marca(n)}${NW.nivelTexto(n)}</span></td>
         <td>${tiraHoras(r)}</td>
-        <td class="num"><span class="et-movil">Confianza: </span>${NW.marcasConfianza(c.nivel)}${c.texto} · ${c.pct.toFixed(0)} %</td></tr>`;
+        <td class="num"><span class="et-movil">Acierto histórico: </span>${c ? `${c.pct.toFixed(0)} %<small>jun 2024 vs WRF</small>` : "—"}</td></tr>`;
     }).join("");
-    pintarPico(filas);
-    $("mensaje").value = mensaje(filas);
+    pintarPico();
+    pintarDistritos();
+    $("mensaje").value = borradores[fecha] != null ? borradores[fecha] : propuesto(seleccion());
+    $("borrador").textContent = borradores[fecha] != null ? "Borrador tuyo, conservado." : "";
     $("sellado").innerHTML = "";
-    $("aprobar").disabled = false;
     dibujarMapa();
+    estadoAprobar();
   }
 
   function historial() { try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch (e) { return []; } }
-  function pintarHistorial() {
-    const h = historial();
+  async function pintarHistorial() {
+    let h = historial().map(x => ({ ...x, donde: x.donde || "navegador" }));
+    if (API.servidor) {
+      try {
+        const srv = await fetch("/api/historial", { cache: "no-store" }).then(r => r.ok ? r.json() : []);
+        const vistos = new Set(h.map(x => x.id_servidor).filter(Boolean));
+        srv.filter(x => !vistos.has(x.id)).forEach(x => h.push({ cuando: new Date(x.creado_utc).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha: x.fecha_lima.replace(/-/g, ""), distritos: x.distritos, texto: x.texto, estado: x.estado, donde: "servidor", id_servidor: x.id }));
+        $("donde-hist").textContent = "en este navegador y en el servidor (app/salidas/nina.sqlite)";
+      } catch (e) { $("donde-hist").textContent = "en este navegador (el servidor no respondió)"; }
+    }
     $("lista").innerHTML = h.length
-      ? h.slice().reverse().map(x => `<tr><td class="num">${x.cuando}</td><td class="num">${NW.fechaCorta(x.fecha)}</td><td>${x.texto.slice(0, 120)}${x.texto.length > 120 ? "…" : ""}</td></tr>`).join("")
-      : `<tr><td colspan="3" class="leyenda">Todavía no has emitido avisos en este navegador.</td></tr>`;
+      ? h.slice().reverse().map(x => `<tr><td class="num">${esc(x.cuando)}</td><td class="num">${NW.fechaCorta(x.fecha)} ${x.fecha.slice(0, 4)}</td><td>${esc((x.distritos || []).join(", "))}</td><td><span class="sello mini">Aprobado · simulado</span><small>${x.donde === "servidor" ? "servidor" : "navegador"}</small></td><td>${esc(x.texto.slice(0, 110))}${x.texto.length > 110 ? "…" : ""}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="leyenda">Todavía no hay aprobaciones registradas.</td></tr>`;
     $("csv").disabled = !h.length;
+    $("csv").onclick = () => {
+      const rows = [["registrado", "dia_del_aviso", "distritos", "estado", "donde", "texto"], ...h.map(x => [x.cuando, iso(x.fecha), (x.distritos || []).join(" / "), "aprobado_simulado (no enviado)", x.donde, x.texto])];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
+      a.download = "historial_aprobaciones_simuladas_nina_willay.csv"; a.click();
+    };
   }
 
   $("fecha").addEventListener("change", e => { fecha = e.target.value; pintar(); });
+  $("mensaje").addEventListener("input", () => { borradores[fecha] = $("mensaje").value; $("borrador").textContent = "Borrador tuyo, conservado."; estadoAprobar(); });
   $("aprobar").addEventListener("click", () => {
-    const v = $("mensaje").value;
-    $("resumen-conf").textContent = `Aviso del ${NW.fechaLarga(fecha)}: «${v.slice(0, 140)}${v.length > 140 ? "…" : ""}»`;
+    const sel = seleccion(), canales = [...$("canales").querySelectorAll("input:checked")].map(i => i.parentElement.textContent.trim());
+    $("revisar").innerHTML = `<dt>Día del aviso</dt><dd>${NW.fechaLarga(fecha)}</dd>
+      <dt>Distritos</dt><dd>${sel.map(f => `${f.zona} (lecturas de ${NW.lecturasTexto(f.r.senal)})`).join(", ")}</dd>
+      <dt>Canal</dt><dd>${canales.length ? esc(canales.join(" · ")) : "Ninguno marcado"} <span class="leyenda">· simulado</span></dd>
+      <dt>Datos</dt><dd>${esc(NW.origen(fecha).corto)}</dd>
+      <dt>Texto</dt><dd class="texto-rev">${esc($("mensaje").value)}</dd>`;
+    $("error-envio").hidden = true; $("confirmar-si").textContent = "Aprobar (simulado)";
     $("confirmar").showModal();
   });
   $("cancelar").addEventListener("click", () => $("confirmar").close());
-  $("confirmar-si").addEventListener("click", () => {
-    const h = historial();
-    h.push({ cuando: new Date().toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha, texto: $("mensaje").value });
-    localStorage.setItem(CLAVE, JSON.stringify(h));
-    $("confirmar").close();
-    $("sellado").innerHTML = `<span class="sello">APROBADO · ENVÍO SIMULADO</span>`;
-    $("aprobar").disabled = true;
-    pintarHistorial();
-  });
-  $("csv").addEventListener("click", () => {
-    const rows = [["registrado", "dia_del_aviso", "texto"], ...historial().map(x => [x.cuando, x.fecha, x.texto])];
-    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
-    a.download = "historial_avisos_nina_willay.csv"; a.click();
+  $("confirmar-si").addEventListener("click", async () => {
+    if (enviando) return;                          // doble clic: un solo registro (E10)
+    const sel = seleccion().map(f => f.zona), texto = $("mensaje").value.trim();
+    if (duplicado(fecha, sel, texto)) { $("confirmar").close(); estadoAprobar(); return; }
+    enviando = true; $("confirmar-si").disabled = true; $("confirmar-si").textContent = "Registrando…";
+    let reg = { cuando: new Date().toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha, distritos: sel, texto, estado: "aprobado_simulado", donde: "navegador" };
+    try {
+      if (API.servidor && NW.origen(fecha).tipo === "producto") {
+        const r = await fetch("/api/avisos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fecha: iso(fecha), distritos: sel, texto }) });
+        const b = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "el servidor rechazó la aprobación");
+        reg = { ...reg, donde: "servidor", id_servidor: b.id };
+      }
+      const h = historial(); h.push(reg); localStorage.setItem(CLAVE, JSON.stringify(h));
+      $("confirmar").close();
+      $("sellado").innerHTML = `<span class="sello">APROBADO · SIMULADO · NO ENVIADO</span><p class="leyenda">Registrado ${reg.donde === "servidor" ? "en el servidor" : "en este navegador"}. Ningún mensaje salió del sistema.</p>`;
+      pintarHistorial(); estadoAprobar();
+    } catch (e) {
+      /* Fallo: el borrador queda intacto y se puede reintentar sin duplicar (E10) */
+      $("error-envio").hidden = false;
+      $("error-envio").innerHTML = `<b>No se registró.</b> ${esc(e.message || "Sin conexión con el servidor")}. Tu texto sigue aquí; puedes reintentar o volver a editar.`;
+      $("confirmar-si").textContent = "Reintentar";
+    } finally { enviando = false; $("confirmar-si").disabled = false; }
   });
   pintar(); pintarHistorial();
-})();
+});
 </script>
 </body>
 </html>
