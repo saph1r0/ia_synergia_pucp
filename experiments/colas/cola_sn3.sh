@@ -21,3 +21,5 @@ corre t3sn_b64 --sobre gfs --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 
 corre t3sn_g32 --sobre gfs --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 32 --feats gfs_ventana,hora $CV
 # It. 196 · receta de nhw_lc4_sn sobre la base núcleo de viento cruzado (nhvw25_24h), F1,F2,F3 con 3 semillas, para el juez directo
 corre nhvw_lc4_sn --sobre ridge --ridge-in --ridge oof/nhvw25_24h.npz --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --folds F1,F2,F3 --semillas 0,1,2
+# It. 200 · final de t3sn con las semillas 10-14
+corre t3sn_fin_s1014 --sobre gfs --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --feats gfs_ventana,hora --folds "" --final --semillas 10,11,12,13,14

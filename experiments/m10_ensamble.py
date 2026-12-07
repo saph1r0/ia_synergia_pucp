@@ -160,6 +160,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("modelos", nargs="+", help="nombre=ruta.npz (rutas relativas a experiments/)")
     ap.add_argument("--csv", default=None)
+    ap.add_argument("--final-folds", default="", help="P5 (it. 198): folds con que se ajustan los pesos FINALES, p. ej. F3 (por defecto, todos)")
     ap.add_argument("--metodo", default="simplex", choices=["simplex", "caruana"],
                     help="simplex: mínimos cuadrados en el símplex; caruana: selección codiciosa con bagging por días (P2)")
     ap.add_argument("--grupos", default="", help="E3: '', 'vertiente', 'bloque' o 'vertiente,bloque'")
@@ -242,6 +243,9 @@ def main():
         print(f"I4 - delta (con IW - sin IW): juez normal {np.round(d0, 4).tolist()} | juez ponderado {np.round(d1, 4).tolist()}")
     sc = res[variantes[-1]][0]                               # lo que se guarda en el JSON = la variante elegida
     todo = np.ones(len(idx), bool)
+    if a.final_folds:                                        # P5: pesos finales solo con esos folds
+        todo = np.isin(fold, a.final_folds.split(","))
+        print("pesos finales ajustados con", a.final_folds, int(todo.sum()), "horas")
     Wg = ajustar_grupos(P, Y, todo, h, a.grupos, ajustador(todo, a.iw is not None))
     if not a.grupos:                                         # formato de siempre: {variable: {modelo: peso}}
         pesos = {v: dict(zip(nombres, np.round(Wg["todas/todos"][k], 4).tolist())) for k, v in enumerate(D.VARS)}

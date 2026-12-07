@@ -40,6 +40,7 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 | **29** | **#24 + `nhw_lc4` global (P2, it. 183) + `t3sn` = t3c sin relieve ni lugar (it. 182) + viento estirado 0.7·λ* (U −0.037, V −0.034; it. 181)** (`sub_29`, `experiments/colas/armar_29.sh`, 7-12). b7 46 días +0.007615 vs +0.006388 del #24 (+0.00123), los tres folds mejoran | **0.52218** | ✅ **mejor** (+0.00118 sobre el #24) |
 | **30** | **#29 con `nhw_lc4` → `nhw_lc4_sn` (sin relieve ni lugar; it. 186)** (`sub_30`, `experiments/colas/armar_30.sh`, 7-12). b7 46 días +0.008032 vs +0.007615 del #29, los tres folds mejoran | **0.52232** | ✅ **mejor** (+0.00014 sobre el #29) |
 | **31** | **#30 con `t3sn` de 10 semillas (5–9 entrenadas en las laptops; it. 192)** (`sub_31`, `experiments/colas/armar_31.sh`, 7-12). b7 46 días +0.008265 vs +0.008032 del #30 (F1 y F2 mejoran, F3 igual) | **0.52250** | ✅ **mejor** (+0.00018 sobre el #30) |
+| 32 | #31 con la validación de `vesp` de 10 semillas (it. 203; el test no cambia, solo los pesos de U y V) (`sub_32`, `experiments/colas/armar_32.sh`, 7-12). b7 46 días +0.008384 vs +0.008265 del #31, los tres folds mejoran | 0.52236 | ❌ (−0.00014 frente al #31): mover solo pesos no se traslada |
 
 ## Dónde está el detalle
 
