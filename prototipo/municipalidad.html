@@ -259,7 +259,7 @@ NW.listo(function () {
   $("aprobar").addEventListener("click", () => {
     const sel = seleccion(), canales = [...$("canales").querySelectorAll("input:checked")].map(i => i.parentElement.textContent.trim());
     $("revisar").innerHTML = `<dt>Día del aviso</dt><dd>${NW.fechaLarga(fecha)}</dd>
-      <dt>Distritos</dt><dd>${sel.map(f => `${f.zona} (lecturas de ${NW.lecturasTexto(f.r.senal)})`).join(", ")}</dd>
+      <dt>Distritos</dt><dd>${sel.map(f => `${f.zona} (${NW.lecturasDe(f.r.senal)})`).join(", ")}</dd>
       <dt>Canal</dt><dd>${canales.length ? esc(canales.join(" · ")) : "Ninguno marcado"} <span class="leyenda">· simulado</span></dd>
       <dt>Datos</dt><dd>${esc(NW.origen(fecha).corto)}</dd>
       <dt>Texto</dt><dd class="texto-rev">${esc($("mensaje").value)}</dd>`;
@@ -287,7 +287,7 @@ NW.listo(function () {
     } catch (e) {
       /* Fallo: el borrador queda intacto y se puede reintentar sin duplicar (E10) */
       $("error-envio").hidden = false;
-      $("error-envio").innerHTML = `<b>No se registró.</b> ${esc(e.message || "Sin conexión con el servidor")}. Tu texto sigue aquí; puedes reintentar o volver a editar.`;
+      $("error-envio").innerHTML = `<b>No se registró.</b> ${esc(e instanceof TypeError || !e.message ? "Sin conexión con el servidor" : e.message)}. Tu texto sigue aquí; puedes reintentar o volver a editar.`;
       $("confirmar-si").textContent = "Reintentar";
     } finally { enviando = false; $("confirmar-si").disabled = false; }
   });

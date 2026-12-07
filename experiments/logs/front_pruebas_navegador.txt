@@ -1,0 +1,28 @@
+# Pruebas del front en el navegador · 7-dic-2026 · rama feat/angelo-prototipo
+# API aislada: la misma app/api.py con la base SQLite y los avisos en una carpeta temporal (no toca app/salidas/).
+# Avisos de la carpeta: copias de aviso_2024-07-29.json y aviso_2026-12-07.json, y una copia de PRUEBA del 2024-07-15
+# con Yungay sin señal (horas_señal vacío y sus lecturas en verde) para A2. Ese archivo no es una salida del modelo.
+
+A2 (front) · Parte del día, 15-jul de prueba
+  Marcará «señal en 16 h» (activo) · Carhuaz «señal en 16 h» (activo) · Yungay «sin señal elevada: no se avisa» (deshabilitado)
+  Texto propuesto: «Vecinos de Marcará y Carhuaz: …» (Yungay no aparece)
+
+E10 · fallo de envío y reintento (fetch del primer POST forzado a fallar)
+  Revisión: Día, Distritos «Marcará (la lectura de 16 h), Carhuaz (la lectura de 16 h)», Canal «… simulado», Datos, Texto
+  Tras el fallo: «No se registró. Sin conexión con el servidor. Tu texto sigue aquí; puedes reintentar o volver a editar.» · botón «Reintentar»
+  Tras reintentar: «APROBADO · SIMULADO · NO ENVIADO · Registrado en el servidor» · 2 POST, 1 fila en /api/historial
+  Al recargar: «Revisar y aprobar» deshabilitado · «Este aviso ya se registró (…). No se duplica.»
+
+E6 · ubicación (navigator.geolocation sustituido en la página)
+  Permiso negado (code 1): «No diste permiso para usar tu ubicación. Elige tu distrito en la lista.» · 3 distritos siguen activos
+  Ubicación en Arequipa (-16.4, -71.5): «Tu ubicación está fuera de la zona que cubre Nina Willay. Por ahora Nina Willay cubre Marcará, Carhuaz y Yungay … Arequipa y otras regiones todavía no tienen cobertura…»
+
+E14 · sin conexión (servidor de prueba que devuelve 502 en /api/)
+  «Sin conexión con el servidor. Se muestra la última consulta guardada en este navegador (fecha y hora). No es una actualización reciente.»
+
+E15 · teclado a 390 px (tecla Tab real; se comprueba :focus-visible con contorno ≥ 2 px o anillo de 2 px)
+  Parte del día: 17 controles, todos con anillo; cada control queda dentro de la pantalla al recibir el foco; tras «Descargar CSV» vuelve a la cabecera
+  Mi zona: 16 controles (Cambiar, Escuchar, ¿Por qué?, Compartir, Runasimi, 6 días), todos con anillo
+  Mapa vivo: 20 controles (día, reproducir, 5 horas, cortina, 4 zonas, variables), todos con anillo
+  Ficha: 27 controles (¿Quién eres?, interruptor, cortina, tabla del perfil, recorrido de la demo, enlaces), todos con anillo
+  Ancho de página a 390 px: 390 en las cuatro vistas (sin desborde horizontal)
