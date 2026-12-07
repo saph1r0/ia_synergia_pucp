@@ -31,7 +31,7 @@
 | Interfaz (maqueta IHC) | Vista institucional alternativa y su Mi zona, servidas en `/diseno/` | `output/diseno/v2/`, `experiments/logs/p4_mi_zona_check.txt` |
 | Canal (F4) | Bot de Telegram en modo prueba: envía solo lo aprobado, revalida A2/A3 y no duplica. **Falta el token** | `app/canal_telegram.py`, `experiments/logs/f4_telegram_prueba.txt` |
 | Base de datos | Supabase **local**: migración aplicada, RLS activa, prueba de operador pasa. Sin Supabase configurado usa SQLite | `supabase/migrations/20261206180500_init.sql`, `app/almacen.py`, `experiments/logs/p6_operador_supabase.txt` |
-| Despliegue | **Pendiente**: falta el token de Hugging Face y el nombre del Space. Imagen Docker construida y probada en local | `Dockerfile`, `deploy/construir_space.sh` |
+| Despliegue | **Pendiente**: falta el token de Hugging Face y el nombre del Space. Imagen Docker construida y probada en local; el 7-dic, con `prototipo/` en `/` y la maqueta en `/diseno/` (`experiments/logs/docker_imagen_prueba.txt`) | `Dockerfile`, `deploy/construir_space.sh` |
 | Supabase remoto | **Pendiente**: falta `npx supabase login` y el *project ref* | — |
 | Evidencia de decisión (incendios) | Semáforo FFWI que compara GFS, modelo y WRF en junio de 2024: dominio y zonas piloto (ver §3) | `experiments/p2_zonas_piloto.py` → `experiments/logs/p2_zonas_piloto.txt` |
 | Señal en jul–ago (sin calibrar, D2) | 46.5 % en Marcará · 45.5 % en Carhuaz · 36.4 % en Yungay | `experiments/p5_senal_julio_agosto.py` → `experiments/logs/p5_senal_julio_agosto.txt` |

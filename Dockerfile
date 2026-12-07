@@ -1,5 +1,5 @@
 # Nina Willay · imagen para el host (Hugging Face Spaces con SDK Docker, puerto 7860).
-# SIN PROBAR: Docker Desktop no estaba abierto en la Mac de desarrollo. Probar con `docker build`.
+# Probada en local el 7-dic-2026 (Linux, CPU): ambos fronts, la API y un aviso generado con GFS real (experiments/logs/docker_imagen_prueba.txt).
 FROM python:3.10-slim
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1

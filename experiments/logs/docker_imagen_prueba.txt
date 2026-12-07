@@ -1,0 +1,26 @@
+# Imagen Docker del despliegue (deploy/construir_space.sh + Dockerfile), probada en local el 2026-12-07
+# Máquina: 13th Gen Intel(R) Core(TM) i7-13650HX, 20 hilos, sin GPU dentro del contenedor (torch CPU). Imagen: 1.73GB
+
+## Rutas (curl a localhost:7861 → contenedor :7860)
+/api/salud -> 200
+/api/aviso?fecha=2024-07-29 -> 200
+/ -> 200
+/agricultor.html -> 200
+/municipalidad.html -> 200
+/mapa.html -> 200
+/diseno/exploracion-ihc.html -> 200
+/diseno/assets/aviso.js -> 200
+/datos/semaforo.json -> 200
+
+## Aprobación simulada (POST /api/avisos)
+[{"id":1,"creado_utc":"2026-12-07T17:15:29+00:00","fecha_lima":"2024-07-29","distritos":["Marcará"],"texto":"Señal elevada en las lecturas de 13 y 16 h. Evita el uso de fuego.","estado":"aprobado_simulado","canal":"simulado","fuente_aviso":"app/salidas/aviso_2024-07-29.json"}]
+
+## Aviso generado dentro del contenedor (POST /api/generar?fecha=2024-07-30): GFS real de Open-Meteo → núcleo t3c (5 semillas, CPU) → semáforo
+fuente: GFS histórico de Open-Meteo, 2024-07-29 a 2024-07-31
+modelo: U-Net t3c (miembro del ensamble #24), 5 semillas
+horas de señal: {'Marcará': ['2024-07-30 10:00', '2024-07-30 13:00', '2024-07-30 16:00'], 'Carhuaz': ['2024-07-30 16:00'], 'Yungay': ['2024-07-30 16:00']}
+latencia_s: {'gfs': 35.53, 'nucleo': 3.74, 'horas': 72}
+
+## Registro del servidor
+INFO:     172.17.0.1:56148 - "POST /api/avisos HTTP/1.1" 201 Created
+INFO:     172.17.0.1:50788 - "POST /api/generar?fecha=2024-07-30 HTTP/1.1" 200 OK

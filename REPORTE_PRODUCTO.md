@@ -16,7 +16,7 @@ El modelo es una **U-Net residual**: corrige el pronóstico GFS de 27 km interpo
 | Parámetros / tamaño de los pesos | 3 753 358 por semilla · 5 semillas · unos 72 MB |
 | Score en el leaderboard público | **0.52100** para el ensamble #24 completo (`docs/modelo/HISTORIAL_LB.md`). El miembro t3c solo no tiene marcador propio |
 | Score en tu validación local | t3c, una semilla: F2 **0.4717**, F3 **0.4766** (`experiments/oof/f_t3c_s0_log.txt`) |
-| Tiempo de inferencia (72 h de pronóstico, 5 semillas) y hardware | **6.3 s en CPU** y 0.7 s en GPU Apple (MPS), en una Mac de desarrollo (`experiments/logs/p3_latencia.txt`). En un host gratuito será más lento; **[POR MEDIR en el host]** |
+| Tiempo de inferencia (72 h de pronóstico, 5 semillas) y hardware | **6.3 s en CPU** y 0.7 s en GPU Apple (MPS), en una Mac de desarrollo (`experiments/logs/p3_latencia.txt`). Dentro de la imagen Docker del despliegue, en CPU (Intel i7-13650HX): **3.7 s** del modelo y 35.5 s de descarga del GFS (`experiments/logs/docker_imagen_prueba.txt`). En un host gratuito será más lento; **[POR MEDIR en el host]** |
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
