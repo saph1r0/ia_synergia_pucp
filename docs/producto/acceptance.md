@@ -108,52 +108,55 @@ Pruebas automatizadas: `python -m pytest tests/ -v` (8 pasan; la puerta de equiv
 
 **Qué se revisa:** `prototipo/` (Ficha, Mi zona, Parte del día, Mapa vivo) servido por `app/api.py`. Cuando la API responde, el front lee `GET /api/aviso` (salida de `app/producto.py` con el núcleo t3c) y aprueba con `POST /api/avisos` (SQLite). Si se abre con doble clic o con un servidor estático, cae al archivo de 2024 (`prototipo/datos/semaforo.json`) y lo dice en pantalla.
 
-**Cómo se probó:** pruebas automáticas de Sophia (`tests/test_aceptacion.py`), `curl` contra la API local, y recorridos en el navegador a 1440, 390 y 375 px con mediciones por script (desborde, tamaño de letra, alto de los botones). Las capturas no se guardaron; las mediciones se describen en cada fila.
+**Cómo se probó:**
+- Pruebas automáticas de `tests/test_aceptacion.py` (`experiments/logs/pytest_aceptacion_rapidas.txt`, `pytest_aceptacion_lentas.txt`).
+- `curl` contra la API local (`experiments/logs/api_reglas_servidor.txt`).
+- Recorridos en el navegador a 1440, 390 y 375 px, con mediciones por script y la tecla Tab real (`experiments/logs/front_pruebas_navegador.txt`). Las pruebas de navegador que escriben datos usaron una API aislada, con base y avisos en una carpeta temporal.
 
 ### 7.1 Casos críticos del plan
 
 | ID | Estado | Evidencia y pendiente |
 |---|---|---|
-| A1 | **Cumple** | `python app/producto.py --fecha 2024-07-29` y `--fecha 2024-07-15` (`experiments/logs/producto_2024-07-29.txt`, `producto_2024-07-15.txt`). Con la API, Mi zona y Parte del día muestran esas fechas con la etiqueta «Modelo» y la fuente «Salida del modelo (app/producto.py)» (`prototipo/comun.js`, `cargarAvisos` y `origen`). Para el 29-jul, el modelo da las mismas lecturas con señal que el archivo (Marcará y Carhuaz 13 y 16 h; Yungay 16 h). `test_A1` pasa (`experiments/logs/pytest_aceptacion_rapidas.txt`) |
-| A2 | **Parcial** | Front: solo se pueden marcar los distritos con señal (`prototipo/municipalidad.html:181`). Servidor: rechaza un distrito fuera del aviso con 422 (`experiments/logs/api_reglas_servidor.txt`). **No se pudo probar un distrito sin señal:** en los tres avisos generados (15-jul, 29-jul, 7-dic) los tres distritos tienen señal, y `test_A2_el_servidor_no_avisa_distritos_sin_senal` se salta por eso. Es el riesgo D2 (umbrales) |
-| A3 | **Cumple** | `test_A3_ningun_texto_dice_puedes_quemar` y `test_A3_el_servidor_rechaza_texto_que_permite_quemar` pasan; `curl` con «puedes quemar» → 422 (`api_reglas_servidor.txt`). El front bloquea «Revisar y aprobar» con la misma regla. La única aparición en `prototipo/` es la frase que dice que **no** lo dice (`prototipo/index.html:94`) |
-| A4 | **Parcial** | Medición a 375 px en Mi zona (29-jul, Marcará): ancho de página 375 (sin desborde), **0 textos bajo 16 px** y **0 objetivos táctiles bajo 48 px**. Falta la parte humana: que un agricultor lo entienda sin ayuda |
-| A5 | **Cumple** | Tras aprobar, el historial «Historial de aprobaciones simuladas» guarda fecha de registro, día del aviso, distritos, estado «Aprobado · simulado» y texto, en el servidor (`app/salidas/nina.sqlite`, vía `GET /api/historial`) o en el navegador si no hay API. `test_E9` pasa. El sello dice «APROBADO · SIMULADO · NO ENVIADO» |
-| A6 | **Cumple** | Con el aviso en vivo del 7-dic-2026 (`experiments/logs/producto_vivo_2026-12-07.txt`, `fuera_de_temporada: true`), Mi zona, Parte del día y la Ficha muestran «Fuera de temporada…» (`prototipo/comun.js`, `avisosDeEstado`). `test_A6` pasa |
-| A7 | **Parcial** | En la máquina de Sophia la puerta pasa: diferencia máxima 1.3·10⁻⁴ en las 5 semillas, normal y congelado (`experiments/logs/nucleo_verificar.txt`, `nucleo_verificar_congelado.txt`). En esta máquina **no se puede correr**: faltan las referencias `experiments/oof/f_t3c_s0..4.npz` (no están en git ni en `experiments.zip`; `experiments/logs/pytest_aceptacion_lentas.txt`, `FileNotFoundError`). Comparación local congelado frente a data, en GPU: diferencia máxima 7.8·10⁻³ en RH, sobre la tolerancia de 10⁻³ (`experiments/logs/nucleo_congelado_vs_data.txt`) [POR VERIFICAR en CPU]. Sigue abierta D3 (t3c frente al ensamble #24) |
+| A1 | **Cumple** | `python app/producto.py --fecha 2024-07-29` y `--fecha 2024-07-15` (`experiments/logs/producto_2024-07-29.txt`, `producto_2024-07-15.txt`). Con la API, Mi zona y Parte del día muestran esas fechas con la etiqueta «Modelo» (`prototipo/comun.js`, `cargarAvisos` y `origen`). `test_A1` pasa |
+| A2 | **Cumple** | Cálculo: `test_A2_sin_peligro_no_genera_horas_de_senal`. Servidor: `test_A2_el_servidor_rechaza_un_distrito_sin_senal` (aviso de prueba en una carpeta temporal, porque ningún aviso real de jul–ago tiene un distrito sin señal) y `curl` con un distrito fuera del piloto → 422. Front: el distrito sin señal queda deshabilitado («sin señal elevada: no se avisa») y el texto propuesto no lo nombra (`front_pruebas_navegador.txt`). No hay envío real (fase 4), así que nada sale del sistema |
+| A3 | **Cumple** | `test_A3_ningun_texto_dice_puedes_quemar` y `test_A3_el_servidor_rechaza_texto_que_permite_quemar` pasan; `curl` con «puedes quemar» → 422. El front bloquea «Revisar y aprobar» con la misma regla. La única aparición en `prototipo/` dice que **no** lo dice (`prototipo/index.html:94`) |
+| A4 | **Parcial** | Parte técnica cumplida: Mi zona a 375 px sin desborde, **0 textos bajo 16 px y 0 objetivos bajo 48 px**. Falta la parte humana: que un agricultor lo entienda. Guion listo: `docs/producto/prueba_con_personas.md` (T1–T4) |
+| A5 | **Cumple** | El historial guarda fecha de registro, día, distritos, estado «Aprobado · simulado» y texto (servidor `app/salidas/nina.sqlite` o navegador). `test_E9` pasa. Sello «APROBADO · SIMULADO · NO ENVIADO» |
+| A6 | **Cumple** | Aviso en vivo del 7-dic-2026 (`experiments/logs/producto_vivo_2026-12-07.txt`, `fuera_de_temporada: true`): las vistas muestran «Fuera de temporada…» (`avisosDeEstado`). `test_A6` pasa |
+| A7 | **Parcial** | **Técnica, cumplida:** el producto carga `models/f_t3c_s0..4.pt` sin cambios. La puerta oficial pasa en la máquina de Sophia (1.3·10⁻⁴; `experiments/logs/nucleo_verificar.txt`, `nucleo_verificar_congelado.txt`). En esta máquina, el modo del producto (contexto congelado) da lo mismo que el de referencia: 9.2·10⁻⁵ en CPU y GPU (`test_A7_contexto_congelado_igual_a_data`; `experiments/logs/nucleo_a7_local.txt`). La falla anterior de 7.8·10⁻³ venía de TF32 en la GPU; `app/nucleo.py` ahora lo desactiva. La puerta oficial se salta aquí porque faltan `experiments/oof/f_t3c_s0..4.npz` [POR VERIFICAR: repetirla en la máquina de Sophia con el cambio de TF32]. **Lo que falta no es técnico: D3.** El caso pide «los pesos de la submission seleccionada», y la #24 es una mezcla; el producto usa su miembro t3c. Decide el equipo |
 
 ### 7.2 Escenarios de diseño
 
 | ID | Estado | Evidencia y pendiente |
 |---|---|---|
-| E1 | **Parcial** | Mi zona muestra zona, fecha («Aviso para el lunes 29 de julio de 2024»), fuente («Modelo» o «Archivo 2024»), nivel («TARDE PELIGROSA» / «SIN SEÑAL ELEVADA») y acción («Evita hacer fuego en las horas marcadas» + alternativa) sin FFWI ni U/V. Falta la prueba con personas |
-| E2 | **Cumple** | Etiqueta persistente de origen en cada vista (`origen-dato`, `procedencia`). Sin «mañana» relativo: `grep -n "mañana" prototipo/agricultor.html` no da resultados; la palabra solo sale como parte del día (7 y 10 h) en los pines (`prototipo/comun.js:170`) |
-| E3 | **Cumple** | La lectura que falta se marca «—» y no se rellena (`prototipo/comun.js:102`, `falta: true`). Comprobado con el 4-ago-2024 (falta la lectura de 19 h) |
-| E4 | **Cumple** (con D1 en su valor predeterminado) | Nivel bajo: «SIN SEÑAL ELEVADA» + «No significa que no haya peligro» (`prototipo/agricultor.html:170`). Leyendas del mapa: «sin señal elevada» |
-| E5 | **Cumple** | Búsqueda sin resultado: explica la cobertura (Marcará, Carhuaz y Yungay; Arequipa no) y conserva la zona anterior con «Volver al aviso de …» (`prototipo/agricultor.html:83`, `:96`, `:105`) |
-| E6 | **Parcial** | La ubicación es opcional y la lista manual siempre está; si el navegador no tiene geolocalización, lo dice (`prototipo/agricultor.html:116`). No se probó un permiso denegado real |
-| E7 | **Cumple** | Columna «Acierto histórico» (jun 2024 contra el WRF) con la nota «no es la probabilidad de que este aviso acierte» (`prototipo/municipalidad.html:43`). La palabra «confianza» ya no se usa en el front |
-| E8 | **Cumple** | Diálogo de revisión con Día, Distritos, Canal, Datos y Texto; «Volver a editar» conserva el borrador por fecha y ofrece «Usar el texto propuesto» |
-| E9 | **Cumple** | Ver A5: «Aprobado · simulado», «Ninguna fila prueba un envío ni una recepción» |
-| E10 | **Parcial** | Duplicado: «Este aviso ya se registró (…). No se duplica.» (`prototipo/municipalidad.html:203`). Fallo: con un servidor que rechaza el `POST`, aparece «No se registró…», el texto se conserva, el botón pasa a «Reintentar» y no se guarda ninguna fila (probado el 7-dic en el puerto 8766). Falta el canal real (SMS, WhatsApp) |
-| E11 | **Cumple** | Mapa vivo: mismo día, hora y escala; el pie da la versión (miembro t3c, 5 semillas, del ensamble #24) y los límites (FFWI 20/40 sin calibrar; julio y agosto sin WRF) |
-| E12 | **Cumple** | El front habla de lecturas: «Señal elevada en la lectura de 16 h» / «en las lecturas de 13 y 16 h», con concordancia (`NW.lecturasDe`). `test_E12` pasa |
-| E13 | **Parcial** | Quechua y audio en quechua figuran como pendientes de validación (`prototipo/agricultor.html:46`, `:239`). «Escuchar» usa la voz del navegador en español. Falta validar con hablantes de Áncash |
-| E14 | **Cumple** | La última respuesta de la API se guarda en el navegador (`nina-willay-api-cache`). Con la API cortada, la vista dice «Sin conexión con el servidor. Se muestra la última consulta guardada en este navegador (fecha y hora). No es una actualización reciente.» (probado el 7-dic con un servidor de prueba que devolvía 502) |
-| E15 | **Parcial** | A 390 px, las cuatro vistas sin desborde horizontal (antes desbordaban el historial de Parte del día y la tabla del paper en Mapa vivo; arreglado). Foco visible global (`prototipo/base.css:33`). No se recorrió todo con teclado |
-| E16 | **Parcial** | Al pasar del archivo a la API se conservaron cálculo, unidades y estados (mismas lecturas con señal el 29-jul). Falta repetir la revisión cuando cambien los umbrales (D2) |
+| E1 | **Parcial** | Parte técnica cumplida: Mi zona muestra zona, fecha, fuente, nivel y acción, sin FFWI, U/V, WRF ni nombres de red. Un script sobre el texto visible no encuentra esa jerga; la nota al pie se pasó a lenguaje llano. Falta que personas lo reconozcan solas: `prueba_con_personas.md` (T1, T2, T3, T5) |
+| E2 | **Cumple** | Etiqueta de origen persistente («Modelo» / «Archivo 2024»). Sin «mañana» relativo: `grep -n "mañana" prototipo/agricultor.html` no da resultados; la palabra solo sale como parte del día en los pines (`prototipo/comun.js:170`) |
+| E3 | **Cumple** | La lectura que falta se marca «—» y no se rellena (`prototipo/comun.js:102`). Comprobado con el 4-ago-2024 (falta la de 19 h) |
+| E4 | **Cumple** (con D1 en su valor predeterminado) | «SIN SEÑAL ELEVADA» + «No significa que no haya peligro» (`prototipo/agricultor.html:170`); leyendas «sin señal elevada» |
+| E5 | **Cumple** | Búsqueda o ubicación fuera de cobertura: explica que solo cubre Marcará, Carhuaz y Yungay (Arequipa no) y conserva la zona anterior con «Volver al aviso de …». Probado con una ubicación en Arequipa (`front_pruebas_navegador.txt`) |
+| E6 | **Cumple** | Con el permiso de ubicación negado: «No diste permiso para usar tu ubicación. Elige tu distrito en la lista.», y los 3 distritos siguen activos (`front_pruebas_navegador.txt`; código en `prototipo/agricultor.html:116`) |
+| E7 | **Cumple** | Columna «Acierto histórico» (jun 2024 contra el WRF), con «no es la probabilidad de que este aviso acierte» (`prototipo/municipalidad.html:43`). «Confianza» no aparece en el front |
+| E8 | **Cumple** | La revisión muestra Día, Distritos («la lectura de 16 h»), Canal, Datos y Texto. «Volver a editar» conserva el borrador por fecha |
+| E9 | **Cumple** | Ver A5. El historial se titula «Historial de aprobaciones simuladas»: «Ninguna fila prueba un envío ni una recepción» |
+| E10 | **Cumple** | Con el primer envío forzado a fallar: «No se registró. Sin conexión con el servidor. Tu texto sigue aquí…» y el botón «Reintentar». Tras reintentar: 2 POST y **1 sola fila** en el servidor. Al volver: «Este aviso ya se registró (…). No se duplica.» (`front_pruebas_navegador.txt`). El canal real (SMS o WhatsApp) es de la fase 4 |
+| E11 | **Cumple** | Mapa vivo: mismo día, hora y escala; el pie da la versión (t3c, 5 semillas, ensamble #24) y los límites (FFWI 20/40 sin calibrar; jul–ago sin WRF) |
+| E12 | **Cumple** (comportamiento) | Textos por lectura con concordancia («la lectura de 16 h» / «las lecturas de 13 y 16 h»; `NW.lecturasDe`). `test_E12` pasa. La comprensión se confirma con T3 de `prueba_con_personas.md` |
+| E13 | **Cumple** | Lo exigible es que el quechua y el audio sin validar figuren como pendientes y que no haya traducciones con apariencia oficial. Runasimi dice «pendientes de validación con hablantes de Áncash. No mostramos una traducción sin validar» (`prototipo/agricultor.html:46`). «Escuchar» usa la voz del navegador en español y lo dice (`:239`). La validación en sí queda para cuando haya hablantes |
+| E14 | **Cumple** | Con la API cortada (502): «Sin conexión con el servidor. Se muestra la última consulta guardada en este navegador (fecha y hora). No es una actualización reciente.» (`front_pruebas_navegador.txt`) |
+| E15 | **Cumple** | A 390 px, ancho 390 en las cuatro vistas. Teclado (Tab real): todos los controles con anillo visible en Parte del día (17), Mi zona (16), Ficha (27) y los primeros 20 del Mapa vivo, en orden lógico y sin trampas de foco. En Parte del día cada control queda a la vista al recibir el foco (`front_pruebas_navegador.txt`; `prototipo/base.css:33`, `prototipo/estilo.css:150`) |
+| E16 | **Cumple** | Archivo frente a producto en los mismos días (15 y 29 jul 2024): **30/30 lecturas con el mismo nivel** (18/18 en las horas de quema) y la misma RH, T y viento salvo ±1 (`experiments/e16_archivo_vs_producto.py`, `experiments/logs/e16_archivo_vs_producto.txt`). Selección, unidades y estados se recorrieron de nuevo en E2–E15. Hay que repetirlo si cambian los umbrales (D2) |
 
 ### 7.3 Calidad visual
 
 | ID | Estado | Evidencia y pendiente |
 |---|---|---|
-| Q1 | **Cumple** | `grep border-left prototipo/*.css`: solo filetes de 1 px entre columnas y el divisor de la cortina; ningún bloque redondeado con barra lateral. `.nota-paper` usa borde completo |
-| Q2 | **Parcial** | Las cifras del paper van en tablas con unidad y fuente (`prototipo/perfil.js`, `#pp-cifras` en `mapa.html`). En Mi zona, «¿Por qué?» mantiene cifras grandes (humedad, viento) por legibilidad rural |
-| Q3 | **Cumple** | Cada nivel lleva palabra («Rojo», «Ámbar», «Sin»), una marca dibujada (`marca()`, medidor de dos segmentos) y color |
-| Q4 | **Cumple** | Ver A4: Mi zona a 375 px sin textos bajo 16 px ni objetivos bajo 48 px. Parte del día (vista institucional) usa filas de 44 px, como permite el criterio |
-| Q5 | **Parcial** | `.figura` combina borde y sombra (`prototipo/estilo.css:27`) |
-| Q6 | **Cumple** | Contraste WCAG calculado de las tintas: tinta 15.4:1, tinta-2 8.0:1, tinta-3 5.1:1 sobre el fondo; blanco sobre rojo 4.7:1; texto sobre ámbar 7.1:1 |
-| Q7 | **Cumple** | Estados vacío («Todavía no hay aprobaciones registradas», «Sin lecturas»), error (sin conexión, envío rechazado), deshabilitado con motivo escrito |
+| Q1 | **Cumple** | `grep border-left prototipo/*.css`: solo filetes de 1 px entre columnas y el divisor de la cortina; ningún bloque redondeado con barra lateral |
+| Q2 | **Cumple** | Las cifras van en tablas con unidad y fuente: tabla por zona y `#pp-cifras` del Mapa vivo, `cifras-corte` de la Ficha y «¿Por qué?» de Mi zona. Se quitó el bloque de cifras grandes del Mapa (repetía la tabla por zona) y su CSS `.cifras` |
+| Q3 | **Cumple** | Cada nivel lleva palabra («Rojo», «Ámbar», «Sin»), una marca dibujada (`marca()`) y color |
+| Q4 | **Cumple** | Ver A4. Parte del día (vista institucional) usa filas de 44 px, como permite el criterio |
+| Q5 | **Cumple** | Una sola forma de elevación por nivel: `.figura` queda con borde, sin sombra; `.ventana` de la Ficha y `dialog` quedan con sombra, sin borde |
+| Q6 | **Cumple** | Contraste WCAG de las tintas: tinta 15.4:1, tinta-2 8.0:1, tinta-3 5.1:1 sobre el fondo; blanco sobre rojo 4.7:1; texto sobre ámbar 7.1:1 |
+| Q7 | **Cumple** | Estados vacío («Todavía no hay aprobaciones registradas», «Sin lecturas»), error (sin conexión, envío rechazado) y deshabilitado con el motivo escrito |
 | Q8 | **Cumple** | «Revisar y aprobar», «Aprobar (simulado)», «Volver a editar», «Reintentar», «Usar el texto propuesto», «Descargar CSV» |
 | Q9 | **Cumple** | `::selection`, `caret-color` y `scrollbar-color` con el tema (`prototipo/base.css:29`, `:31`, `:105`) |
 | Q10 | **Cumple** | Transiciones cortas; `prefers-reduced-motion` las anula en todas las vistas (`prototipo/base.css`, al final). «Reproducir el día» solo corre si se pulsa |
@@ -162,10 +165,20 @@ Pruebas automatizadas: `python -m pytest tests/ -v` (8 pasan; la puerta de equiv
 
 | Grupo | Total | Cumple | Parcial | No cumple | Pendiente |
 |---|---|---|---|---|---|
-| Plan (A1–A7) | 7 | 4 | 3 | 0 | 0 |
-| Escenarios (E1–E16) | 16 | 9 | 7 | 0 | 0 |
-| Calidad visual (Q1–Q10) | 10 | 8 | 2 | 0 | 0 |
+| Plan (A1–A7) | 7 | 5 | 2 | 0 | 0 |
+| Escenarios (E1–E16) | 16 | 15 | 1 | 0 | 0 |
+| Calidad visual (Q1–Q10) | 10 | 10 | 0 | 0 | 0 |
 
-Pruebas automáticas en esta rama (7-dic): `python -m pytest tests/ -m "not lenta" -v` → 9 pasan, 1 se salta (A2 en el servidor, porque no hay día sin señal). `-m lenta` → la forma del núcleo pasa; A7 falla en esta máquina porque faltan las referencias OOF (ver A7). Las pruebas escriben en una base temporal y no tocan `app/salidas/nina.sqlite`.
+**Los tres Parcial no se pueden cerrar con código:**
+- **A4 y E1** necesitan personas de la zona. El guion está en `docs/producto/prueba_con_personas.md`.
+- **A7** necesita la decisión D3 (t3c o la mezcla #24) y repetir la puerta oficial donde están las referencias OOF.
 
-Lo que no cierra el front y depende del equipo: **D1** (texto del nivel bajo; se usa «Sin señal elevada en estas lecturas»), **D2** (umbrales: todos los días de julio y agosto tienen señal en al menos un distrito), **D3** (t3c o el ensamble #24) y la validación con personas (E1, A4, E13).
+**Pruebas automáticas en esta rama:**
+- `python -m pytest tests/ -m "not lenta" -v`: 10 pasan y 1 se salta (el caso A2 con datos reales, porque no hay día sin señal; lo cubre la prueba con aviso de prueba).
+- `-m lenta`: 2 pasan (congelado = data y forma de la salida) y 1 se salta (la puerta oficial A7, porque faltan las referencias en esta máquina).
+- Las pruebas escriben en una base temporal.
+
+**Decisiones abiertas del equipo:**
+- **D1:** texto del nivel bajo; se usa «Sin señal elevada en estas lecturas».
+- **D2:** umbrales; todos los días de jul–ago tienen señal en algún distrito.
+- **D3:** t3c o la mezcla #24.
