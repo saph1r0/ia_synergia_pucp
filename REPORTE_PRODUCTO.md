@@ -22,7 +22,7 @@ El modelo es una **U-Net residual**: corrige el pronóstico GFS de 27 km interpo
 
 Usuario final: **agricultor o ganadero** de Marcará y Yungay (Áncash) que quema pasto o rastrojo entre julio y octubre para preparar su tierra. Hoy decide si quema sin información sobre cuándo el fuego se escapa, porque el pronóstico gratuito no muestra el peligro local: en junio de 2024, el GFS no detectó ninguna hora de peligro en Marcará, Carhuaz ni Yungay (0 %). Con el producto recibe, la tarde anterior, un aviso por zona que dice qué horas tienen señal elevada, con una alternativa.
 
-Cliente que paga: la **oficina de gestión del riesgo de desastres de la Municipalidad Provincial de Carhuaz** [POR VERIFICAR: nombre exacto de la oficina y del cargo]. Decide qué distritos reciben aviso y dónde enviar brigada. El producto le muestra las zonas, el texto propuesto, la confianza y un registro de lo aprobado. **No hay usuarios entrevistados ni validados**; los perfiles son una hipótesis del equipo.
+Cliente que paga: la **oficina de gestión del riesgo de desastres de la Municipalidad Provincial de Carhuaz** [POR VERIFICAR: nombre exacto de la oficina y del cargo]. Decide qué distritos reciben aviso y dónde enviar brigada. El producto le muestra las zonas, el texto propuesto, el acierto histórico de cada zona (junio de 2024 contra el WRF; no es la probabilidad de que un aviso acierte) y un registro de lo aprobado. **No hay usuarios entrevistados ni validados**; los perfiles son una hipótesis del equipo.
 
 ## 3. ¿Cuál es la propuesta de valor del producto?
 
@@ -38,7 +38,10 @@ Una app de clima muestra temperatura y lluvia. Nina Willay responde a una pregun
 2. **Modelo:** `app/nucleo.py` (`predecir_t3c_congelado`) normaliza con constantes congeladas del train (`models/t3c_contexto.npz`) y corre las 5 semillas. No necesita la carpeta de datos.
 3. **Indicador:** `app/producto.py` calcula el índice de peligro FFWI en cada celda de 3 km y clasifica en verde, ámbar y rojo (cortes 20 y 40, **sin calibrar**). Por zona toma el percentil 75 de sus celdas.
 4. **Aviso:** para cada distrito piloto, mira las lecturas de 10, 13 y 16 h de Lima. Si alguna tiene señal elevada, el texto lo dice con esa hora; si no, indica que no hay señal elevada en esas lecturas. No inventa intervalos continuos.
-5. **Producto:** la API (`app/api.py`) entrega el aviso; la vista del agricultor (`output/diseno/v2/mi-zona.html`) lo muestra en el teléfono, y la vista de la municipalidad permite revisarlo y registrar la aprobación. Esa aprobación queda como **simulada**: no se envía nada.
+5. **Producto:** la API (`app/api.py`) entrega el aviso y sirve la interfaz `prototipo/`. **Mi zona** (`agricultor.html`) lo muestra en el teléfono; **Parte del día** (`municipalidad.html`) permite revisarlo, editar el texto y registrar la aprobación (queda como **simulada**); **Mapa vivo** (`mapa.html`) compara el GFS con el modelo el mismo día y hora. Si la API no responde, la interfaz muestra la última consulta guardada y lo dice.
+6. **Canal:** `app/canal_telegram.py` toma el aviso que la municipalidad aprobó y lo manda por Telegram con un enlace a Mi zona por distrito. Antes de enviar vuelve a aplicar las reglas (solo distritos con señal; nunca un texto que permita quemar) y no envía dos veces el mismo aviso. **Todavía no se envió ningún mensaje real**: falta el token del bot (`experiments/logs/f4_telegram_prueba.txt`).
+
+**Verificación:** la lista de aceptación (`docs/producto/acceptance.md` §7) tiene 33 casos; 32 cumplen con evidencia (pruebas automáticas, `curl` y recorridos en el navegador a 375, 390 y 1440 px). El que falta, E1 (que un agricultor entienda el aviso solo), requiere personas reales.
 
 No usamos LLM. El texto se escribe con plantillas, para que ninguna cifra la cambie un generador de lenguaje.
 
@@ -50,9 +53,9 @@ No usamos LLM. El texto se escribe con plantillas, para que ninguna cifra la cam
 - **Diciembre a abril está fuera de temporada**: el modelo se entrenó con febrero a junio. El aviso lo marca así.
 - **Zonas aproximadas**: cajas de ±0.06° (~13 km) alrededor de coordenadas aproximadas [POR VERIFICAR]. No son límites distritales.
 - **No da lluvia, ráfagas ni humedad del combustible.** La velocidad del viento se deriva de U y V.
-- **Sin validación con usuarios**: no hay entrevistas ni pruebas con agricultores. La claridad de los textos no está probada.
+- **Sin validación con usuarios**: no hay entrevistas ni pruebas con agricultores. La claridad de los textos no está probada. El guion de 5 minutos por persona está listo (`docs/producto/prueba_con_personas.md`); no se simuló.
 - **Quechua y audio pendientes** de validación por hablantes. No hay traducción generada.
-- **Sin envío real**: el aviso se prepara y se aprueba, pero no se envía. El canal (WhatsApp o Telegram) queda como siguiente paso.
+- **Sin envío real todavía**: el canal de Telegram está programado y probado sin red, pero no ha enviado mensajes (falta el token). WhatsApp Cloud API es el siguiente paso.
 - **Arequipa fuera de cobertura**: el dominio es Áncash / Cordillera Blanca.
 - **Base de datos**: el esquema de Supabase está aplicado en local, con RLS, y la prueba de operador pasa (`experiments/logs/p6_operador_supabase.txt`). El proyecto remoto no está creado todavía; sin Supabase configurado, los registros van a SQLite local.
 - **Despliegue**: **[POR COMPLETAR]** tras elegir el host.

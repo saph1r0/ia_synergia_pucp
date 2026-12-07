@@ -3,7 +3,7 @@
 **Equipo SynergIA · Hackathon IA PUCP 2026**
 Video pitch: **[POR COMPLETAR]** · Producto desplegado: **[POR COMPLETAR]** · Integrantes: **[POR COMPLETAR]**
 
-Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. Prepara el aviso para que la municipalidad lo revise, lo apruebe y, más adelante, lo envíe. **Esta versión no envía mensajes a nadie.**
+Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. Prepara el aviso para que la municipalidad lo revise y lo apruebe, y lo puede enviar por Telegram. **Por defecto no envía mensajes a nadie**: el envío solo ocurre con un token de bot configurado y la orden `--enviar`.
 
 El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global GFS (27 km) en humedad, temperatura y viento a 3 km, por hora, en el dominio de la Cordillera Blanca. Aquí corre el **miembro t3c** del ensamble #24 con sus 5 semillas (`models/f_t3c_s0..4.pt`). Ver [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) para cifras, límites y decisiones.
 
@@ -20,6 +20,7 @@ El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global
 | `app/gfs_forecast.py` | Descarga el GFS de Open-Meteo (solo entrada, nunca para entrenar). |
 | `app/api.py` | Capa HTTP (FastAPI): aviso, generación en vivo, inicio de sesión del operador, aprobación e historial. Sirve la interfaz. |
 | `app/almacen.py` | Guarda avisos en SQLite (por defecto) o en Supabase (con `SUPABASE_URL` y `SUPABASE_SERVICE_KEY`). |
+| `app/canal_telegram.py` | Mensaje diario (F4): envía por Telegram el aviso ya aprobado, con enlace a Mi zona. Sin token solo lo muestra. |
 | `prototipo/` | Interfaz del pitch: Ficha (`index.html`), Mi zona (`agricultor.html`, teléfono), Parte del día (`municipalidad.html`) y Mapa vivo (`mapa.html`). |
 | `output/diseno/v2/` | Maqueta IHC: `exploracion-ihc.html` (institucional) y `mi-zona.html`. La API la sirve en `/diseno/`. |
 | `models/` | Pesos de las 5 semillas de t3c y el contexto congelado. |
@@ -60,6 +61,13 @@ python -m pytest tests/ -v -m "not lenta"      # pruebas rápidas
 
 El núcleo verificado tiene diferencia máxima de 1.3·10⁻⁴ frente a las predicciones de entrenamiento (`experiments/logs/nucleo_verificar.txt`).
 
+Mensaje por Telegram (opcional; requiere `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en `.env`, ver `.env.example`):
+
+```bash
+python -m app.canal_telegram --fecha 2024-07-29            # muestra el mensaje del aviso aprobado; no envía
+python -m app.canal_telegram --fecha 2024-07-29 --enviar   # lo envía (una sola vez por aviso)
+```
+
 ## Límites que debes conocer
 
 - **Los umbrales no están calibrados** (D2). El semáforo usa FFWI con cortes 20 y 40, tomados como ilustrativos. Con ellos hay señal elevada en 46.5 % de las lecturas de julio–agosto en Marcará (46 de 99; Carhuaz 45.5 %, Yungay 36.4 %; `experiments/logs/p5_senal_julio_agosto.txt`). Un aviso que sale casi todos los días pierde credibilidad; por eso la interfaz lo rotula como «umbrales por calibrar».
@@ -69,7 +77,7 @@ El núcleo verificado tiene diferencia máxima de 1.3·10⁻⁴ frente a las pre
 - **Las zonas son aproximadas** (cajas de ±0.06°, ~13 km) y no son límites distritales. Las coordenadas están por verificar.
 - **No da lluvia, ráfagas ni humedad del combustible.** La velocidad del viento se deriva de U y V.
 - **Quechua y audio:** pendientes de validación con hablantes. No hay traducción generada.
-- **Sin envío real**: una aprobación queda registrada como `aprobado_simulado`. Ningún mensaje sale del sistema.
+- **Sin envío real todavía**: una aprobación queda registrada como `aprobado_simulado`. El canal de Telegram está listo, pero no ha enviado mensajes (falta el token).
 
 ## Datos y reentrenamiento
 
@@ -93,7 +101,9 @@ Ninguna clave va en el código. Ver `.env.example`. Con Supabase: `SUPABASE_URL`
 |---|---|
 | Modelo t3c en local, sin `data/` | Hecho (puerta de equivalencia pasa) |
 | Aviso de punta a punta desde GFS real | Hecho (`app/producto.py`) |
-| Vista del agricultor («Mi zona») | Hecha; verificada en 375 y 1440 px (`experiments/logs/p4_mi_zona_check.txt`) |
+| Interfaz del pitch (`prototipo/`: Ficha, Mi zona, Parte del día, Mapa vivo) | Hecha y conectada a la API; verificada en 375, 390 y 1440 px y con teclado (`experiments/logs/front_pruebas_navegador.txt`, capturas en `experiments/figs/capturas_2026-12-07/`) |
+| Lista de aceptación (`docs/producto/acceptance.md` §7) | 32 de 33 casos cumplen. Falta E1: prueba con personas (`docs/producto/prueba_con_personas.md`) |
+| Canal de Telegram (F4) | Hecho y probado sin red (`experiments/logs/f4_telegram_prueba.txt`). **Falta el token** para la demo |
 | Aprobación simulada y historial | Hechos en SQLite local |
 | Supabase local | Migración aplicada, RLS activa, operador probado de punta a punta (`experiments/logs/p6_operador_supabase.txt`) |
 | Supabase remoto | **Pendiente**: requiere `npx supabase login` y el *project ref* |
