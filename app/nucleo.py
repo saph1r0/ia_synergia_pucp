@@ -173,6 +173,14 @@ def predecir_t3c_congelado(X_norte, tiempos, pesos=None, contexto_path=None):
 def _verificar_con(contexto: str, ruta_datos: str | None = None, prefijo: str = "") -> int:
     """Con test.npz (fila 0 = norte, como el producto), el núcleo debe reproducir test_P de
     experiments/oof/f_t3c_s{s}.npz, hora a hora. Devuelve 0 si pasa."""
+    refs = [EXPERIMENTOS / "oof" / f"f_t3c_s{s}.npz" for s in range(5)]
+    faltan = [str(r.relative_to(RAIZ)) for r in refs if not r.exists()]
+    if faltan:
+        # Las referencias salen del entrenamiento final de t3c (no están en el repo: experiments/oof/ se ignora).
+        print("No se puede verificar: faltan las predicciones de referencia " + ", ".join(faltan)
+              + ". Salen del entrenamiento final de t3c (Kaggle, train/kaggle_cola.ipynb) junto con"
+              " models/f_t3c_s*.pt: copiarlas de quien lo entrenó. Además se necesita data/test.npz.")
+        return 2
     te = np.load(D.find("test.npz", ruta_datos))
     X_raw, t_raw = te["X"].astype(np.float32), te["times"].astype(str)
     mapa = {t: i for i, t in enumerate(t_raw)}

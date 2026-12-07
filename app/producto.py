@@ -48,7 +48,8 @@ def _lima(tutc: str) -> datetime:
 
 def semaforo_zonas(Y: np.ndarray, tiempos) -> dict:
     """Y (n,70,35,4) en unidades físicas, fila 0 = sur. Devuelve nivel por zona y hora de Lima."""
-    lats, lons = nucleo.geometria()["wrf_lats"], nucleo.geometria()["wrf_lons"]  # sin data/
+    geo = nucleo.geometria()  # sin data/
+    lats, lons = geo["wrf_lats"], geo["wrf_lons"]
     F = ffwi(Y[..., 0], Y[..., 1], Y[..., 2], Y[..., 3])
     C = clase(F)                                                  # (n,70,35) 0/1/2
     horas_lima = [_lima(t) for t in tiempos]

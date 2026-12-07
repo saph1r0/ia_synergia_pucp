@@ -1,7 +1,7 @@
 # CLAUDE.md · SynergIA · Hackathon IA PUCP 2026
 
 > Contexto mínimo para cada sesión. El detalle se consulta **bajo demanda** (ver §5); no se vuelca aquí.
-> Ramas del producto: `feat/product-mau` (base) y `feat/soph123` (plan y prototipo). Última actualización: 2026-12-06.
+> **Rama de trabajo: `feat/mau-sophi`** = producto de `feat/soph123` + modelo de `feat/product-mau` (iteraciones hasta la 180, envíos #25 y #26). De aquí parten el producto y las próximas iteraciones del modelo. Última actualización: 2026-12-06.
 > **Fuente de verdad del producto: `docs/producto/plan.md`.** El porqué (problema, usuarios, venta): `docs/producto/abordaje-problema-friccion-venta.md`.
 
 > **Actualización de diseño, 6-dic:** el usuario eligió `output/diseno/v2/exploracion-ihc.html` como base institucional, con el mapa refinado. Las demás propuestas generadas fueron eliminadas. La vista del usuario final queda pendiente; no reutilizar Consulta guiada, descartada. Ver `docs/producto/ESTADO_DISENO.md`. Las referencias al prototipo de Sophia más abajo son antecedentes, no la selección visual vigente.
@@ -10,7 +10,7 @@
 1. **Explicar en lenguaje claro.** Cada término técnico (RMSE, U-Net, GFS, WRF, FFWI…) se explica en una frase sencilla la primera vez.
 2. **Cero datos inventados.** Toda cifra del repo lleva su ruta. Toda cifra externa lleva su fuente. Lo no comprobado se marca **[SUPUESTO]** o **[POR VERIFICAR]**. Si falta un dato, se pregunta.
 3. **Pedir confirmación antes de** acciones destructivas o costosas: subir a Kaggle (10 por día), borrar o sobrescribir pesos en `models/`, `push`, `merge`, reescribir `README.md` o `REPORTE_PRODUCTO.md`, o lanzar entrenamientos largos.
-4. **No se programa sin un plan aprobado** (`docs/producto/plan.md`). Flujo: plan → prototipo → `docs/producto/acceptance.md` → backend → construcción → despliegue. **Fase actual: prototipo** (`prototipo/`, HTML estático; aún sin backend ni el modelo conectado).
+4. **No se programa sin un plan aprobado** (`docs/producto/plan.md`). Flujo: plan → prototipo → `docs/producto/acceptance.md` → backend → construcción → despliegue. **Fase actual: construcción y despliegue** (backend `app/` con el núcleo conectado y probado en local; falta desplegar).
 5. **Datos del prototipo:** solo salidas reales del modelo (`prototipo/datos/semaforo.json`, generado por `experiments/p2_zonas_piloto.py`), con la etiqueta de su origen. Nada de números inventados en pantallas.
 
 ## 1. Reglas duras del reto (bases v1.3; incumplirlas descalifica)
@@ -22,7 +22,7 @@
 ## 2. Estado real (verificado el 6-dic)
 | Pieza | Estado | Dónde |
 |---|---|---|
-| Modelo (Kaggle) | Ensamble #24 (U-Net, FNO y núcleos lineales). **LB público 0.52100**. El producto usa solo el miembro **t3c** (5 semillas), no el ensamble completo | `docs/modelo/HISTORIAL_LB.md`, `submissions/sub_24*.json` |
+| Modelo (Kaggle) | Mejor: ensamble #24 (U-Net, FNO y núcleos lineales), **LB público 0.52100**. #25 (0.52082) y #26 (0.52061) mejoraron la validación pero no el LB. El producto usa solo el miembro **t3c** (5 semillas), no el ensamble completo | `docs/modelo/HISTORIAL_LB.md`, `submissions/sub_24*.json` |
 | Núcleo sin `data/` | **Hecho.** `predecir()` con contexto congelado; reproduce las predicciones de referencia (máx |Δ| 1.1·10⁻⁴). Latencia en CPU: 6.3 s para 72 h y 5 semillas, en una Mac | `app/nucleo.py`, `models/t3c_contexto.npz`, `experiments/logs/nucleo_verificar_congelado_refactor.txt`, `experiments/logs/p3_latencia.txt` |
 | Producto (punta a punta) | **Hecho en local.** GFS → núcleo → semáforo por zona → aviso. Generación en vivo con `POST /api/generar` | `app/producto.py`, `app/semaforo.py`, `app/reglas.py`, `app/avisos.py`, `app/api.py` |
 | Interfaz | «Mi zona» (agricultor, teléfono) verificada en 375 y 1440 px. Vista institucional con aprobación | `output/diseno/v2/mi-zona.html`, `output/diseno/v2/exploracion-ihc.html`, `experiments/logs/p4_mi_zona_check.txt` |
@@ -78,7 +78,7 @@
 | `docs/producto/analisis/producto_problemas_soluciones.md` | Problemas de Áncash y soluciones existentes (CONAF, ABT, FWI, AFDRS) |
 | `docs/producto/analisis/producto_repos_comparacion.md` | Repos abiertos de incendios y heladas, comparados con el nuestro |
 | `docs/producto/analisis/producto_analisis_economico.md` | Costo de cada problema y rendimiento de cada solución |
-| `docs/modelo/registor.md` · `HISTORIAL_LB.md` · `MODELO_17.md` | Historial del modelo (solo si se toca el modelo) |
+| `docs/modelo/registor.md` · `HISTORIAL_LB.md` · `MODELO_17.md` | Historial del modelo (solo si se toca el modelo). Las iteraciones nuevas se registran en `docs/modelo/registor.md` (antes `experiments/registor.md`); colas en `experiments/colas/`, recetas de envío en `submissions/*.json` |
 | `docs/producto/CONTEXTO_SYNERGIA.md` | Contexto largo del 29-nov (parcialmente desactualizado) |
 
 ## 6. Convenciones

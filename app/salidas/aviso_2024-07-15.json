@@ -1,0 +1,2002 @@
+{
+  "fuente": "GFS histórico de Open-Meteo, 2024-07-14 a 2024-07-16",
+  "modelo": "U-Net t3c (miembro del ensamble #24), 5 semillas",
+  "fecha_lima": "2024-07-15",
+  "fuera_de_temporada": false,
+  "latencia_s": {
+    "gfs": 29.74,
+    "nucleo": 1.56,
+    "horas": 72
+  },
+  "zonas": {
+    "Marcará": [
+      {
+        "hora_utc": "2024071400",
+        "hora_lima": "2024-07-13 19:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.37,
+        "rh_mediana": 69.7,
+        "t_c_mediana": 7.1,
+        "viento_kmh_mediana": 2.7
+      },
+      {
+        "hora_utc": "2024071401",
+        "hora_lima": "2024-07-13 20:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.77,
+        "rh_mediana": 72.1,
+        "t_c_mediana": 10.9,
+        "viento_kmh_mediana": 3.7
+      },
+      {
+        "hora_utc": "2024071402",
+        "hora_lima": "2024-07-13 21:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.83,
+        "rh_mediana": 72.6,
+        "t_c_mediana": 10.4,
+        "viento_kmh_mediana": 3.7
+      },
+      {
+        "hora_utc": "2024071403",
+        "hora_lima": "2024-07-13 22:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.17,
+        "rh_mediana": 71.0,
+        "t_c_mediana": 9.9,
+        "viento_kmh_mediana": 2.4
+      },
+      {
+        "hora_utc": "2024071404",
+        "hora_lima": "2024-07-13 23:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.08,
+        "rh_mediana": 69.4,
+        "t_c_mediana": 9.4,
+        "viento_kmh_mediana": 2.4
+      },
+      {
+        "hora_utc": "2024071405",
+        "hora_lima": "2024-07-14 00:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.69,
+        "rh_mediana": 67.4,
+        "t_c_mediana": 8.9,
+        "viento_kmh_mediana": 3.0
+      },
+      {
+        "hora_utc": "2024071406",
+        "hora_lima": "2024-07-14 01:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.52,
+        "rh_mediana": 65.4,
+        "t_c_mediana": 8.7,
+        "viento_kmh_mediana": 3.8
+      },
+      {
+        "hora_utc": "2024071407",
+        "hora_lima": "2024-07-14 02:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.04,
+        "rh_mediana": 63.8,
+        "t_c_mediana": 8.1,
+        "viento_kmh_mediana": 4.6
+      },
+      {
+        "hora_utc": "2024071408",
+        "hora_lima": "2024-07-14 03:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.94,
+        "rh_mediana": 60.6,
+        "t_c_mediana": 7.6,
+        "viento_kmh_mediana": 5.3
+      },
+      {
+        "hora_utc": "2024071409",
+        "hora_lima": "2024-07-14 04:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.28,
+        "rh_mediana": 59.5,
+        "t_c_mediana": 7.5,
+        "viento_kmh_mediana": 5.5
+      },
+      {
+        "hora_utc": "2024071410",
+        "hora_lima": "2024-07-14 05:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.08,
+        "rh_mediana": 55.4,
+        "t_c_mediana": 7.6,
+        "viento_kmh_mediana": 7.3
+      },
+      {
+        "hora_utc": "2024071411",
+        "hora_lima": "2024-07-14 06:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.8,
+        "rh_mediana": 53.7,
+        "t_c_mediana": 7.6,
+        "viento_kmh_mediana": 8.8
+      },
+      {
+        "hora_utc": "2024071412",
+        "hora_lima": "2024-07-14 07:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.36,
+        "rh_mediana": 55.0,
+        "t_c_mediana": 9.0,
+        "viento_kmh_mediana": 10.0
+      },
+      {
+        "hora_utc": "2024071413",
+        "hora_lima": "2024-07-14 08:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.63,
+        "rh_mediana": 48.8,
+        "t_c_mediana": 11.9,
+        "viento_kmh_mediana": 9.0
+      },
+      {
+        "hora_utc": "2024071414",
+        "hora_lima": "2024-07-14 09:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.66,
+        "rh_mediana": 44.0,
+        "t_c_mediana": 13.4,
+        "viento_kmh_mediana": 8.5
+      },
+      {
+        "hora_utc": "2024071415",
+        "hora_lima": "2024-07-14 10:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.32,
+        "rh_mediana": 39.6,
+        "t_c_mediana": 14.8,
+        "viento_kmh_mediana": 7.7
+      },
+      {
+        "hora_utc": "2024071416",
+        "hora_lima": "2024-07-14 11:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.48,
+        "rh_mediana": 35.9,
+        "t_c_mediana": 16.0,
+        "viento_kmh_mediana": 6.1
+      },
+      {
+        "hora_utc": "2024071417",
+        "hora_lima": "2024-07-14 12:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.16,
+        "rh_mediana": 35.2,
+        "t_c_mediana": 17.0,
+        "viento_kmh_mediana": 5.6
+      },
+      {
+        "hora_utc": "2024071418",
+        "hora_lima": "2024-07-14 13:00",
+        "nivel": "verde",
+        "ffwi_mediana": 10.96,
+        "rh_mediana": 33.3,
+        "t_c_mediana": 17.8,
+        "viento_kmh_mediana": 8.5
+      },
+      {
+        "hora_utc": "2024071419",
+        "hora_lima": "2024-07-14 14:00",
+        "nivel": "verde",
+        "ffwi_mediana": 15.06,
+        "rh_mediana": 32.9,
+        "t_c_mediana": 18.2,
+        "viento_kmh_mediana": 11.4
+      },
+      {
+        "hora_utc": "2024071420",
+        "hora_lima": "2024-07-14 15:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 21.12,
+        "rh_mediana": 32.8,
+        "t_c_mediana": 18.0,
+        "viento_kmh_mediana": 15.7
+      },
+      {
+        "hora_utc": "2024071421",
+        "hora_lima": "2024-07-14 16:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 23.64,
+        "rh_mediana": 35.3,
+        "t_c_mediana": 17.1,
+        "viento_kmh_mediana": 19.7
+      },
+      {
+        "hora_utc": "2024071422",
+        "hora_lima": "2024-07-14 17:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 20.31,
+        "rh_mediana": 36.0,
+        "t_c_mediana": 16.3,
+        "viento_kmh_mediana": 16.1
+      },
+      {
+        "hora_utc": "2024071423",
+        "hora_lima": "2024-07-14 18:00",
+        "nivel": "verde",
+        "ffwi_mediana": 10.65,
+        "rh_mediana": 38.9,
+        "t_c_mediana": 14.4,
+        "viento_kmh_mediana": 8.5
+      },
+      {
+        "hora_utc": "2024071500",
+        "hora_lima": "2024-07-14 19:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.53,
+        "rh_mediana": 60.9,
+        "t_c_mediana": 7.6,
+        "viento_kmh_mediana": 2.3
+      },
+      {
+        "hora_utc": "2024071501",
+        "hora_lima": "2024-07-14 20:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.62,
+        "rh_mediana": 61.5,
+        "t_c_mediana": 11.8,
+        "viento_kmh_mediana": 3.8
+      },
+      {
+        "hora_utc": "2024071502",
+        "hora_lima": "2024-07-14 21:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.2,
+        "rh_mediana": 65.4,
+        "t_c_mediana": 10.9,
+        "viento_kmh_mediana": 3.5
+      },
+      {
+        "hora_utc": "2024071503",
+        "hora_lima": "2024-07-14 22:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.64,
+        "rh_mediana": 65.3,
+        "t_c_mediana": 10.2,
+        "viento_kmh_mediana": 2.6
+      },
+      {
+        "hora_utc": "2024071504",
+        "hora_lima": "2024-07-14 23:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.47,
+        "rh_mediana": 64.5,
+        "t_c_mediana": 9.4,
+        "viento_kmh_mediana": 3.7
+      },
+      {
+        "hora_utc": "2024071505",
+        "hora_lima": "2024-07-15 00:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.65,
+        "rh_mediana": 63.2,
+        "t_c_mediana": 8.9,
+        "viento_kmh_mediana": 3.9
+      },
+      {
+        "hora_utc": "2024071506",
+        "hora_lima": "2024-07-15 01:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.91,
+        "rh_mediana": 60.6,
+        "t_c_mediana": 8.2,
+        "viento_kmh_mediana": 5.2
+      },
+      {
+        "hora_utc": "2024071507",
+        "hora_lima": "2024-07-15 02:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.32,
+        "rh_mediana": 54.4,
+        "t_c_mediana": 7.8,
+        "viento_kmh_mediana": 7.3
+      },
+      {
+        "hora_utc": "2024071508",
+        "hora_lima": "2024-07-15 03:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.89,
+        "rh_mediana": 50.2,
+        "t_c_mediana": 7.7,
+        "viento_kmh_mediana": 8.7
+      },
+      {
+        "hora_utc": "2024071509",
+        "hora_lima": "2024-07-15 04:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.77,
+        "rh_mediana": 50.7,
+        "t_c_mediana": 7.5,
+        "viento_kmh_mediana": 8.9
+      },
+      {
+        "hora_utc": "2024071510",
+        "hora_lima": "2024-07-15 05:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.38,
+        "rh_mediana": 53.5,
+        "t_c_mediana": 7.3,
+        "viento_kmh_mediana": 8.3
+      },
+      {
+        "hora_utc": "2024071511",
+        "hora_lima": "2024-07-15 06:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.31,
+        "rh_mediana": 54.5,
+        "t_c_mediana": 7.2,
+        "viento_kmh_mediana": 8.3
+      },
+      {
+        "hora_utc": "2024071512",
+        "hora_lima": "2024-07-15 07:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.55,
+        "rh_mediana": 55.6,
+        "t_c_mediana": 8.1,
+        "viento_kmh_mediana": 9.5
+      },
+      {
+        "hora_utc": "2024071513",
+        "hora_lima": "2024-07-15 08:00",
+        "nivel": "verde",
+        "ffwi_mediana": 10.14,
+        "rh_mediana": 52.7,
+        "t_c_mediana": 10.6,
+        "viento_kmh_mediana": 10.4
+      },
+      {
+        "hora_utc": "2024071514",
+        "hora_lima": "2024-07-15 09:00",
+        "nivel": "verde",
+        "ffwi_mediana": 10.32,
+        "rh_mediana": 45.5,
+        "t_c_mediana": 12.4,
+        "viento_kmh_mediana": 9.5
+      },
+      {
+        "hora_utc": "2024071515",
+        "hora_lima": "2024-07-15 10:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.06,
+        "rh_mediana": 36.8,
+        "t_c_mediana": 14.2,
+        "viento_kmh_mediana": 7.6
+      },
+      {
+        "hora_utc": "2024071516",
+        "hora_lima": "2024-07-15 11:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.14,
+        "rh_mediana": 33.8,
+        "t_c_mediana": 15.6,
+        "viento_kmh_mediana": 6.1
+      },
+      {
+        "hora_utc": "2024071517",
+        "hora_lima": "2024-07-15 12:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.0,
+        "rh_mediana": 30.8,
+        "t_c_mediana": 16.5,
+        "viento_kmh_mediana": 5.1
+      },
+      {
+        "hora_utc": "2024071518",
+        "hora_lima": "2024-07-15 13:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.15,
+        "rh_mediana": 29.4,
+        "t_c_mediana": 17.2,
+        "viento_kmh_mediana": 6.7
+      },
+      {
+        "hora_utc": "2024071519",
+        "hora_lima": "2024-07-15 14:00",
+        "nivel": "verde",
+        "ffwi_mediana": 13.29,
+        "rh_mediana": 28.6,
+        "t_c_mediana": 17.8,
+        "viento_kmh_mediana": 10.1
+      },
+      {
+        "hora_utc": "2024071520",
+        "hora_lima": "2024-07-15 15:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 19.24,
+        "rh_mediana": 26.2,
+        "t_c_mediana": 18.3,
+        "viento_kmh_mediana": 13.4
+      },
+      {
+        "hora_utc": "2024071521",
+        "hora_lima": "2024-07-15 16:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 25.09,
+        "rh_mediana": 26.8,
+        "t_c_mediana": 17.8,
+        "viento_kmh_mediana": 18.1
+      },
+      {
+        "hora_utc": "2024071522",
+        "hora_lima": "2024-07-15 17:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 25.01,
+        "rh_mediana": 29.5,
+        "t_c_mediana": 16.5,
+        "viento_kmh_mediana": 18.2
+      },
+      {
+        "hora_utc": "2024071523",
+        "hora_lima": "2024-07-15 18:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 17.13,
+        "rh_mediana": 33.3,
+        "t_c_mediana": 14.4,
+        "viento_kmh_mediana": 13.6
+      },
+      {
+        "hora_utc": "2024071600",
+        "hora_lima": "2024-07-15 19:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.14,
+        "rh_mediana": 53.2,
+        "t_c_mediana": 6.9,
+        "viento_kmh_mediana": 6.1
+      },
+      {
+        "hora_utc": "2024071601",
+        "hora_lima": "2024-07-15 20:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.97,
+        "rh_mediana": 50.3,
+        "t_c_mediana": 11.0,
+        "viento_kmh_mediana": 6.4
+      },
+      {
+        "hora_utc": "2024071602",
+        "hora_lima": "2024-07-15 21:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.08,
+        "rh_mediana": 54.4,
+        "t_c_mediana": 9.9,
+        "viento_kmh_mediana": 3.8
+      },
+      {
+        "hora_utc": "2024071603",
+        "hora_lima": "2024-07-15 22:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.93,
+        "rh_mediana": 56.5,
+        "t_c_mediana": 9.1,
+        "viento_kmh_mediana": 3.8
+      },
+      {
+        "hora_utc": "2024071604",
+        "hora_lima": "2024-07-15 23:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.23,
+        "rh_mediana": 60.4,
+        "t_c_mediana": 8.3,
+        "viento_kmh_mediana": 4.3
+      },
+      {
+        "hora_utc": "2024071605",
+        "hora_lima": "2024-07-16 00:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.4,
+        "rh_mediana": 64.3,
+        "t_c_mediana": 7.8,
+        "viento_kmh_mediana": 5.1
+      },
+      {
+        "hora_utc": "2024071606",
+        "hora_lima": "2024-07-16 01:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.06,
+        "rh_mediana": 63.7,
+        "t_c_mediana": 7.6,
+        "viento_kmh_mediana": 5.8
+      },
+      {
+        "hora_utc": "2024071607",
+        "hora_lima": "2024-07-16 02:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.74,
+        "rh_mediana": 59.3,
+        "t_c_mediana": 7.3,
+        "viento_kmh_mediana": 5.9
+      },
+      {
+        "hora_utc": "2024071608",
+        "hora_lima": "2024-07-16 03:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.37,
+        "rh_mediana": 46.4,
+        "t_c_mediana": 7.5,
+        "viento_kmh_mediana": 7.4
+      },
+      {
+        "hora_utc": "2024071609",
+        "hora_lima": "2024-07-16 04:00",
+        "nivel": "verde",
+        "ffwi_mediana": 10.03,
+        "rh_mediana": 38.6,
+        "t_c_mediana": 7.5,
+        "viento_kmh_mediana": 8.1
+      },
+      {
+        "hora_utc": "2024071610",
+        "hora_lima": "2024-07-16 05:00",
+        "nivel": "verde",
+        "ffwi_mediana": 15.08,
+        "rh_mediana": 29.5,
+        "t_c_mediana": 7.6,
+        "viento_kmh_mediana": 12.2
+      },
+      {
+        "hora_utc": "2024071611",
+        "hora_lima": "2024-07-16 06:00",
+        "nivel": "verde",
+        "ffwi_mediana": 11.42,
+        "rh_mediana": 32.9,
+        "t_c_mediana": 7.3,
+        "viento_kmh_mediana": 8.6
+      },
+      {
+        "hora_utc": "2024071612",
+        "hora_lima": "2024-07-16 07:00",
+        "nivel": "verde",
+        "ffwi_mediana": 13.23,
+        "rh_mediana": 30.1,
+        "t_c_mediana": 8.4,
+        "viento_kmh_mediana": 8.8
+      },
+      {
+        "hora_utc": "2024071613",
+        "hora_lima": "2024-07-16 08:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 11.47,
+        "rh_mediana": 26.0,
+        "t_c_mediana": 11.8,
+        "viento_kmh_mediana": 8.1
+      },
+      {
+        "hora_utc": "2024071614",
+        "hora_lima": "2024-07-16 09:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 10.5,
+        "rh_mediana": 20.8,
+        "t_c_mediana": 13.7,
+        "viento_kmh_mediana": 7.1
+      },
+      {
+        "hora_utc": "2024071615",
+        "hora_lima": "2024-07-16 10:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.56,
+        "rh_mediana": 20.6,
+        "t_c_mediana": 14.9,
+        "viento_kmh_mediana": 5.8
+      },
+      {
+        "hora_utc": "2024071616",
+        "hora_lima": "2024-07-16 11:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.52,
+        "rh_mediana": 17.6,
+        "t_c_mediana": 16.3,
+        "viento_kmh_mediana": 6.0
+      },
+      {
+        "hora_utc": "2024071617",
+        "hora_lima": "2024-07-16 12:00",
+        "nivel": "verde",
+        "ffwi_mediana": 11.32,
+        "rh_mediana": 16.0,
+        "t_c_mediana": 17.4,
+        "viento_kmh_mediana": 7.0
+      },
+      {
+        "hora_utc": "2024071618",
+        "hora_lima": "2024-07-16 13:00",
+        "nivel": "verde",
+        "ffwi_mediana": 13.86,
+        "rh_mediana": 12.5,
+        "t_c_mediana": 18.2,
+        "viento_kmh_mediana": 8.1
+      },
+      {
+        "hora_utc": "2024071619",
+        "hora_lima": "2024-07-16 14:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 14.48,
+        "rh_mediana": 11.2,
+        "t_c_mediana": 18.9,
+        "viento_kmh_mediana": 8.8
+      },
+      {
+        "hora_utc": "2024071620",
+        "hora_lima": "2024-07-16 15:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 18.43,
+        "rh_mediana": 9.2,
+        "t_c_mediana": 19.2,
+        "viento_kmh_mediana": 9.8
+      },
+      {
+        "hora_utc": "2024071621",
+        "hora_lima": "2024-07-16 16:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 22.56,
+        "rh_mediana": 11.5,
+        "t_c_mediana": 18.7,
+        "viento_kmh_mediana": 12.6
+      },
+      {
+        "hora_utc": "2024071622",
+        "hora_lima": "2024-07-16 17:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 20.9,
+        "rh_mediana": 16.8,
+        "t_c_mediana": 17.6,
+        "viento_kmh_mediana": 12.5
+      },
+      {
+        "hora_utc": "2024071623",
+        "hora_lima": "2024-07-16 18:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 15.48,
+        "rh_mediana": 23.1,
+        "t_c_mediana": 14.8,
+        "viento_kmh_mediana": 10.7
+      }
+    ],
+    "Carhuaz": [
+      {
+        "hora_utc": "2024071400",
+        "hora_lima": "2024-07-13 19:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.74,
+        "rh_mediana": 69.3,
+        "t_c_mediana": 7.5,
+        "viento_kmh_mediana": 4.6
+      },
+      {
+        "hora_utc": "2024071401",
+        "hora_lima": "2024-07-13 20:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.19,
+        "rh_mediana": 71.8,
+        "t_c_mediana": 13.0,
+        "viento_kmh_mediana": 5.9
+      },
+      {
+        "hora_utc": "2024071402",
+        "hora_lima": "2024-07-13 21:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.32,
+        "rh_mediana": 71.0,
+        "t_c_mediana": 12.5,
+        "viento_kmh_mediana": 4.3
+      },
+      {
+        "hora_utc": "2024071403",
+        "hora_lima": "2024-07-13 22:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.25,
+        "rh_mediana": 69.0,
+        "t_c_mediana": 12.1,
+        "viento_kmh_mediana": 2.4
+      },
+      {
+        "hora_utc": "2024071404",
+        "hora_lima": "2024-07-13 23:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.59,
+        "rh_mediana": 68.5,
+        "t_c_mediana": 11.5,
+        "viento_kmh_mediana": 3.0
+      },
+      {
+        "hora_utc": "2024071405",
+        "hora_lima": "2024-07-14 00:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.34,
+        "rh_mediana": 66.8,
+        "t_c_mediana": 10.9,
+        "viento_kmh_mediana": 3.7
+      },
+      {
+        "hora_utc": "2024071406",
+        "hora_lima": "2024-07-14 01:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.16,
+        "rh_mediana": 65.0,
+        "t_c_mediana": 10.6,
+        "viento_kmh_mediana": 4.5
+      },
+      {
+        "hora_utc": "2024071407",
+        "hora_lima": "2024-07-14 02:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.6,
+        "rh_mediana": 63.4,
+        "t_c_mediana": 10.1,
+        "viento_kmh_mediana": 4.9
+      },
+      {
+        "hora_utc": "2024071408",
+        "hora_lima": "2024-07-14 03:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.17,
+        "rh_mediana": 61.4,
+        "t_c_mediana": 9.6,
+        "viento_kmh_mediana": 5.4
+      },
+      {
+        "hora_utc": "2024071409",
+        "hora_lima": "2024-07-14 04:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.02,
+        "rh_mediana": 61.2,
+        "t_c_mediana": 9.2,
+        "viento_kmh_mediana": 5.4
+      },
+      {
+        "hora_utc": "2024071410",
+        "hora_lima": "2024-07-14 05:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.56,
+        "rh_mediana": 57.5,
+        "t_c_mediana": 8.8,
+        "viento_kmh_mediana": 5.7
+      },
+      {
+        "hora_utc": "2024071411",
+        "hora_lima": "2024-07-14 06:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.27,
+        "rh_mediana": 56.1,
+        "t_c_mediana": 8.7,
+        "viento_kmh_mediana": 6.4
+      },
+      {
+        "hora_utc": "2024071412",
+        "hora_lima": "2024-07-14 07:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.92,
+        "rh_mediana": 56.0,
+        "t_c_mediana": 10.0,
+        "viento_kmh_mediana": 7.0
+      },
+      {
+        "hora_utc": "2024071413",
+        "hora_lima": "2024-07-14 08:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.0,
+        "rh_mediana": 51.4,
+        "t_c_mediana": 12.9,
+        "viento_kmh_mediana": 6.6
+      },
+      {
+        "hora_utc": "2024071414",
+        "hora_lima": "2024-07-14 09:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.41,
+        "rh_mediana": 46.4,
+        "t_c_mediana": 14.5,
+        "viento_kmh_mediana": 5.5
+      },
+      {
+        "hora_utc": "2024071415",
+        "hora_lima": "2024-07-14 10:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.68,
+        "rh_mediana": 40.7,
+        "t_c_mediana": 16.1,
+        "viento_kmh_mediana": 4.9
+      },
+      {
+        "hora_utc": "2024071416",
+        "hora_lima": "2024-07-14 11:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.13,
+        "rh_mediana": 35.5,
+        "t_c_mediana": 17.6,
+        "viento_kmh_mediana": 4.6
+      },
+      {
+        "hora_utc": "2024071417",
+        "hora_lima": "2024-07-14 12:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.54,
+        "rh_mediana": 33.7,
+        "t_c_mediana": 18.7,
+        "viento_kmh_mediana": 5.7
+      },
+      {
+        "hora_utc": "2024071418",
+        "hora_lima": "2024-07-14 13:00",
+        "nivel": "verde",
+        "ffwi_mediana": 13.09,
+        "rh_mediana": 30.7,
+        "t_c_mediana": 19.7,
+        "viento_kmh_mediana": 9.6
+      },
+      {
+        "hora_utc": "2024071419",
+        "hora_lima": "2024-07-14 14:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 19.46,
+        "rh_mediana": 29.7,
+        "t_c_mediana": 20.2,
+        "viento_kmh_mediana": 14.4
+      },
+      {
+        "hora_utc": "2024071420",
+        "hora_lima": "2024-07-14 15:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 26.28,
+        "rh_mediana": 29.6,
+        "t_c_mediana": 20.1,
+        "viento_kmh_mediana": 19.3
+      },
+      {
+        "hora_utc": "2024071421",
+        "hora_lima": "2024-07-14 16:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 28.99,
+        "rh_mediana": 31.5,
+        "t_c_mediana": 19.0,
+        "viento_kmh_mediana": 21.6
+      },
+      {
+        "hora_utc": "2024071422",
+        "hora_lima": "2024-07-14 17:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 25.84,
+        "rh_mediana": 32.0,
+        "t_c_mediana": 18.4,
+        "viento_kmh_mediana": 18.9
+      },
+      {
+        "hora_utc": "2024071423",
+        "hora_lima": "2024-07-14 18:00",
+        "nivel": "verde",
+        "ffwi_mediana": 15.11,
+        "rh_mediana": 36.0,
+        "t_c_mediana": 16.6,
+        "viento_kmh_mediana": 11.9
+      },
+      {
+        "hora_utc": "2024071500",
+        "hora_lima": "2024-07-14 19:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.51,
+        "rh_mediana": 61.2,
+        "t_c_mediana": 8.1,
+        "viento_kmh_mediana": 2.3
+      },
+      {
+        "hora_utc": "2024071501",
+        "hora_lima": "2024-07-14 20:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.12,
+        "rh_mediana": 62.0,
+        "t_c_mediana": 13.8,
+        "viento_kmh_mediana": 4.5
+      },
+      {
+        "hora_utc": "2024071502",
+        "hora_lima": "2024-07-14 21:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.79,
+        "rh_mediana": 64.0,
+        "t_c_mediana": 13.2,
+        "viento_kmh_mediana": 4.2
+      },
+      {
+        "hora_utc": "2024071503",
+        "hora_lima": "2024-07-14 22:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.85,
+        "rh_mediana": 63.4,
+        "t_c_mediana": 12.5,
+        "viento_kmh_mediana": 2.9
+      },
+      {
+        "hora_utc": "2024071504",
+        "hora_lima": "2024-07-14 23:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.33,
+        "rh_mediana": 64.0,
+        "t_c_mediana": 11.8,
+        "viento_kmh_mediana": 4.8
+      },
+      {
+        "hora_utc": "2024071505",
+        "hora_lima": "2024-07-15 00:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.76,
+        "rh_mediana": 63.1,
+        "t_c_mediana": 11.3,
+        "viento_kmh_mediana": 6.7
+      },
+      {
+        "hora_utc": "2024071506",
+        "hora_lima": "2024-07-15 01:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.7,
+        "rh_mediana": 60.4,
+        "t_c_mediana": 10.6,
+        "viento_kmh_mediana": 6.0
+      },
+      {
+        "hora_utc": "2024071507",
+        "hora_lima": "2024-07-15 02:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.07,
+        "rh_mediana": 54.6,
+        "t_c_mediana": 10.1,
+        "viento_kmh_mediana": 8.2
+      },
+      {
+        "hora_utc": "2024071508",
+        "hora_lima": "2024-07-15 03:00",
+        "nivel": "verde",
+        "ffwi_mediana": 10.84,
+        "rh_mediana": 50.6,
+        "t_c_mediana": 9.9,
+        "viento_kmh_mediana": 10.3
+      },
+      {
+        "hora_utc": "2024071509",
+        "hora_lima": "2024-07-15 04:00",
+        "nivel": "verde",
+        "ffwi_mediana": 10.57,
+        "rh_mediana": 51.8,
+        "t_c_mediana": 9.3,
+        "viento_kmh_mediana": 10.3
+      },
+      {
+        "hora_utc": "2024071510",
+        "hora_lima": "2024-07-15 05:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.13,
+        "rh_mediana": 55.3,
+        "t_c_mediana": 8.8,
+        "viento_kmh_mediana": 9.5
+      },
+      {
+        "hora_utc": "2024071511",
+        "hora_lima": "2024-07-15 06:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.61,
+        "rh_mediana": 55.8,
+        "t_c_mediana": 8.7,
+        "viento_kmh_mediana": 10.3
+      },
+      {
+        "hora_utc": "2024071512",
+        "hora_lima": "2024-07-15 07:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.92,
+        "rh_mediana": 57.4,
+        "t_c_mediana": 9.6,
+        "viento_kmh_mediana": 9.1
+      },
+      {
+        "hora_utc": "2024071513",
+        "hora_lima": "2024-07-15 08:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.09,
+        "rh_mediana": 53.3,
+        "t_c_mediana": 12.1,
+        "viento_kmh_mediana": 9.0
+      },
+      {
+        "hora_utc": "2024071514",
+        "hora_lima": "2024-07-15 09:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.33,
+        "rh_mediana": 46.5,
+        "t_c_mediana": 14.0,
+        "viento_kmh_mediana": 8.1
+      },
+      {
+        "hora_utc": "2024071515",
+        "hora_lima": "2024-07-15 10:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.17,
+        "rh_mediana": 37.5,
+        "t_c_mediana": 15.9,
+        "viento_kmh_mediana": 6.6
+      },
+      {
+        "hora_utc": "2024071516",
+        "hora_lima": "2024-07-15 11:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.06,
+        "rh_mediana": 34.7,
+        "t_c_mediana": 17.4,
+        "viento_kmh_mediana": 4.5
+      },
+      {
+        "hora_utc": "2024071517",
+        "hora_lima": "2024-07-15 12:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.92,
+        "rh_mediana": 32.0,
+        "t_c_mediana": 18.4,
+        "viento_kmh_mediana": 6.2
+      },
+      {
+        "hora_utc": "2024071518",
+        "hora_lima": "2024-07-15 13:00",
+        "nivel": "verde",
+        "ffwi_mediana": 12.08,
+        "rh_mediana": 27.6,
+        "t_c_mediana": 19.2,
+        "viento_kmh_mediana": 9.0
+      },
+      {
+        "hora_utc": "2024071519",
+        "hora_lima": "2024-07-15 14:00",
+        "nivel": "verde",
+        "ffwi_mediana": 18.7,
+        "rh_mediana": 25.7,
+        "t_c_mediana": 19.8,
+        "viento_kmh_mediana": 13.2
+      },
+      {
+        "hora_utc": "2024071520",
+        "hora_lima": "2024-07-15 15:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 25.97,
+        "rh_mediana": 23.8,
+        "t_c_mediana": 20.2,
+        "viento_kmh_mediana": 17.4
+      },
+      {
+        "hora_utc": "2024071521",
+        "hora_lima": "2024-07-15 16:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 32.02,
+        "rh_mediana": 25.6,
+        "t_c_mediana": 20.0,
+        "viento_kmh_mediana": 22.1
+      },
+      {
+        "hora_utc": "2024071522",
+        "hora_lima": "2024-07-15 17:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 31.54,
+        "rh_mediana": 28.3,
+        "t_c_mediana": 18.9,
+        "viento_kmh_mediana": 22.1
+      },
+      {
+        "hora_utc": "2024071523",
+        "hora_lima": "2024-07-15 18:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 23.02,
+        "rh_mediana": 31.9,
+        "t_c_mediana": 16.7,
+        "viento_kmh_mediana": 16.5
+      },
+      {
+        "hora_utc": "2024071600",
+        "hora_lima": "2024-07-15 19:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.85,
+        "rh_mediana": 52.1,
+        "t_c_mediana": 7.5,
+        "viento_kmh_mediana": 4.7
+      },
+      {
+        "hora_utc": "2024071601",
+        "hora_lima": "2024-07-15 20:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.5,
+        "rh_mediana": 49.4,
+        "t_c_mediana": 13.0,
+        "viento_kmh_mediana": 4.9
+      },
+      {
+        "hora_utc": "2024071602",
+        "hora_lima": "2024-07-15 21:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.99,
+        "rh_mediana": 53.8,
+        "t_c_mediana": 12.4,
+        "viento_kmh_mediana": 3.7
+      },
+      {
+        "hora_utc": "2024071603",
+        "hora_lima": "2024-07-15 22:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.81,
+        "rh_mediana": 55.7,
+        "t_c_mediana": 11.7,
+        "viento_kmh_mediana": 3.5
+      },
+      {
+        "hora_utc": "2024071604",
+        "hora_lima": "2024-07-15 23:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.04,
+        "rh_mediana": 60.6,
+        "t_c_mediana": 11.0,
+        "viento_kmh_mediana": 2.9
+      },
+      {
+        "hora_utc": "2024071605",
+        "hora_lima": "2024-07-16 00:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.97,
+        "rh_mediana": 65.7,
+        "t_c_mediana": 10.2,
+        "viento_kmh_mediana": 3.2
+      },
+      {
+        "hora_utc": "2024071606",
+        "hora_lima": "2024-07-16 01:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.45,
+        "rh_mediana": 66.3,
+        "t_c_mediana": 9.7,
+        "viento_kmh_mediana": 4.0
+      },
+      {
+        "hora_utc": "2024071607",
+        "hora_lima": "2024-07-16 02:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.85,
+        "rh_mediana": 63.3,
+        "t_c_mediana": 9.1,
+        "viento_kmh_mediana": 4.4
+      },
+      {
+        "hora_utc": "2024071608",
+        "hora_lima": "2024-07-16 03:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.7,
+        "rh_mediana": 52.8,
+        "t_c_mediana": 9.0,
+        "viento_kmh_mediana": 6.3
+      },
+      {
+        "hora_utc": "2024071609",
+        "hora_lima": "2024-07-16 04:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.72,
+        "rh_mediana": 45.4,
+        "t_c_mediana": 8.8,
+        "viento_kmh_mediana": 7.6
+      },
+      {
+        "hora_utc": "2024071610",
+        "hora_lima": "2024-07-16 05:00",
+        "nivel": "verde",
+        "ffwi_mediana": 13.59,
+        "rh_mediana": 34.6,
+        "t_c_mediana": 8.8,
+        "viento_kmh_mediana": 10.7
+      },
+      {
+        "hora_utc": "2024071611",
+        "hora_lima": "2024-07-16 06:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.49,
+        "rh_mediana": 39.2,
+        "t_c_mediana": 8.3,
+        "viento_kmh_mediana": 7.7
+      },
+      {
+        "hora_utc": "2024071612",
+        "hora_lima": "2024-07-16 07:00",
+        "nivel": "verde",
+        "ffwi_mediana": 10.41,
+        "rh_mediana": 36.2,
+        "t_c_mediana": 9.3,
+        "viento_kmh_mediana": 7.9
+      },
+      {
+        "hora_utc": "2024071613",
+        "hora_lima": "2024-07-16 08:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.0,
+        "rh_mediana": 32.7,
+        "t_c_mediana": 12.5,
+        "viento_kmh_mediana": 6.6
+      },
+      {
+        "hora_utc": "2024071614",
+        "hora_lima": "2024-07-16 09:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.05,
+        "rh_mediana": 29.0,
+        "t_c_mediana": 14.5,
+        "viento_kmh_mediana": 5.0
+      },
+      {
+        "hora_utc": "2024071615",
+        "hora_lima": "2024-07-16 10:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.61,
+        "rh_mediana": 27.3,
+        "t_c_mediana": 15.8,
+        "viento_kmh_mediana": 6.0
+      },
+      {
+        "hora_utc": "2024071616",
+        "hora_lima": "2024-07-16 11:00",
+        "nivel": "verde",
+        "ffwi_mediana": 11.13,
+        "rh_mediana": 22.0,
+        "t_c_mediana": 17.4,
+        "viento_kmh_mediana": 7.4
+      },
+      {
+        "hora_utc": "2024071617",
+        "hora_lima": "2024-07-16 12:00",
+        "nivel": "verde",
+        "ffwi_mediana": 12.98,
+        "rh_mediana": 17.2,
+        "t_c_mediana": 18.9,
+        "viento_kmh_mediana": 8.2
+      },
+      {
+        "hora_utc": "2024071618",
+        "hora_lima": "2024-07-16 13:00",
+        "nivel": "verde",
+        "ffwi_mediana": 16.58,
+        "rh_mediana": 12.5,
+        "t_c_mediana": 20.1,
+        "viento_kmh_mediana": 10.0
+      },
+      {
+        "hora_utc": "2024071619",
+        "hora_lima": "2024-07-16 14:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 22.01,
+        "rh_mediana": 10.1,
+        "t_c_mediana": 20.9,
+        "viento_kmh_mediana": 13.2
+      },
+      {
+        "hora_utc": "2024071620",
+        "hora_lima": "2024-07-16 15:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 26.11,
+        "rh_mediana": 8.1,
+        "t_c_mediana": 21.2,
+        "viento_kmh_mediana": 15.2
+      },
+      {
+        "hora_utc": "2024071621",
+        "hora_lima": "2024-07-16 16:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 28.59,
+        "rh_mediana": 10.6,
+        "t_c_mediana": 20.9,
+        "viento_kmh_mediana": 16.8
+      },
+      {
+        "hora_utc": "2024071622",
+        "hora_lima": "2024-07-16 17:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 26.65,
+        "rh_mediana": 15.9,
+        "t_c_mediana": 19.8,
+        "viento_kmh_mediana": 16.9
+      },
+      {
+        "hora_utc": "2024071623",
+        "hora_lima": "2024-07-16 18:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 22.05,
+        "rh_mediana": 23.1,
+        "t_c_mediana": 16.7,
+        "viento_kmh_mediana": 14.8
+      }
+    ],
+    "Yungay": [
+      {
+        "hora_utc": "2024071400",
+        "hora_lima": "2024-07-13 19:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.11,
+        "rh_mediana": 67.4,
+        "t_c_mediana": 8.7,
+        "viento_kmh_mediana": 6.2
+      },
+      {
+        "hora_utc": "2024071401",
+        "hora_lima": "2024-07-13 20:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.46,
+        "rh_mediana": 63.9,
+        "t_c_mediana": 14.7,
+        "viento_kmh_mediana": 6.2
+      },
+      {
+        "hora_utc": "2024071402",
+        "hora_lima": "2024-07-13 21:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.48,
+        "rh_mediana": 59.8,
+        "t_c_mediana": 14.4,
+        "viento_kmh_mediana": 3.4
+      },
+      {
+        "hora_utc": "2024071403",
+        "hora_lima": "2024-07-13 22:00",
+        "nivel": "verde",
+        "ffwi_mediana": 1.91,
+        "rh_mediana": 58.2,
+        "t_c_mediana": 13.9,
+        "viento_kmh_mediana": 1.1
+      },
+      {
+        "hora_utc": "2024071404",
+        "hora_lima": "2024-07-13 23:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.71,
+        "rh_mediana": 59.1,
+        "t_c_mediana": 13.2,
+        "viento_kmh_mediana": 2.4
+      },
+      {
+        "hora_utc": "2024071405",
+        "hora_lima": "2024-07-14 00:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.69,
+        "rh_mediana": 60.2,
+        "t_c_mediana": 12.5,
+        "viento_kmh_mediana": 3.8
+      },
+      {
+        "hora_utc": "2024071406",
+        "hora_lima": "2024-07-14 01:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.54,
+        "rh_mediana": 58.3,
+        "t_c_mediana": 12.2,
+        "viento_kmh_mediana": 3.4
+      },
+      {
+        "hora_utc": "2024071407",
+        "hora_lima": "2024-07-14 02:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.33,
+        "rh_mediana": 57.7,
+        "t_c_mediana": 11.6,
+        "viento_kmh_mediana": 3.1
+      },
+      {
+        "hora_utc": "2024071408",
+        "hora_lima": "2024-07-14 03:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.42,
+        "rh_mediana": 57.2,
+        "t_c_mediana": 11.1,
+        "viento_kmh_mediana": 3.2
+      },
+      {
+        "hora_utc": "2024071409",
+        "hora_lima": "2024-07-14 04:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.15,
+        "rh_mediana": 58.3,
+        "t_c_mediana": 10.7,
+        "viento_kmh_mediana": 2.9
+      },
+      {
+        "hora_utc": "2024071410",
+        "hora_lima": "2024-07-14 05:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.3,
+        "rh_mediana": 59.7,
+        "t_c_mediana": 10.3,
+        "viento_kmh_mediana": 3.1
+      },
+      {
+        "hora_utc": "2024071411",
+        "hora_lima": "2024-07-14 06:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.26,
+        "rh_mediana": 61.4,
+        "t_c_mediana": 10.1,
+        "viento_kmh_mediana": 3.1
+      },
+      {
+        "hora_utc": "2024071412",
+        "hora_lima": "2024-07-14 07:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.84,
+        "rh_mediana": 64.0,
+        "t_c_mediana": 11.3,
+        "viento_kmh_mediana": 2.8
+      },
+      {
+        "hora_utc": "2024071413",
+        "hora_lima": "2024-07-14 08:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.49,
+        "rh_mediana": 59.7,
+        "t_c_mediana": 13.9,
+        "viento_kmh_mediana": 2.2
+      },
+      {
+        "hora_utc": "2024071414",
+        "hora_lima": "2024-07-14 09:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.48,
+        "rh_mediana": 51.1,
+        "t_c_mediana": 15.5,
+        "viento_kmh_mediana": 2.9
+      },
+      {
+        "hora_utc": "2024071415",
+        "hora_lima": "2024-07-14 10:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.98,
+        "rh_mediana": 42.2,
+        "t_c_mediana": 17.2,
+        "viento_kmh_mediana": 4.0
+      },
+      {
+        "hora_utc": "2024071416",
+        "hora_lima": "2024-07-14 11:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.3,
+        "rh_mediana": 36.2,
+        "t_c_mediana": 18.9,
+        "viento_kmh_mediana": 5.4
+      },
+      {
+        "hora_utc": "2024071417",
+        "hora_lima": "2024-07-14 12:00",
+        "nivel": "verde",
+        "ffwi_mediana": 9.72,
+        "rh_mediana": 33.7,
+        "t_c_mediana": 20.2,
+        "viento_kmh_mediana": 7.2
+      },
+      {
+        "hora_utc": "2024071418",
+        "hora_lima": "2024-07-14 13:00",
+        "nivel": "verde",
+        "ffwi_mediana": 12.55,
+        "rh_mediana": 30.2,
+        "t_c_mediana": 21.4,
+        "viento_kmh_mediana": 9.5
+      },
+      {
+        "hora_utc": "2024071419",
+        "hora_lima": "2024-07-14 14:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 22.82,
+        "rh_mediana": 28.1,
+        "t_c_mediana": 21.9,
+        "viento_kmh_mediana": 15.8
+      },
+      {
+        "hora_utc": "2024071420",
+        "hora_lima": "2024-07-14 15:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 34.53,
+        "rh_mediana": 27.4,
+        "t_c_mediana": 21.4,
+        "viento_kmh_mediana": 23.8
+      },
+      {
+        "hora_utc": "2024071421",
+        "hora_lima": "2024-07-14 16:00",
+        "nivel": "rojo",
+        "ffwi_mediana": 37.18,
+        "rh_mediana": 28.8,
+        "t_c_mediana": 20.4,
+        "viento_kmh_mediana": 26.9
+      },
+      {
+        "hora_utc": "2024071422",
+        "hora_lima": "2024-07-14 17:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 33.33,
+        "rh_mediana": 30.1,
+        "t_c_mediana": 19.5,
+        "viento_kmh_mediana": 24.2
+      },
+      {
+        "hora_utc": "2024071423",
+        "hora_lima": "2024-07-14 18:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 22.7,
+        "rh_mediana": 33.2,
+        "t_c_mediana": 17.9,
+        "viento_kmh_mediana": 17.3
+      },
+      {
+        "hora_utc": "2024071500",
+        "hora_lima": "2024-07-14 19:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.61,
+        "rh_mediana": 61.6,
+        "t_c_mediana": 9.4,
+        "viento_kmh_mediana": 3.8
+      },
+      {
+        "hora_utc": "2024071501",
+        "hora_lima": "2024-07-14 20:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.0,
+        "rh_mediana": 58.9,
+        "t_c_mediana": 15.3,
+        "viento_kmh_mediana": 5.5
+      },
+      {
+        "hora_utc": "2024071502",
+        "hora_lima": "2024-07-14 21:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.93,
+        "rh_mediana": 58.5,
+        "t_c_mediana": 14.6,
+        "viento_kmh_mediana": 3.9
+      },
+      {
+        "hora_utc": "2024071503",
+        "hora_lima": "2024-07-14 22:00",
+        "nivel": "verde",
+        "ffwi_mediana": 1.99,
+        "rh_mediana": 58.1,
+        "t_c_mediana": 14.0,
+        "viento_kmh_mediana": 1.5
+      },
+      {
+        "hora_utc": "2024071504",
+        "hora_lima": "2024-07-14 23:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.5,
+        "rh_mediana": 58.9,
+        "t_c_mediana": 13.3,
+        "viento_kmh_mediana": 2.2
+      },
+      {
+        "hora_utc": "2024071505",
+        "hora_lima": "2024-07-15 00:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.46,
+        "rh_mediana": 59.4,
+        "t_c_mediana": 12.6,
+        "viento_kmh_mediana": 3.6
+      },
+      {
+        "hora_utc": "2024071506",
+        "hora_lima": "2024-07-15 01:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.08,
+        "rh_mediana": 58.7,
+        "t_c_mediana": 12.1,
+        "viento_kmh_mediana": 4.1
+      },
+      {
+        "hora_utc": "2024071507",
+        "hora_lima": "2024-07-15 02:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.33,
+        "rh_mediana": 58.2,
+        "t_c_mediana": 11.5,
+        "viento_kmh_mediana": 4.4
+      },
+      {
+        "hora_utc": "2024071508",
+        "hora_lima": "2024-07-15 03:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.57,
+        "rh_mediana": 56.4,
+        "t_c_mediana": 11.1,
+        "viento_kmh_mediana": 4.5
+      },
+      {
+        "hora_utc": "2024071509",
+        "hora_lima": "2024-07-15 04:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.24,
+        "rh_mediana": 58.4,
+        "t_c_mediana": 10.6,
+        "viento_kmh_mediana": 4.3
+      },
+      {
+        "hora_utc": "2024071510",
+        "hora_lima": "2024-07-15 05:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.17,
+        "rh_mediana": 61.0,
+        "t_c_mediana": 10.2,
+        "viento_kmh_mediana": 4.4
+      },
+      {
+        "hora_utc": "2024071511",
+        "hora_lima": "2024-07-15 06:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.62,
+        "rh_mediana": 60.7,
+        "t_c_mediana": 10.0,
+        "viento_kmh_mediana": 4.8
+      },
+      {
+        "hora_utc": "2024071512",
+        "hora_lima": "2024-07-15 07:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.5,
+        "rh_mediana": 61.0,
+        "t_c_mediana": 10.9,
+        "viento_kmh_mediana": 4.7
+      },
+      {
+        "hora_utc": "2024071513",
+        "hora_lima": "2024-07-15 08:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.34,
+        "rh_mediana": 56.1,
+        "t_c_mediana": 13.3,
+        "viento_kmh_mediana": 4.2
+      },
+      {
+        "hora_utc": "2024071514",
+        "hora_lima": "2024-07-15 09:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.7,
+        "rh_mediana": 49.4,
+        "t_c_mediana": 15.1,
+        "viento_kmh_mediana": 4.1
+      },
+      {
+        "hora_utc": "2024071515",
+        "hora_lima": "2024-07-15 10:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.05,
+        "rh_mediana": 39.9,
+        "t_c_mediana": 17.1,
+        "viento_kmh_mediana": 3.8
+      },
+      {
+        "hora_utc": "2024071516",
+        "hora_lima": "2024-07-15 11:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.65,
+        "rh_mediana": 36.3,
+        "t_c_mediana": 18.5,
+        "viento_kmh_mediana": 5.9
+      },
+      {
+        "hora_utc": "2024071517",
+        "hora_lima": "2024-07-15 12:00",
+        "nivel": "verde",
+        "ffwi_mediana": 10.18,
+        "rh_mediana": 32.1,
+        "t_c_mediana": 19.9,
+        "viento_kmh_mediana": 7.5
+      },
+      {
+        "hora_utc": "2024071518",
+        "hora_lima": "2024-07-15 13:00",
+        "nivel": "verde",
+        "ffwi_mediana": 14.11,
+        "rh_mediana": 26.5,
+        "t_c_mediana": 21.1,
+        "viento_kmh_mediana": 9.8
+      },
+      {
+        "hora_utc": "2024071519",
+        "hora_lima": "2024-07-15 14:00",
+        "nivel": "verde",
+        "ffwi_mediana": 18.37,
+        "rh_mediana": 24.6,
+        "t_c_mediana": 21.7,
+        "viento_kmh_mediana": 12.7
+      },
+      {
+        "hora_utc": "2024071520",
+        "hora_lima": "2024-07-15 15:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 26.87,
+        "rh_mediana": 24.2,
+        "t_c_mediana": 21.8,
+        "viento_kmh_mediana": 17.9
+      },
+      {
+        "hora_utc": "2024071521",
+        "hora_lima": "2024-07-15 16:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 34.62,
+        "rh_mediana": 25.0,
+        "t_c_mediana": 20.9,
+        "viento_kmh_mediana": 23.5
+      },
+      {
+        "hora_utc": "2024071522",
+        "hora_lima": "2024-07-15 17:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 33.4,
+        "rh_mediana": 26.3,
+        "t_c_mediana": 19.7,
+        "viento_kmh_mediana": 22.9
+      },
+      {
+        "hora_utc": "2024071523",
+        "hora_lima": "2024-07-15 18:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 22.73,
+        "rh_mediana": 28.9,
+        "t_c_mediana": 17.8,
+        "viento_kmh_mediana": 16.6
+      },
+      {
+        "hora_utc": "2024071600",
+        "hora_lima": "2024-07-15 19:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.14,
+        "rh_mediana": 50.2,
+        "t_c_mediana": 9.0,
+        "viento_kmh_mediana": 2.6
+      },
+      {
+        "hora_utc": "2024071601",
+        "hora_lima": "2024-07-15 20:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.12,
+        "rh_mediana": 46.3,
+        "t_c_mediana": 14.8,
+        "viento_kmh_mediana": 4.7
+      },
+      {
+        "hora_utc": "2024071602",
+        "hora_lima": "2024-07-15 21:00",
+        "nivel": "verde",
+        "ffwi_mediana": 2.96,
+        "rh_mediana": 50.2,
+        "t_c_mediana": 14.1,
+        "viento_kmh_mediana": 2.5
+      },
+      {
+        "hora_utc": "2024071603",
+        "hora_lima": "2024-07-15 22:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.07,
+        "rh_mediana": 52.5,
+        "t_c_mediana": 13.4,
+        "viento_kmh_mediana": 2.5
+      },
+      {
+        "hora_utc": "2024071604",
+        "hora_lima": "2024-07-15 23:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.47,
+        "rh_mediana": 55.7,
+        "t_c_mediana": 12.7,
+        "viento_kmh_mediana": 3.1
+      },
+      {
+        "hora_utc": "2024071605",
+        "hora_lima": "2024-07-16 00:00",
+        "nivel": "verde",
+        "ffwi_mediana": 3.89,
+        "rh_mediana": 59.1,
+        "t_c_mediana": 12.0,
+        "viento_kmh_mediana": 3.8
+      },
+      {
+        "hora_utc": "2024071606",
+        "hora_lima": "2024-07-16 01:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.46,
+        "rh_mediana": 60.1,
+        "t_c_mediana": 11.5,
+        "viento_kmh_mediana": 4.5
+      },
+      {
+        "hora_utc": "2024071607",
+        "hora_lima": "2024-07-16 02:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.2,
+        "rh_mediana": 59.1,
+        "t_c_mediana": 10.9,
+        "viento_kmh_mediana": 4.1
+      },
+      {
+        "hora_utc": "2024071608",
+        "hora_lima": "2024-07-16 03:00",
+        "nivel": "verde",
+        "ffwi_mediana": 4.06,
+        "rh_mediana": 55.5,
+        "t_c_mediana": 10.5,
+        "viento_kmh_mediana": 3.8
+      },
+      {
+        "hora_utc": "2024071609",
+        "hora_lima": "2024-07-16 04:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.1,
+        "rh_mediana": 51.6,
+        "t_c_mediana": 10.1,
+        "viento_kmh_mediana": 4.4
+      },
+      {
+        "hora_utc": "2024071610",
+        "hora_lima": "2024-07-16 05:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.09,
+        "rh_mediana": 43.5,
+        "t_c_mediana": 9.9,
+        "viento_kmh_mediana": 5.9
+      },
+      {
+        "hora_utc": "2024071611",
+        "hora_lima": "2024-07-16 06:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.08,
+        "rh_mediana": 46.6,
+        "t_c_mediana": 9.5,
+        "viento_kmh_mediana": 5.3
+      },
+      {
+        "hora_utc": "2024071612",
+        "hora_lima": "2024-07-16 07:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.95,
+        "rh_mediana": 44.2,
+        "t_c_mediana": 10.3,
+        "viento_kmh_mediana": 5.9
+      },
+      {
+        "hora_utc": "2024071613",
+        "hora_lima": "2024-07-16 08:00",
+        "nivel": "verde",
+        "ffwi_mediana": 5.52,
+        "rh_mediana": 42.9,
+        "t_c_mediana": 13.0,
+        "viento_kmh_mediana": 4.5
+      },
+      {
+        "hora_utc": "2024071614",
+        "hora_lima": "2024-07-16 09:00",
+        "nivel": "verde",
+        "ffwi_mediana": 6.74,
+        "rh_mediana": 37.7,
+        "t_c_mediana": 14.8,
+        "viento_kmh_mediana": 5.2
+      },
+      {
+        "hora_utc": "2024071615",
+        "hora_lima": "2024-07-16 10:00",
+        "nivel": "verde",
+        "ffwi_mediana": 7.52,
+        "rh_mediana": 33.6,
+        "t_c_mediana": 16.3,
+        "viento_kmh_mediana": 5.5
+      },
+      {
+        "hora_utc": "2024071616",
+        "hora_lima": "2024-07-16 11:00",
+        "nivel": "verde",
+        "ffwi_mediana": 8.39,
+        "rh_mediana": 26.0,
+        "t_c_mediana": 18.2,
+        "viento_kmh_mediana": 5.7
+      },
+      {
+        "hora_utc": "2024071617",
+        "hora_lima": "2024-07-16 12:00",
+        "nivel": "verde",
+        "ffwi_mediana": 11.73,
+        "rh_mediana": 18.7,
+        "t_c_mediana": 20.1,
+        "viento_kmh_mediana": 7.5
+      },
+      {
+        "hora_utc": "2024071618",
+        "hora_lima": "2024-07-16 13:00",
+        "nivel": "verde",
+        "ffwi_mediana": 14.21,
+        "rh_mediana": 14.7,
+        "t_c_mediana": 21.6,
+        "viento_kmh_mediana": 8.5
+      },
+      {
+        "hora_utc": "2024071619",
+        "hora_lima": "2024-07-16 14:00",
+        "nivel": "verde",
+        "ffwi_mediana": 16.93,
+        "rh_mediana": 11.4,
+        "t_c_mediana": 22.6,
+        "viento_kmh_mediana": 9.9
+      },
+      {
+        "hora_utc": "2024071620",
+        "hora_lima": "2024-07-16 15:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 20.9,
+        "rh_mediana": 10.1,
+        "t_c_mediana": 22.9,
+        "viento_kmh_mediana": 12.2
+      },
+      {
+        "hora_utc": "2024071621",
+        "hora_lima": "2024-07-16 16:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 25.13,
+        "rh_mediana": 13.1,
+        "t_c_mediana": 22.3,
+        "viento_kmh_mediana": 15.1
+      },
+      {
+        "hora_utc": "2024071622",
+        "hora_lima": "2024-07-16 17:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 28.24,
+        "rh_mediana": 16.2,
+        "t_c_mediana": 21.0,
+        "viento_kmh_mediana": 17.7
+      },
+      {
+        "hora_utc": "2024071623",
+        "hora_lima": "2024-07-16 18:00",
+        "nivel": "ambar",
+        "ffwi_mediana": 25.58,
+        "rh_mediana": 22.3,
+        "t_c_mediana": 18.1,
+        "viento_kmh_mediana": 17.2
+      }
+    ]
+  },
+  "aviso": {
+    "Marcará": {
+      "texto": "Señal elevada en la lectura de 16 h",
+      "horas_señal": [
+        "2024-07-15 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-15 10:00",
+        "2024-07-15 13:00",
+        "2024-07-15 16:00"
+      ]
+    },
+    "Carhuaz": {
+      "texto": "Señal elevada en la lectura de 16 h",
+      "horas_señal": [
+        "2024-07-15 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-15 10:00",
+        "2024-07-15 13:00",
+        "2024-07-15 16:00"
+      ]
+    },
+    "Yungay": {
+      "texto": "Señal elevada en la lectura de 16 h",
+      "horas_señal": [
+        "2024-07-15 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-15 10:00",
+        "2024-07-15 13:00",
+        "2024-07-15 16:00"
+      ]
+    }
+  },
+  "avisos_pendientes": [
+    "D1 texto del nivel bajo",
+    "D2 umbrales 20/40 sin calibrar"
+  ]
+}

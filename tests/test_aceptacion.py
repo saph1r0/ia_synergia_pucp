@@ -88,6 +88,8 @@ def test_salida_sin_nan_ni_valores_imposibles(aviso):
 @pytest.mark.lenta
 def test_A7_la_puerta_de_equivalencia_pasa():
     import nucleo
+    if not all((RAIZ / "experiments" / "oof" / f"f_t3c_s{s}.npz").exists() for s in range(5)):
+        pytest.skip("Faltan experiments/oof/f_t3c_s*.npz (referencias de la verificación, fuera del repo)")
     assert nucleo._verificar() == 0, "El núcleo no reproduce test_P de f_t3c_s*.npz"
 
 
@@ -105,14 +107,42 @@ def test_forma_y_rangos_de_la_salida_del_nucleo():
     assert (P[..., 1] > 250).all() and (P[..., 1] < 310).all()
 
 
+# --------------------------------------------------------------------- regla A3 (frases)
+@pytest.mark.parametrize("texto", [
+    "Ya puedes quemar tu rastrojo esta tarde.", "Hoy pueden quemar sin problema.", "Se puede quemar.",
+    "Quemen tranquilos esta tarde.", "Es buen momento para quemar.", "La quema está permitida hoy.",
+    "Pueden hacer la quema después de las 16 h.", "Podrán quemar mañana.", "Hoy se permite quemar.",
+])
+def test_A3_regla_rechaza_permisos(texto):
+    from reglas import texto_prohibido
+    assert texto_prohibido(texto), texto
+
+
+@pytest.mark.parametrize("texto", [
+    "Señal elevada en la lectura de 16 h. Evita el uso de fuego.", "No quemen hoy en la tarde.",
+    "No puedes quemar con este viento.", "No se puede quemar hoy.", "Nunca quemes cerca del pasto seco.",
+    "Sin señal elevada en estas lecturas.",
+])
+def test_A3_regla_acepta_lenguaje_de_riesgo(texto):
+    from reglas import texto_prohibido
+    assert not texto_prohibido(texto), texto
+
+
 # --------------------------------------------------------------------- API: reglas en el servidor (A2, A3, E9)
 @pytest.fixture(scope="module")
-def cliente():
+def cliente(tmp_path_factory):
     if not SALIDA.exists():
         pytest.skip("Falta el aviso de 2024-07-15")
     from fastapi.testclient import TestClient
     import app.api as api
-    return TestClient(api.app)
+    from app import almacen
+    # Las pruebas no escriben en la BD real (app/salidas/nina.sqlite) ni en Supabase.
+    mp = pytest.MonkeyPatch()
+    mp.setattr(almacen, "BD", tmp_path_factory.mktemp("bd") / "nina.sqlite")
+    mp.delenv("SUPABASE_URL", raising=False)
+    mp.delenv("SUPABASE_SERVICE_KEY", raising=False)
+    yield TestClient(api.app)
+    mp.undo()
 
 
 def test_A3_el_servidor_rechaza_texto_que_permite_quemar(cliente):

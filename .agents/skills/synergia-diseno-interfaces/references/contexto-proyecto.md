@@ -4,7 +4,7 @@ Revisión: 6 de diciembre de 2026. Este archivo es una base fechada; no reemplaz
 
 ## Fuentes del proyecto
 
-En el repositorio, consultar `plan.md`, `abordaje-problema-friccion-venta.md`, `PRODUCT.md` (solo contenido funcional), `experiments/HISTORIAL_LB.md`, la receta `submissions/*.json` seleccionada y los contratos del adaptador. Si un archivo solo existe en otra rama, leerlo con `git show rama:ruta`; no hacer merge o checkout para consultar contexto.
+En el repositorio, consultar `plan.md`, `abordaje-problema-friccion-venta.md`, `PRODUCT.md` (solo contenido funcional), `docs/modelo/HISTORIAL_LB.md`, la receta `submissions/*.json` seleccionada y los contratos del adaptador. Si un archivo solo existe en otra rama, leerlo con `git show rama:ruta`; no hacer merge o checkout para consultar contexto.
 
 Base funcional leída: `origin/feat/soph123`, commit `918439a658b1a215a9ecdc2bf83a8d5d17df7e7b`. Historial del modelo contrastado en `origin/feat/product-mau`, commit `61dd2a0`. Estos commits son referencias, no versiones que deban imponerse para siempre.
 

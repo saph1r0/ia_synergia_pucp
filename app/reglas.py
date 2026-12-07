@@ -10,7 +10,16 @@ from __future__ import annotations
 import re
 
 PILOTO = ("Marcará", "Carhuaz", "Yungay")  # Huaraz es contexto del problema, no piloto (docs/producto/plan.md §3)
-PROHIBIDO = re.compile(r"puedes?\s+quemar|puede\s+quemar|quema\s+permitida", re.IGNORECASE)
+# A3: frases que dan permiso o animan a quemar. Las negaciones («no puedes quemar», «no quemen») son lenguaje de
+# riesgo válido y no se rechazan. Los casos cubiertos están en tests/test_aceptacion.py (test_A3_regla_*).
+_NEG = r"(?<!\bno\s)(?<!\bnunca\s)(?<!\bni\s)(?<!\bno\sse\s)(?<!\bnunca\sse\s)"
+PROHIBIDO = re.compile(
+    _NEG + r"\b(?:puedes?|pueden|podr[aá][sn]?|podemos)\s+(?:hacer\s+(?:la\s+|su\s+|tu\s+)?)?quema(?:r|s)?\b"
+    r"|" + _NEG + r"\bquemen\b"
+    r"|" + _NEG + r"\bquemar\s+(?:sin\s+(?:problema|riesgo|peligro)|tranquil[oa]s?)\b"
+    r"|\b(?:buen|mejor|buena)\s+(?:momento|d[ií]a|hora|tarde|ocasi[oó]n)\s+para\s+(?:quemar|la\s+quema)\b"
+    r"|\b(?:quema|quemar)\s+(?:est[aá]\s+)?permitid[ao]\b|\bpermitido\s+quemar\b|\bse\s+permite\s+(?:quemar|la\s+quema)\b",
+    re.IGNORECASE)
 
 
 class RechazoAprobacion(ValueError):
