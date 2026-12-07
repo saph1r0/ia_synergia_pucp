@@ -38,6 +38,7 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 | 26 | #25 + **ventanas centradas en el α común** (it. 151): 09 UTC ← `h0612nhw` (06–12) y 18 UTC ← `h1521nhw` (15–21); 12 y 21 UTC siguen con h0914nhw y h1823nhw; α común (RH, T, U, V) = 0.186 / 0.343 / 0.011 / 0 (`sub_26`, `experiments/colas/armar_26.sh`, 6-12). 46 días +0.008020 sobre el #20 (#25: +0.007816), los tres folds mejoran; no alcanzaba la barra de envío (#25 + 0.001): se subió a pedido de Mauricio como candidato a la selección final | 0.52061 | ❌ (−0.00021 frente al #25, −0.00039 frente al #24: tercera mejora seguida de la validación que baja en el LB público) |
 | 27 / 28 | Sondas P1 (`GUIA_HACIA_053.md` §3.5): #24 con solo U (27) o solo V (28) estirado λ = −0.07 (P + λ·(S − P)); `experiments/p1_estirar_viento.py` (7-12) | 0.52128 / 0.52114 | ✅ ambas suben (+0.00028 / +0.00014): λ* U −0.053, V −0.048 |
 | **29** | **#24 + `nhw_lc4` global (P2, it. 183) + `t3sn` = t3c sin relieve ni lugar (it. 182) + viento estirado 0.7·λ* (U −0.037, V −0.034; it. 181)** (`sub_29`, `experiments/colas/armar_29.sh`, 7-12). b7 46 días +0.007615 vs +0.006388 del #24 (+0.00123), los tres folds mejoran | **0.52218** | ✅ **mejor** (+0.00118 sobre el #24) |
+| **30** | **#29 con `nhw_lc4` → `nhw_lc4_sn` (sin relieve ni lugar; it. 186)** (`sub_30`, `experiments/colas/armar_30.sh`, 7-12). b7 46 días +0.008032 vs +0.007615 del #29, los tres folds mejoran | **0.52232** | ✅ **mejor** (+0.00014 sobre el #29) |
 
 ## Dónde está el detalle
 
