@@ -160,3 +160,20 @@ def test_E9_aprobacion_queda_simulada_y_en_historial(cliente):
 
 def test_fecha_sin_aviso_responde_404(cliente):
     assert cliente.get("/api/aviso?fecha=2024-07-01").status_code == 404
+
+
+def test_A2_el_servidor_rechaza_un_distrito_sin_senal(cliente, tmp_path, monkeypatch):
+    """Ningún aviso real de jul-ago 2024 tiene un distrito sin señal (riesgo D2), así que se prueba la regla con una
+    copia del aviso del 2024-07-15 en una carpeta temporal donde Yungay queda sin horas de señal. Dato de prueba, no del modelo."""
+    import app.avisos as avisos
+    a = json.loads(SALIDA.read_text(encoding="utf-8"))
+    a["aviso"]["Yungay"]["horas_señal"] = []
+    a["aviso"]["Yungay"]["texto"] = "Sin señal elevada en estas lecturas"
+    (tmp_path / SALIDA.name).write_text(json.dumps(a, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(avisos, "SALIDAS", tmp_path)
+    r = cliente.post("/api/avisos", json={"fecha": "2024-07-15", "distritos": ["Yungay"],
+                                          "texto": "Vecinos de Yungay: tarde peligrosa. Eviten el fuego."})
+    assert r.status_code == 422 and "señal" in r.json()["detail"].lower()
+    r = cliente.post("/api/avisos", json={"fecha": "2024-07-15", "distritos": ["Marcará", "Yungay"],
+                                          "texto": "Vecinos de Marcará y Yungay: tarde peligrosa. Eviten el fuego."})
+    assert r.status_code == 422

@@ -4,17 +4,20 @@ cachedir: .pytest_cache
 rootdir: /home/yizens/Documents/TRABAJOS_TEAM/ia_synergia_pucp
 configfile: pytest.ini
 plugins: platformdirs-4.14.8, anyio-4.16.0
-collecting ... collected 12 items / 2 deselected / 10 selected
+collecting ... collected 14 items / 3 deselected / 11 selected
 
-tests/test_aceptacion.py::test_A3_ningun_texto_dice_puedes_quemar PASSED [ 10%]
-tests/test_aceptacion.py::test_A1_tres_zonas_piloto_con_niveles_del_modelo PASSED [ 20%]
-tests/test_aceptacion.py::test_A2_sin_peligro_no_genera_horas_de_senal PASSED [ 30%]
-tests/test_aceptacion.py::test_E12_el_texto_nombra_lecturas_no_intervalos PASSED [ 40%]
-tests/test_aceptacion.py::test_A6_fuera_de_temporada_es_un_booleano_por_mes PASSED [ 50%]
-tests/test_aceptacion.py::test_salida_sin_nan_ni_valores_imposibles PASSED [ 60%]
-tests/test_aceptacion.py::test_A3_el_servidor_rechaza_texto_que_permite_quemar PASSED [ 70%]
-tests/test_aceptacion.py::test_A2_el_servidor_no_avisa_distritos_sin_senal SKIPPED [ 80%]
-tests/test_aceptacion.py::test_E9_aprobacion_queda_simulada_y_en_historial PASSED [ 90%]
-tests/test_aceptacion.py::test_fecha_sin_aviso_responde_404 PASSED       [100%]
+tests/test_aceptacion.py::test_A3_ningun_texto_dice_puedes_quemar PASSED [  9%]
+tests/test_aceptacion.py::test_A1_tres_zonas_piloto_con_niveles_del_modelo PASSED [ 18%]
+tests/test_aceptacion.py::test_A2_sin_peligro_no_genera_horas_de_senal PASSED [ 27%]
+tests/test_aceptacion.py::test_E12_el_texto_nombra_lecturas_no_intervalos PASSED [ 36%]
+tests/test_aceptacion.py::test_A6_fuera_de_temporada_es_un_booleano_por_mes PASSED [ 45%]
+tests/test_aceptacion.py::test_salida_sin_nan_ni_valores_imposibles PASSED [ 54%]
+tests/test_aceptacion.py::test_A3_el_servidor_rechaza_texto_que_permite_quemar PASSED [ 63%]
+tests/test_aceptacion.py::test_A2_el_servidor_no_avisa_distritos_sin_senal SKIPPED [ 72%]
+tests/test_aceptacion.py::test_E9_aprobacion_queda_simulada_y_en_historial PASSED [ 81%]
+tests/test_aceptacion.py::test_fecha_sin_aviso_responde_404 PASSED       [ 90%]
+tests/test_aceptacion.py::test_A2_el_servidor_rechaza_un_distrito_sin_senal PASSED [100%]
 
-================== 9 passed, 1 skipped, 2 deselected in 1.48s ==================
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_aceptacion.py:146: Ese día todos los distritos tienen señal
+================= 10 passed, 1 skipped, 3 deselected in 1.47s ==================
