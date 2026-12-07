@@ -1,0 +1,46 @@
+{
+  "fuente": "GFS en vivo de Open-Meteo (pronóstico)",
+  "fecha_lima": "2026-12-07",
+  "fuera_de_temporada": true,
+  "latencia_s": {
+    "gfs": 3.66,
+    "nucleo": 0.71,
+    "horas": 50
+  },
+  "aviso": {
+    "Marcará": {
+      "texto": "Señal elevada en la lectura de 13 h",
+      "horas_señal": [
+        "2026-12-07 13:00"
+      ],
+      "lecturas_evaluadas": [
+        "2026-12-07 10:00",
+        "2026-12-07 13:00",
+        "2026-12-07 16:00"
+      ]
+    },
+    "Carhuaz": {
+      "texto": "Señal elevada en la lectura de 13 h",
+      "horas_señal": [
+        "2026-12-07 13:00"
+      ],
+      "lecturas_evaluadas": [
+        "2026-12-07 10:00",
+        "2026-12-07 13:00",
+        "2026-12-07 16:00"
+      ]
+    },
+    "Yungay": {
+      "texto": "Señal elevada en la lectura de 13 h",
+      "horas_señal": [
+        "2026-12-07 13:00"
+      ],
+      "lecturas_evaluadas": [
+        "2026-12-07 10:00",
+        "2026-12-07 13:00",
+        "2026-12-07 16:00"
+      ]
+    }
+  },
+  "ruta": "/home/yizens/Documents/TRABAJOS_TEAM/ia_synergia_pucp/app/salidas/aviso_2026-12-07.json"
+}

@@ -272,7 +272,7 @@
 <footer class="pie">
   <div class="envoltura">
     <span class="etiqueta">Prototipo</span>
-    <span>SynergIA · Hackathon IA PUCP 2026. No es un servicio oficial ni un pronóstico en vivo. No afiliado a ninguna institución.</span>
+    <span>SynergIA · Hackathon IA PUCP 2026. No es un servicio oficial: el aviso se aprueba en simulación y no se envía. Cada pantalla dice si sus datos son del archivo de 2024 o del modelo corrido con el GFS. No afiliado a ninguna institución.</span>
     <nav aria-label="Vistas al pie"><a href="agricultor.html">Mi zona</a><a href="municipalidad.html">Parte del día</a><a href="mapa.html">Mapa vivo</a></nav>
   </div>
 </footer>
@@ -435,12 +435,13 @@ NW.listo(function () {
   const vivas = Object.keys(NW.API.meta).sort();
   if (vivas.length) {
     const f = vivas[vivas.length - 1], mt = NW.API.meta[f];
-    const filasV = ZONAS.map(z => { const r = NW.resumenDia(z, f); const t = mt.textos[z] || "—";
+    const filasV = ZONAS.map(z => { const r = NW.resumenDia(z, f), hs = (mt.senal[z] || []).map(x => +x.slice(11, 13));
+      const t = hs.length ? `Señal elevada en ${hs.length > 1 ? "las lecturas" : "la lectura"} de ${NW.lecturasTexto(hs)}` : (mt.textos[z] || "—");
       return `<tr><td class="zona">${z}</td><td>${r ? niv(r.senal.length ? Math.max(...r.senal.map(x => x.nivel)) : 0) : "—"}</td><td>${esc(t)}</td></tr>`; }).join("");
     $("vivo-caja").innerHTML = `
       <div class="vivo-cab"><span class="tag vivo-tag">${NW.API.cache ? "Última consulta guardada" : "Salida del producto"}</span><b>${NW.fechaLarga(f)}</b></div>
       ${NW.avisosDeEstado(f)}
-      <table class="vivo-tabla"><thead><tr><th scope="col">Distrito</th><th scope="col">Nivel</th><th scope="col">Texto del aviso (app/producto.py)</th></tr></thead><tbody>${filasV}</tbody></table>
+      <table class="vivo-tabla"><thead><tr><th scope="col">Distrito</th><th scope="col">Nivel</th><th scope="col">Aviso calculado por app/producto.py</th></tr></thead><tbody>${filasV}</tbody></table>
       <dl class="vivo-meta"><dt>Fuente</dt><dd>${esc(mt.fuente)}</dd><dt>Modelo</dt><dd>${esc(mt.modelo)}</dd>
       ${mt.latencia ? `<dt>Latencia</dt><dd class="num">GFS ${mt.latencia.gfs} s · modelo ${mt.latencia.nucleo} s · ${mt.latencia.horas} horas predichas</dd>` : ""}
       <dt>Pendiente</dt><dd>${esc(mt.pendientes.join(" · "))}</dd></dl>

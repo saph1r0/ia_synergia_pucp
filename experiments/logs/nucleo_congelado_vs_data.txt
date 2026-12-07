@@ -1,0 +1,7 @@
+horas=792 · contexto data 21.1 s · congelado 4.4 s (5 semillas; ver la nota: corrió en GPU)
+RH: máx |Δ| = 0.00782 · media |Δ| = 0.000524
+T: máx |Δ| = 0.0014 · media |Δ| = 6.15e-05
+U: máx |Δ| = 0.00285 · media |Δ| = 9.51e-05
+V: máx |Δ| = 0.00149 · media |Δ| = 8.68e-05
+FALLA (tolerancia 0.001)
+Nota: corrió en GPU (NVIDIA RTX 4060 Laptop, torch 2.15.0+cu132); las diferencias son de orden de float32/cuDNN. La puerta oficial (app/nucleo.py --verificar-congelado, contra experiments/oof/f_t3c_s*.npz) no se pudo correr en local: esas referencias no están en esta máquina.

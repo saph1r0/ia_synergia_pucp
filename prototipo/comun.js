@@ -143,7 +143,7 @@
   function avisosDeEstado(fecha) {
     let h = "";
     if (!DATOS_OK && !Object.keys(API.meta).length) h += `<p class="aviso-estado error" role="alert"><b>No se pudieron cargar los datos.</b> Falta <code>datos/semaforo.js</code> y no hay servidor de avisos. Abre la carpeta <code>prototipo/</code> completa o levanta <code>app/api.py</code>.</p>`;
-    if (API.cache) h += `<p class="aviso-estado" role="status"><b>Sin conexión con el servidor.</b> Se muestra la última consulta guardada en este navegador, del ${new Date(API.cache).toLocaleString("es-PE", { dateStyle: "long", timeStyle: "short" })}. No es una actualización reciente.</p>`;
+    if (API.cache) h += `<p class="aviso-estado" role="status"><b>Sin conexión con el servidor.</b> Se muestra la última consulta guardada en este navegador (${new Date(API.cache).toLocaleString("es-PE", { dateStyle: "long", timeStyle: "short" })}). No es una actualización reciente.</p>`;
     else if (API.error && API.servidor === false && location.protocol.startsWith("http")) h += `<p class="aviso-estado" role="status"><b>${API.error}</b> Se muestran los datos de validación de 2024.</p>`;
     if (fecha && fueraDeTemporada(fecha)) h += `<p class="aviso-estado temporada" role="status"><b>Fuera de temporada.</b> El modelo se entrenó con datos de febrero a junio; de diciembre a abril llueve y el aviso es menos confiable.</p>`;
     return h;

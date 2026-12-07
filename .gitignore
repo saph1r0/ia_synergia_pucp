@@ -21,6 +21,8 @@ kaggle.json
 data/
 *.npz
 submissions/*.csv
+# Excepción: contexto congelado del producto (0.01 MB, sin datos de entrenamiento)
+!models/t3c_contexto.npz
 
 # Catálogos y salidas derivadas de la data (se regeneran con experiments/datos.py)
 experiments/catalogos/
