@@ -1,0 +1,25 @@
+# F4 · canal de Telegram en modo prueba (2026-12-07). Base temporal; sin token: no se envía nada.
+
+$ python -m app.canal_telegram --fecha 2024-07-29   (sin aviso aprobado)
+[sin_aprobacion] Nadie aprobó un aviso para esta fecha: no se envía nada.
+
+$ (la municipalidad aprueba Marcará y Carhuaz vía avisos.aprobar) y luego --fecha 2024-07-29
+[listo] Modo prueba: no se envió nada. Usar --enviar para mandarlo.
+------------------------------------------------------------
+Vecinos de Marcará y Carhuaz: mañana la tarde es peligrosa para el fuego (lecturas de 13 y 16 h). Si van a trabajar su terreno, terminen antes de las 10 o incorporen el rastrojo sin quemar.
+
+Aviso del 2024-07-29. Mira tu zona:
+• Marcará: http://127.0.0.1:8000/agricultor.html?zona=Marcar%C3%A1&fecha=2024-07-29
+• Carhuaz: http://127.0.0.1:8000/agricultor.html?zona=Carhuaz&fecha=2024-07-29
+------------------------------------------------------------
+
+$ python -m app.canal_telegram --fecha 2024-07-29 --enviar   (sin TELEGRAM_BOT_TOKEN)
+[sin_configurar] Faltan TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en .env: no se envió nada.
+------------------------------------------------------------
+Vecinos de Marcará y Carhuaz: mañana la tarde es peligrosa para el fuego (lecturas de 13 y 16 h). Si van a trabajar su terreno, terminen antes de las 10 o incorporen el rastrojo sin quemar.
+
+Aviso del 2024-07-29. Mira tu zona:
+• Marcará: http://127.0.0.1:8000/agricultor.html?zona=Marcar%C3%A1&fecha=2024-07-29
+• Carhuaz: http://127.0.0.1:8000/agricultor.html?zona=Carhuaz&fecha=2024-07-29
+------------------------------------------------------------
+salida: 1

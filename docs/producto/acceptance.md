@@ -118,7 +118,7 @@ Pruebas automatizadas: `python -m pytest tests/ -v` (8 pasan; la puerta de equiv
 | ID | Estado | Evidencia y pendiente |
 |---|---|---|
 | A1 | **Cumple** | `python app/producto.py --fecha 2024-07-29` y `--fecha 2024-07-15` (`experiments/logs/producto_2024-07-29.txt`, `producto_2024-07-15.txt`). Con la API, Mi zona y Parte del día muestran esas fechas con la etiqueta «Modelo» (`prototipo/comun.js`, `cargarAvisos` y `origen`). `test_A1` pasa |
-| A2 | **Cumple** | Cálculo: `test_A2_sin_peligro_no_genera_horas_de_senal`. Servidor: `test_A2_el_servidor_rechaza_un_distrito_sin_senal` (aviso de prueba en una carpeta temporal, porque ningún aviso real de jul–ago tiene un distrito sin señal) y `curl` con un distrito fuera del piloto → 422. Front: el distrito sin señal queda deshabilitado («sin señal elevada: no se avisa») y el texto propuesto no lo nombra (`front_pruebas_navegador.txt`). No hay envío real (fase 4), así que nada sale del sistema |
+| A2 | **Cumple** | Cálculo: `test_A2_sin_peligro_no_genera_horas_de_senal`. Servidor: `test_A2_el_servidor_rechaza_un_distrito_sin_senal` (aviso de prueba en una carpeta temporal, porque ningún aviso real de jul–ago tiene un distrito sin señal) y `curl` con un distrito fuera del piloto → 422. Front: el distrito sin señal queda deshabilitado («sin señal elevada: no se avisa») y el texto propuesto no lo nombra (`front_pruebas_navegador.txt`). Canal F4: `app/canal_telegram.py` solo envía lo aprobado y vuelve a aplicar A2/A3 antes de enviar (`test_F4_el_canal_revalida_las_reglas`) |
 | A3 | **Cumple** | `test_A3_ningun_texto_dice_puedes_quemar` y `test_A3_el_servidor_rechaza_texto_que_permite_quemar` pasan; `curl` con «puedes quemar» → 422. El front bloquea «Revisar y aprobar» con la misma regla. La única aparición en `prototipo/` dice que **no** lo dice (`prototipo/index.html:94`) |
 | A4 | **Cumple** (con el método de §5) | §5 prueba A4/Q4 con «Captura: 1440 px y 390 px de cada vista», no con personas (en §5, «Personas» son E1 y E12). Capturas de las cuatro vistas a 390 y 1440 px en `experiments/figs/capturas_2026-12-07/`. Medición de Mi zona a 375 px: ancho de página 375, **0 textos bajo 16 px y 0 objetivos bajo 48 px**. La comprensión del agricultor se confirma en E1, con personas (`docs/producto/prueba_con_personas.md`) |
 | A5 | **Cumple** | El historial guarda fecha de registro, día, distritos, estado «Aprobado · simulado» y texto (servidor `app/salidas/nina.sqlite` o navegador). `test_E9` pasa. Sello «APROBADO · SIMULADO · NO ENVIADO» |
@@ -138,7 +138,7 @@ Pruebas automatizadas: `python -m pytest tests/ -v` (8 pasan; la puerta de equiv
 | E7 | **Cumple** | Columna «Acierto histórico» (jun 2024 contra el WRF), con «no es la probabilidad de que este aviso acierte» (`prototipo/municipalidad.html:43`). «Confianza» no aparece en el front |
 | E8 | **Cumple** | La revisión muestra Día, Distritos («la lectura de 16 h»), Canal, Datos y Texto. «Volver a editar» conserva el borrador por fecha |
 | E9 | **Cumple** | Ver A5. El historial se titula «Historial de aprobaciones simuladas»: «Ninguna fila prueba un envío ni una recepción» |
-| E10 | **Cumple** | Con el primer envío forzado a fallar: «No se registró. Sin conexión con el servidor. Tu texto sigue aquí…» y el botón «Reintentar». Tras reintentar: 2 POST y **1 sola fila** en el servidor. Al volver: «Este aviso ya se registró (…). No se duplica.» (`front_pruebas_navegador.txt`). El canal real (SMS o WhatsApp) es de la fase 4 |
+| E10 | **Cumple** | Con el primer envío forzado a fallar: «No se registró. Sin conexión con el servidor. Tu texto sigue aquí…» y el botón «Reintentar». Tras reintentar: 2 POST y **1 sola fila** en el servidor. Al volver: «Este aviso ya se registró (…). No se duplica.» (`front_pruebas_navegador.txt`). En el canal de Telegram, un segundo intento con el mismo aviso responde «ya_enviado» y no manda otro mensaje (`test_F4_envia_el_texto_aprobado_una_sola_vez`) |
 | E11 | **Cumple** | Mapa vivo: mismo día, hora y escala; el pie da la versión (t3c, 5 semillas, ensamble #24) y los límites (FFWI 20/40 sin calibrar; jul–ago sin WRF) |
 | E12 | **Cumple** (comportamiento) | Textos por lectura con concordancia («la lectura de 16 h» / «las lecturas de 13 y 16 h»; `NW.lecturasDe`). `test_E12` pasa. La comprensión se confirma con T3 de `prueba_con_personas.md` |
 | E13 | **Cumple** | Lo exigible es que el quechua y el audio sin validar figuren como pendientes y que no haya traducciones con apariencia oficial. Runasimi dice «pendientes de validación con hablantes de Áncash. No mostramos una traducción sin validar» (`prototipo/agricultor.html:46`). «Escuchar» usa la voz del navegador en español y lo dice (`:239`). La validación en sí queda para cuando haya hablantes |
@@ -172,9 +172,18 @@ Pruebas automatizadas: `python -m pytest tests/ -v` (8 pasan; la puerta de equiv
 **El único Parcial (E1) no se puede cerrar con código.** §5 lo pone en «Personas: E1 y E12 requieren usuarios reales. Una prueba técnica no reemplaza esa validación». Su parte técnica está cumplida y medida: zona, fecha, fuente, nivel y acción visibles sin jerga. Decisión del 7-dic: **no se simula una prueba con personas**. El equipo la corre antes de la final (12-dic) con `docs/producto/prueba_con_personas.md` (T1, T2, T3, T5; T3 confirma también la comprensión de E12) y anota el resultado en `experiments/logs/prueba_personas_<fecha>.txt` y aquí. E12 queda en Cumple por lo que exige su criterio (la presentación por lecturas); su validación con personas va en la misma prueba.
 
 **Pruebas automáticas en esta rama:**
-- `python -m pytest tests/ -m "not lenta" -v`: 10 pasan y 1 se salta (el caso A2 con datos reales, porque no hay día sin señal; lo cubre la prueba con aviso de prueba).
+- `python -m pytest tests/ -m "not lenta" -v`: 13 pasan y 1 se salta (el caso A2 con datos reales, porque no hay día sin señal; lo cubre la prueba con aviso de prueba).
 - `-m lenta`: 2 pasan (congelado = data y forma de la salida) y 1 se salta (la puerta oficial A7, porque faltan las referencias en esta máquina).
 - Las pruebas escriben en una base temporal.
+
+### 7.5 Fase 4 · mensaje diario por Telegram (plan §4 F4)
+
+| Qué pide el plan | Estado | Evidencia |
+|---|---|---|
+| A las 18:00, solo si mañana hay peligro, el texto del aviso + el enlace a Mi zona | **Listo en modo prueba** | `python -m app.canal_telegram --fecha AAAA-MM-DD` arma el mensaje con el texto que aprobó la municipalidad (sin cambiarlo) y un enlace `agricultor.html?zona=…&fecha=…` por distrito. Sin aviso aprobado no manda nada. La línea de cron para las 18:00 está en el encabezado del módulo (`experiments/logs/f4_telegram_prueba.txt`) |
+| Demo: bot de Telegram | **Falta el token** | Con `--enviar` y `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` en `.env` (ver `.env.example`), envía por la Bot API. Sin ellos responde «sin_configurar» y no envía nada. El envío se probó con la red simulada (3 pruebas `test_F4_*`); **no se ha enviado ningún mensaje real** |
+
+El historial de la API sigue diciendo «aprobado · simulado»: el envío por Telegram queda en `app/salidas/envios_telegram.jsonl` (sin el token), para no tocar el esquema compartido con Supabase antes de unir las ramas.
 
 **Decisiones abiertas del equipo:**
 - **D1:** texto del nivel bajo; se usa «Sin señal elevada en estas lecturas».

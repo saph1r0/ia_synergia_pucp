@@ -177,3 +177,61 @@ def test_A2_el_servidor_rechaza_un_distrito_sin_senal(cliente, tmp_path, monkeyp
     r = cliente.post("/api/avisos", json={"fecha": "2024-07-15", "distritos": ["Marcará", "Yungay"],
                                           "texto": "Vecinos de Marcará y Yungay: tarde peligrosa. Eviten el fuego."})
     assert r.status_code == 422
+
+
+# --------------------------------------------------------------------- F4: canal de Telegram (A2, A3, E10), sin red
+@pytest.fixture
+def canal(tmp_path, monkeypatch):
+    import app.almacen as almacen
+    import app.canal_telegram as ct
+    monkeypatch.setattr(almacen, "BD", tmp_path / "nina.sqlite")
+    monkeypatch.setattr(ct, "REGISTRO", tmp_path / "envios_telegram.jsonl")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
+    llamadas = []
+
+    class Resp:
+        status_code = 200
+        def json(self):
+            return {"ok": True}
+
+    monkeypatch.setattr(ct.httpx, "post", lambda url, **kw: llamadas.append((url, kw)) or Resp())
+    return ct, almacen, llamadas
+
+
+def test_F4_sin_aviso_aprobado_no_se_envia_nada(canal):
+    ct, _, llamadas = canal
+    if not SALIDA.exists():
+        pytest.skip("Falta el aviso de 2024-07-15")
+    assert ct.enviar("2024-07-15")["estado"] == "sin_aprobacion"
+    assert not llamadas
+
+
+def test_F4_envia_el_texto_aprobado_una_sola_vez(canal, monkeypatch):
+    ct, almacen, llamadas = canal
+    if not SALIDA.exists():
+        pytest.skip("Falta el aviso de 2024-07-15")
+    texto = "Señal elevada en la lectura de 16 h. Evita el uso de fuego."
+    almacen.guardar_aprobacion("2024-07-15", ["Marcará"], texto, "app/salidas/aviso_2024-07-15.json", None)
+    p = ct.preparar("2024-07-15")
+    assert p["estado"] == "listo" and p["texto"].startswith(texto)
+    assert "agricultor.html?zona=Marcar%C3%A1&fecha=2024-07-15" in p["texto"]
+    assert ct.enviar("2024-07-15")["estado"] == "sin_configurar" and not llamadas   # sin token no sale nada
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token-de-prueba")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "123")
+    assert ct.enviar("2024-07-15")["estado"] == "enviado" and len(llamadas) == 1
+    assert llamadas[0][1]["json"]["text"] == p["texto"]
+    assert ct.enviar("2024-07-15")["estado"] == "ya_enviado" and len(llamadas) == 1   # no duplica (E10)
+    assert "token-de-prueba" not in ct.REGISTRO.read_text(encoding="utf-8")
+
+
+def test_F4_el_canal_revalida_las_reglas(canal):
+    """Si el almacén tuviera un texto con permiso de quemar (A3), el canal no lo envía."""
+    ct, almacen, llamadas = canal
+    if not SALIDA.exists():
+        pytest.skip("Falta el aviso de 2024-07-15")
+    almacen.guardar_aprobacion("2024-07-15", ["Marcará"], "Ya puedes quemar tu rastrojo.",
+                               "app/salidas/aviso_2024-07-15.json", None)
+    with pytest.raises(ValueError):
+        ct.preparar("2024-07-15")
+    assert not llamadas
