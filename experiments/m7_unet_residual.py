@@ -35,6 +35,7 @@ RIDGE24 = os.path.join(AQUI, "oof", "ridge_M1_24h.npz")
 DEV = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
 CONST = torch.tensor(D.CONST, dtype=torch.float32)
 MASCARA_VARS = torch.ones(4)          # --vars U,V entrena un especialista (las demás variables no cuentan)
+RIDGE_EXTRA = []                       # it. 139: otras bases de 24 h como canales de entrada (normalizadas con su train)
 VAPOR = False                          # it. 132: el canal 0 se entrena como presión de vapor e = RH·es(T)/100 (hPa)
 
 
@@ -532,6 +533,13 @@ def preparar(contexto, R, feats, ridge_in, coords, glob=False, sobre="ridge", le
     if ridge_in:                                            # ridge normalizado con el train
         mu, sd = ra.reshape(-1, 4).astype(np.float64).mean(0), ra.reshape(-1, 4).astype(np.float64).std(0)
         extra_a.append((ra - mu) / sd); extra_v.append((rv - mu) / sd)
+    for R2 in RIDGE_EXTRA:                                  # it. 139: más bases como entrada
+        def base2(clave, m, R2=R2):
+            pos = {k: i for i, k in enumerate(R2[f"{clave}_idx"])}
+            return R2[f"{clave}_P"][[pos[k] for k in m["idx"].to_numpy()]]
+        xa, xv = base2(f"{contexto}_trn", ma), base2(f"{contexto}_val", mv)
+        mu, sd = xa.reshape(-1, 4).astype(np.float64).mean(0), xa.reshape(-1, 4).astype(np.float64).std(0)
+        extra_a.append(((xa - mu) / sd).astype(np.float32)); extra_v.append(((xv - mu) / sd).astype(np.float32))
     if sobre == "gfs":                                      # base = GFS(t) interpolado
         G = D._feature("gfs", "train")[0]
         ba = G[ma["idx"].to_numpy()]
@@ -704,6 +712,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
         ema = torch.optim.swa_utils.AveragedModel(
             net, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema))
     curva = []
+    swa_acc, swa_n = None, 0                                  # it. 141: promedio de pesos desde --swa-desde
     usar_vd = getattr(args, "perdida_viento", "") == "vel_dir"
     Ba = Dt["Ba"].to(DEV) if usar_vd else None
     amp = getattr(args, "amp", False) and DEV != "cpu"
@@ -807,6 +816,16 @@ def entrenar(Dt, args, semilla, evaluar=True):
             opt.step(); sch.step()
             if ema is not None:
                 ema.update_parameters(net)
+        swa_d = getattr(args, "swa_desde", 0)
+        if swa_d and ep + 1 >= swa_d and ((ep + 1 - swa_d) % 5 == 0 or ep + 1 == args.epocas):
+            m_ = net if ema is None else ema.module           # it. 141: instantánea cada 5 épocas desde swa_desde
+            sd_ = {k: v.detach().double().clone() for k, v in m_.state_dict().items()}
+            if swa_acc is None:
+                swa_acc, swa_n = sd_, 1
+            else:
+                for k in swa_acc:
+                    swa_acc[k] += sd_[k]
+                swa_n += 1
         if evaluar and (ep + 1) % args.cada == 0 or ep + 1 == args.epocas:
             if Dt["Yv"] is not None:
                 P = predecir(net if ema is None else ema.module, Xv, Dt["rv"], Gv, sdr)
@@ -843,6 +862,15 @@ def entrenar(Dt, args, semilla, evaluar=True):
     if dann and ld_ep:                                        # ln 2 = 0.693: el clasificador ya no distingue los dominios
         print(f"  DANN λ={dann} (semilla {semilla}): pérdida de dominio en la última época "
               f"{torch.stack(ld_ep).mean().item():.3f} (ln 2 = 0.693)", flush=True)
+    if swa_acc is not None and swa_n > 1:                    # it. 141: modelo con los pesos promediados
+        import copy
+        m_ = copy.deepcopy(net if ema is None else ema.module)
+        ref = m_.state_dict()
+        m_.load_state_dict({k: (swa_acc[k] / swa_n).to(ref[k].dtype) for k in ref})
+        if evaluar and Dt["Yv"] is not None:
+            P = predecir(m_, Xv, Dt["rv"], Gv, sdr)
+            curva.append((f"swa{swa_n}", D.score(P[Dt["ev"]], Dt["Yv"][Dt["ev"]])["score_oficial"]))
+        return m_, curva
     return (net if ema is None else ema.module), curva
 
 
@@ -1017,6 +1045,8 @@ def parser():
     ap.add_argument("--folds", default="F1,F2,F3")
     ap.add_argument("--final", action="store_true", help="además entrena con todo el train y predice el test")
     ap.add_argument("--nombre", default="unet_M7")
+    ap.add_argument("--swa-desde", type=int, default=0, help="it. 141: promedia los pesos (EMA) cada 5 épocas desde esta época")
+    ap.add_argument("--ridge-extra", default="", help="it. 139: bases de 24 h extra como entrada, separadas por comas")
     ap.add_argument("--vapor", action="store_true", help="it. 132: entrena la RH como presión de vapor (vuelve con la T predicha)")
     return ap
 
@@ -1039,6 +1069,8 @@ def main():
     D.cargar()
     # el ridge (478 MB, fuera del repo) solo se abre si se usa: así corre en Kaggle sin ese archivo
     R = dict(np.load(a.ridge if os.path.isabs(a.ridge) else os.path.join(AQUI, a.ridge))) if a.sobre in ("ridge", "nucleo") or a.ridge_in else {}
+    global RIDGE_EXTRA
+    RIDGE_EXTRA = [dict(np.load(f if os.path.isabs(f) else os.path.join(AQUI, f))) for f in filter(None, a.ridge_extra.split(","))]
     lags = tuple(int(x) for x in a.lags.split(","))
     kw = dict(sobre=a.sobre, lead=a.lead, vida_media=a.vida_media, lags=lags, ctx=a.contexto,
               lags17=tuple(int(x) for x in a.lags17.split(",")) if a.lags17 else None,

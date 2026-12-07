@@ -26,7 +26,7 @@ from m12_nucleo00 import a_vapor, ajustar_predecir, de_vapor, vecinos  # noqa: E
 CTX = ("F1", "F2", "F3", "final")
 
 
-def una_hora(hv, lam, nbloques, vm=0.0, entradas="", k=4):
+def una_hora(hv, lam, nbloques, vm=0.0, entradas="", k=4, local=False):
     d = D.cargar()
     t, tte = np.asarray(d["ttr"]), np.asarray(d["tte"])
     h, hte = D.hora(t), D.hora(tte)
@@ -53,7 +53,11 @@ def una_hora(hv, lam, nbloques, vm=0.0, entradas="", k=4):
         Pt = np.zeros((len(objetivo), 70, 35, 4))
         for b in bl:
             fuera = np.isin(dia[ent], b); dentro = np.isin(dia[objetivo], b)
+            if local:                                       # it. 138: recencia centrada en el bloque (como el val)
+                f8 = lambda x: np.datetime64(f"{x[:4]}-{x[4:6]}-{x[6:8]}")
+                args.ancla = (f8(min(b)), f8(max(b)))
             Pt[dentro] = ajustar_predecir(X, Y, ent[~fuera], X, objetivo[dentro], t, t, args, ia, ib)
+            args.ancla = None
         out[ctx] = (tb, de_vapor(Pv).astype(np.float32), objetivo, de_vapor(Pt).astype(np.float32))
         print(f"hora {hv:02d} {ctx}: trn {len(objetivo)} (cruzado), val {len(tb)}", flush=True)
     return hv, out
@@ -68,12 +72,13 @@ def main():
     ap.add_argument("--salida", default="oof/nh_24h.npz")
     ap.add_argument("--entradas", default="", help="it. 108: entradas cruzadas, p. ej. U:U,V;V:U,V")
     ap.add_argument("--k", type=int, default=4)
+    ap.add_argument("--recencia-local", action="store_true", help="it. 138: en el trn cruzado, recencia centrada en cada bloque")
     a = ap.parse_args()
     ref = np.load(os.path.join(AQUI, "oof", "ridge_M1_24h.npz"))
     res = {}
     with ProcessPoolExecutor(a.procesos) as ex:
         for hv, out in ex.map(una_hora, range(24), [a.lam] * 24, [a.bloques] * 24, [a.vida_media] * 24,
-                              [a.entradas] * 24, [a.k] * 24):
+                              [a.entradas] * 24, [a.k] * 24, [a.recencia_local] * 24):
             res[hv] = out
     d = D.cargar()
     h, hte = D.hora(np.asarray(d["ttr"])), D.hora(np.asarray(d["tte"]))

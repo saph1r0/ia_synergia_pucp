@@ -72,7 +72,13 @@ def ajustar_predecir(Xa, Ya, ta, Xb, tb, ta_all, tb_all, args, ia, ib):
     wr = np.ones(len(ta))
     if args.vida_media:                                    # recencia: peso 0.5 ** (días antes del último día de ajuste / vida media)
         dd = np.array([np.datetime64(f"{x[:4]}-{x[4:6]}-{x[6:8]}") for x in np.asarray(ta_all)[ta]])
-        wr = 0.5 ** ((dd.max() - dd).astype(float) / args.vida_media)
+        ancla = getattr(args, "ancla", None)
+        if ancla is None:
+            wr = 0.5 ** ((dd.max() - dd).astype(float) / args.vida_media)
+        else:                                              # it. 138: recencia centrada en el bloque [b0, b1] que se predice
+            b0, b1 = ancla
+            dist = np.maximum(np.maximum((b0 - dd).astype(float), (dd - b1).astype(float)), 0.0)
+            wr = 0.5 ** (dist / args.vida_media)
     for v in range(4):
         ent = args.ent[v]
         for a in range(70):
