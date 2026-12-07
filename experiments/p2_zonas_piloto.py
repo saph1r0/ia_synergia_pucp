@@ -26,29 +26,19 @@ import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import datos as D  # noqa: E402
+sys.path.insert(0, os.path.join(AQUI, "..", "app"))
 from p1_decision_quema import clase, ffwi  # noqa: E402
+from semaforo import ZONAS, RADIO, caja, nivel_zona  # noqa: E402  (fuente única: app/semaforo.py)
 
 OOF = os.path.join(AQUI, "oof", "f_t3c.npz")
 STATIC = os.path.join(AQUI, "..", "data", "static.npz")
 SALIDA = os.path.join(AQUI, "..", "prototipo", "datos", "semaforo.json")
 
-# Coordenadas aproximadas (lat, lon) de cada pueblo [POR VERIFICAR]
-ZONAS = {
-    "Marcará": (-9.32, -77.60),
-    "Carhuaz": (-9.28, -77.65),
-    "Yungay": (-9.14, -77.75),
-    "Huaraz": (-9.53, -77.53),
-}
-RADIO = 0.06
 HORAS_QUEMA = (10, 13, 16)  # hora de Lima evaluada dentro de 10–16 h
 
 
 def semaforo(A):
     return clase(ffwi(A[..., 0], A[..., 1], A[..., 2], A[..., 3]))
-
-
-def caja(lats, lons, lat, lon):
-    return np.where(abs(lats - lat) <= RADIO)[0], np.where(abs(lons - lon) <= RADIO)[0]
 
 
 def metricas(W, G, M, quema):
@@ -72,13 +62,6 @@ def metricas(W, G, M, quema):
 
 def fmt(x):
     return "  —  " if x is None else f"{x:5.1f}"
-
-
-def nivel_zona(C, r, c):
-    """Nivel de la zona por hora = el más alto de sus celdas en la mediana? Usamos el percentil 75
-    de las celdas (un nivel 'representativo' sin dejar que una sola celda domine)."""
-    sub = C[:, r][:, :, c].reshape(C.shape[0], -1)
-    return np.percentile(sub, 75, axis=1, method="lower").astype(int).tolist()
 
 
 def main():

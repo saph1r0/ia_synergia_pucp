@@ -1,0 +1,5 @@
+[congelado] semilla 0: horas=264 · máx |Δ| = 0.000110626 · media |Δ| = 2.87058e-06 · OK
+[congelado] semilla 1: horas=264 · máx |Δ| = 9.15527e-05 · media |Δ| = 2.85703e-06 · OK
+[congelado] semilla 2: horas=264 · máx |Δ| = 0.000102997 · media |Δ| = 2.79366e-06 · OK
+[congelado] semilla 3: horas=264 · máx |Δ| = 0.0001297 · media |Δ| = 2.67642e-06 · OK
+[congelado] semilla 4: horas=264 · máx |Δ| = 9.91821e-05 · media |Δ| = 2.88935e-06 · OK

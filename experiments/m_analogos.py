@@ -1,5 +1,5 @@
 """
-P1 (backlog de Mauricio, `feat/mauricio:experiments/mejoras_bibliografia.md`) · Predictor por análogos.
+P1 (backlog de Mauricio, `feat/mauricio:docs/modelo/mejoras_bibliografia.md`) · Predictor por análogos.
 =========================================================================================================
 Delle Monache et al. (2013): para cada hora, buscar en el histórico las k horas cuyo GFS más se parece y usar
 lo que realmente pasó en ellas. Aquí, en versión residual (anclada al GFS actual, para extrapolar al test seco):

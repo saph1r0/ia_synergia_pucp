@@ -18,26 +18,11 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 import datos as D  # noqa: E402
+from semaforo import clase, ffwi  # noqa: E402  (fuente única de los umbrales: app/semaforo.py)
 
 OOF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "oof", "c_t3c.npz")
-
-
-def ffwi(rh, t_k, u, v):
-    """Fosberg FFWI con T en K, RH en %, viento en m/s (sostenido, sin ráfagas)."""
-    h = np.clip(rh, 0, 100)
-    tf = (t_k - 273.15) * 9 / 5 + 32
-    m = np.where(h < 10, 0.03229 + 0.281073 * h - 0.000578 * h * tf,
-                 np.where(h < 50, 2.22749 + 0.160107 * h - 0.01478 * tf,
-                          21.0606 + 0.005565 * h ** 2 - 0.00035 * h * tf - 0.483199 * h))
-    x = np.clip(m / 30.0, 0, None)
-    eta = np.clip(1 - 2 * x + 1.5 * x ** 2 - 0.5 * x ** 3, 0, None)
-    w_mph = np.hypot(u, v) * 2.23694
-    return eta * np.sqrt(1 + w_mph ** 2) / 0.3002
-
-
-def clase(f):
-    return np.digitize(f, [20.0, 40.0])  # 0 verde, 1 ámbar, 2 rojo
 
 
 def main():

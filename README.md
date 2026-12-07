@@ -1,141 +1,99 @@
-# Hackathon IA PUCP 2026 · Repositorio base
+# Nina Willay · aviso del fuego por quema agrícola
 
-**Diseño elegido (6-dic-2026):** abrir [Exploración IHC](output/diseno/v2/exploracion-ihc.html), manteniendo su carpeta `assets/`. Es una simulación local de la vista institucional con mapa; **la vista del usuario final está pendiente**. [Estado y límites del diseño](output/diseno/v2/ESTADO_DISENO.md).
+**Equipo SynergIA · Hackathon IA PUCP 2026**
+Video pitch: **[POR COMPLETAR]** · Producto desplegado: **[POR COMPLETAR]** · Integrantes: **[POR COMPLETAR]**
 
-**DSC PUCP × Grupo de Inteligencia Artificial PUCP (IA-PUCP)**
+Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. Prepara el aviso para que la municipalidad lo revise, lo apruebe y, más adelante, lo envíe. **Esta versión no envía mensajes a nadie.**
 
-Convierte el pronóstico global del clima (GFS, ~27 km) en mapas de alta resolución (3 km) de humedad, temperatura y viento para la Cordillera Blanca, y llévalo a un producto que le sirva a alguien real.
+El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global GFS (27 km) en humedad, temperatura y viento a 3 km, por hora, en el dominio de la Cordillera Blanca. Aquí corre el **miembro t3c** del ensamble #24 con sus 5 semillas (`models/f_t3c_s0..4.pt`). Ver [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) para cifras, límites y decisiones.
 
-> **Lleva tu modelo más allá de la métrica.**
+## Qué hay en este repositorio
 
-Este repositorio es la **plantilla de tu equipo**: tiene la estructura, el starter del modelo y un ejemplo de producto que ya corre. Las reglas completas están en las **bases** y el detalle de cómo participar, en la **Guía del participante**. Si hay una contradicción, prevalecen las bases.
+| Ruta | Qué es |
+|---|---|
+| `app/nucleo.py` | Inferencia del modelo. `predecir_t3c_congelado()` corre sin la carpeta `data/`. |
+| `app/congelar_contexto.py` | Genera `models/t3c_contexto.npz` (medias, desviaciones y límites del train; 0.01 MB). Se corre una vez, con `data/`. |
+| `app/producto.py` | GFS → modelo → nivel por zona → aviso del día. |
+| `app/semaforo.py` | Índice FFWI, cortes de nivel (D2) y zonas piloto. Única fuente; los experimentos la importan de aquí. |
+| `app/reglas.py` | Reglas A2 (solo distritos con señal) y A3 (sin «puedes quemar»). Única fuente para API, producto y pruebas. |
+| `app/avisos.py` | Servicio de avisos sin HTTP: cargar, resumir y aprobar. La API solo traduce errores a códigos. |
+| `app/gfs_forecast.py` | Descarga el GFS de Open-Meteo (solo entrada, nunca para entrenar). |
+| `app/api.py` | Capa HTTP (FastAPI): aviso, generación en vivo, inicio de sesión del operador, aprobación e historial. Sirve la interfaz. |
+| `app/almacen.py` | Guarda avisos en SQLite (por defecto) o en Supabase (con `SUPABASE_URL` y `SUPABASE_SERVICE_KEY`). |
+| `output/diseno/v2/` | Interfaz: `exploracion-ihc.html` (institucional) y `mi-zona.html` (agricultor, teléfono). |
+| `models/` | Pesos de las 5 semillas de t3c y el contexto congelado. |
+| `supabase/migrations/` | Esquema para Supabase (Postgres). **Aún no aplicado.** |
+| `tests/` | Pruebas de aceptación (`docs/producto/acceptance.md`). |
+| `experiments/` | Entrenamiento y análisis del equipo (no lo necesita el producto). |
+| `docs/` | Documentos del proyecto: plan, aceptación, análisis, registro del modelo y referencias. Índice en `docs/README.md`. |
 
-## 0. Crea el repositorio de tu equipo
+## Ejecutar en local
 
-1. Arriba a la derecha, haz clic en **Use this template → Create a new repository**.
-2. Créalo en la cuenta de un integrante, **público**, con el nombre que quieran.
-3. Agrega a los demás integrantes como colaboradores (*Settings → Collaborators*).
-4. Clónalo y trabaja ahí. La URL de ese repositorio es tu entregable B.
-
-## Estructura
-
-```text
-├── README.md               ← esta guía (reemplázala por la de tu producto al final)
-├── REPORTE_PRODUCTO.md     ← reporte que completa tu equipo
-├── requirements.txt
-├── data/                   ← aquí bajas la data de Kaggle (no se sube a GitHub)
-├── train/
-│   └── starter_notebook.ipynb   ← de la data oficial al submission.csv (score ≈ 0.40)
-├── models/                 ← pesos de tu modelo final
-└── app/                    ← tu producto
-    ├── gfs_forecast.py     ← descarga el pronóstico GFS en el formato de tu modelo
-    └── ejemplo_producto.py ← ejemplo de punta a punta: GFS → modelo → alerta de heladas
-```
-
-## 1. Baja la data (desde Kaggle)
-
-La data **no está en este repositorio** (pesa más de lo que GitHub acepta). Bájala desde la pestaña *Data* de la competencia o con la API de Kaggle, desde la raíz del repositorio:
+Requisitos: Python 3.10 y unos 2 GB de disco (torch CPU). Desde la raíz del repositorio:
 
 ```bash
-pip install kaggle
-kaggle competitions download -c hackathon-ia-pucp-2026
-unzip hackathon-ia-pucp-2026.zip -d data/
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+# 1) Generar el aviso de un día histórico (descarga el GFS de Open-Meteo, ~30 s)
+python app/producto.py --fecha 2024-07-15
+
+# 2) Levantar la API y la interfaz
+python -m uvicorn app.api:app --port 8000
 ```
+
+Abrir en el navegador:
+
+- `http://127.0.0.1:8000/mi-zona.html` · vista del agricultor (teléfono).
+- `http://127.0.0.1:8000/exploracion-ihc.html` · vista institucional, con el aviso y la aprobación.
+
+Verificar el núcleo y las pruebas:
+
+```bash
+python app/nucleo.py --verificar-congelado     # sin data/: reproduce las predicciones de la submission
+python -m pytest tests/ -v -m "not lenta"      # pruebas rápidas
+```
+
+El núcleo verificado tiene diferencia máxima de 1.3·10⁻⁴ frente a las predicciones de entrenamiento (`experiments/logs/nucleo_verificar.txt`).
+
+## Límites que debes conocer
+
+- **Los umbrales no están calibrados** (D2). El semáforo usa FFWI con cortes 20 y 40, tomados como ilustrativos. Con ellos hay señal elevada en 46.5 % de las lecturas de julio–agosto en Marcará (46 de 99; Carhuaz 45.5 %, Yungay 36.4 %; `experiments/logs/p5_senal_julio_agosto.txt`). Un aviso que sale casi todos los días pierde credibilidad; por eso la interfaz lo rotula como «umbrales por calibrar».
+- **Solo el miembro t3c** del ensamble #24. El ensamble completo tiene 16 modelos y sus pesos no están en `models/`.
+- **Julio–agosto no tiene WRF de referencia**: no se puede medir el acierto en esas fechas. La evidencia es de junio de 2024.
+- **Fuera de temporada** (diciembre a abril): el modelo se entrenó con datos de febrero a junio, y el aviso lo indica.
+- **Las zonas son aproximadas** (cajas de ±0.06°, ~13 km) y no son límites distritales. Las coordenadas están por verificar.
+- **No da lluvia, ráfagas ni humedad del combustible.** La velocidad del viento se deriva de U y V.
+- **Quechua y audio:** pendientes de validación con hablantes. No hay traducción generada.
+- **Sin envío real**: una aprobación queda registrada como `aprobado_simulado`. Ningún mensaje sale del sistema.
+
+## Datos y reentrenamiento
+
+La data de la competencia **no está en el repositorio**. Solo la necesitas para reentrenar o para regenerar `models/t3c_contexto.npz`. Bájala de Kaggle (pestaña *Data*) a `data/`:
 
 | Archivo | Contenido |
 |---|---|
-| `train.npz` | `X` (2935, 17, 13, 4) GFS · `Y` (2935, 70, 35, 4) WRF · `times` — 18 feb a 30 jun 2024 |
-| `test.npz` | `X` (792, 17, 13, 4) · `times` — 2 jul a 4 ago 2024 (sin `Y`: eso es lo que predices) |
-| `static.npz` | `dem` (70, 35) en metros y las coordenadas de ambas grillas |
-| `sample_submission.csv` | Formato de envío, lleno con la climatología (score 0) |
+| `train.npz` | `X` (2935, 17, 13, 4) GFS · `Y` (2935, 70, 35, 4) WRF · `times` (18 feb a 30 jun 2024) |
+| `test.npz` | `X` (792, 17, 13, 4) · `times` (2 jul a 4 ago 2024) |
+| `static.npz` | `dem` (70, 35) y coordenadas de ambas grillas |
 
-**Convenciones**
+Convenciones: RH (%), T (K), U y V (m/s). GFS con fila 0 = norte; WRF y DEM con fila 0 = sur. Horas en UTC (Lima = UTC − 5). Para entrenar, instala también `requirements-entrenamiento.txt` y usa `experiments/`.
 
-- Variables, en este orden: `RH` (%), `T` (K), `U` (m/s), `V` (m/s).
-- GFS 17×13: **fila 0 = norte**. WRF y DEM 70×35: **fila 0 = sur**. Columna 0 = oeste en ambas.
-- `times` en formato `YYYYMMDDHH` y en **UTC** (hora de Perú = UTC − 5).
-- Valida con un corte temporal (por ejemplo, las últimas 2 semanas de junio). **Nunca** con un split aleatorio.
+## Variables de entorno
 
-## 2. Entrena tu modelo (`train/`)
+Ninguna clave va en el código. Ver `.env.example`. Con Supabase: `SUPABASE_URL` y `SUPABASE_SERVICE_KEY` solo en el servidor.
 
-```bash
-python -m venv .venv && source .venv/bin/activate   # en Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-jupyter notebook train/starter_notebook.ipynb
-```
+## Estado
 
-El starter carga la data de `data/`, valida con la métrica oficial, entrena una CNN chica con el relieve, genera `submission.csv` y guarda los pesos en `models/modelo.pt`. También corre en Kaggle (pestaña *Code* de la competencia, con *GPU T4*) o en Google Colab.
-
-Úsalo como punto de partida: tu versión final debe quedar en `train/` como un **notebook reproducible** que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final.
-
-## 3. Construye tu producto (`app/`)
-
-Tu producto usa **el mismo modelo** con el que compites en Kaggle, alimentado con el pronóstico GFS de Open-Meteo. Alrededor puedes agregar lo que quieras: LLMs, traducción, alertas, otras fuentes de datos.
-
-```python
-from gfs_forecast import get_gfs_forecast, make_windows
-
-X, times = get_gfs_forecast(forecast_hours=48, cache_path="gfs_cache.npz")
-# X: (horas, 17, 13, 4) = RH (%), T (K), U, V (m/s) · times en UTC
-Xw, tw = make_windows(X, times)   # (horas, 3, 17, 13, 4) = [t-2, t-1, t]
-# normaliza igual que en tu entrenamiento y pásalo a tu modelo
-
-# Fechas pasadas (opcional, solo para el producto):
-Xp, tp = get_gfs_forecast(start_date="2026-07-01", end_date="2026-07-07")
-```
-
-Prueba el ejemplo de punta a punta (necesita `data/static.npz`):
-
-```bash
-python app/ejemplo_producto.py
-```
-
-Genera `app/salidas/alerta_heladas.png`. Luego reemplaza la función `predecir()` por tu modelo, cargando los pesos de `models/`, y construye tu producto sobre esa base (o reemplázalo por completo).
-
-**Usa caché.** Cada descarga de la grilla completa cuenta como ~221 llamadas al plan gratis de Open-Meteo (5,000 por hora). Guarda el resultado y refréscalo cada 1 a 6 horas; no descargues en cada consulta del usuario.
-
-**Regla de datos:** `gfs_forecast.py` es solo para el producto. Para entrenar y para la submission de Kaggle solo se puede usar la data oficial de la competencia.
-
-## 4. Lo que debe tener tu repositorio al entregar
-
-- [ ] `README.md` reescrito para tu producto: qué hace y para quién, cómo instalarlo y ejecutarlo en pocos pasos, el link al video pitch y los integrantes del equipo.
-- [ ] **Un notebook reproducible de entrenamiento** en `train/` que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final. Fija las semillas, usa rutas relativas y déjalo con las salidas guardadas. Debe poder correr en Kaggle o Colab. Con nombre `submission_notebook.ipynb`
-- [ ] **Los pesos del modelo** en `models/`. Guarda solo los pesos, no el estado del optimizador. Si aun así pasan de 100 MB (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README.
-- [ ] El código del producto en `app/`, que carga **esos mismos pesos**.
-- [ ] `requirements.txt` con las versiones de las librerías que usaste.
-- [ ] Ninguna clave de API en el código: usa variables de entorno.
-- [ ] `REPORTE_PRODUCTO.md` completo (ver abajo).
-
-### El reporte del producto
-
-Completa `REPORTE_PRODUCTO.md` respondiendo sus 6 preguntas, de forma breve:
-
-1. ¿Qué modelo o arquitectura usaron?
-2. ¿Para quién es y qué problema le resuelve?
-3. ¿Cuál es la propuesta de valor del producto?
-4. ¿Por qué tu producto es diferente a algo usual?
-5. ¿Cómo usa el producto la salida de tu modelo?
-6. Limitaciones y próximos pasos.
-
-El jurado lo lee durante la preselección: es la forma más rápida de que entienda tu solución antes de ver el video.
-
-## Fechas clave (hora de Lima)
-
-| Hito | Fecha |
+| Parte | Estado |
 |---|---|
-| Cierre de inscripciones | lun 7 dic, 23:59 |
-| **Cierre de Kaggle y entregables** | **mar 8 dic, 23:59** |
-| Anuncio de finalistas | jue 10 dic |
-| Final presencial | sáb 12 dic, 2:00–5:00 p. m., auditorio de FACI (PUCP) |
-
-## Referencia
-
-Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial Intelligence in Geosciences, 6, 100143. https://doi.org/10.1016/j.aiig.2025.100143
-
-La data de esta competencia fue reprocesada para el reto: no compares tus resultados con las métricas del paper.
-
-## Contacto
-
-DSC PUCP · dsc.pucp@gmail.com · Daniel Malca, organizador · daniel.malca@pucp.edu.pe
-
-Dudas sobre la data o las reglas: en el grupo de participantes.
+| Modelo t3c en local, sin `data/` | Hecho (puerta de equivalencia pasa) |
+| Aviso de punta a punta desde GFS real | Hecho (`app/producto.py`) |
+| Vista del agricultor («Mi zona») | Hecha; verificada en 375 y 1440 px (`experiments/logs/p4_mi_zona_check.txt`) |
+| Aprobación simulada y historial | Hechos en SQLite local |
+| Supabase local | Migración aplicada, RLS activa, operador probado de punta a punta (`experiments/logs/p6_operador_supabase.txt`) |
+| Supabase remoto | **Pendiente**: requiere `npx supabase login` y el *project ref* |
+| Generar aviso en vivo (`POST /api/generar`) | Hecho en local; el candado evita dos descargas a la vez |
+| Despliegue público | **Pendiente** (Hugging Face Spaces, requiere cuenta) |
+| Quechua y audio | Pendientes de validación |
+| Notebook reproducible de entrenamiento (`train/`) | Pendiente |

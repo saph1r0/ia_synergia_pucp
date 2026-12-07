@@ -9,3 +9,4 @@
 .heading-row>.quiet{white-space:nowrap;flex-shrink:0}
 @media(max-width:760px){.map-tools button{min-width:44px}.map-tools .zoom-value{min-width:46px}.map-bottom{gap:8px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+#aviso-modelo{margin:12px 24px 0;display:grid;gap:6px}#aviso-modelo ul{margin:0;padding-left:18px}

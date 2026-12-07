@@ -1,0 +1,15 @@
+# Documentos del proyecto
+
+Índice de todo lo que no es código. Los archivos de la raíz (`README.md`, `REPORTE_PRODUCTO.md`, `CLAUDE.md`) se quedan fuera a propósito.
+
+| Carpeta | Qué hay | Cuándo abrirla |
+|---|---|---|
+| `producto/` | Plan (fuente de verdad), aceptación, problema y usuarios, propuestas de interfaz, diseño, resúmenes de sesiones | Para entender qué hace el producto y por qué |
+| `producto/analisis/` | Problemas de Áncash, repos abiertos comparados, análisis económico | Para la justificación del problema |
+| `producto/guias/` | Guías del producto y análisis de negocio (PDF) | Para material de presentación |
+| `modelo/` | Registro de experimentos (`registor.md`), historial del leaderboard, planes e informes del modelo | Solo si se toca el modelo |
+| `referencias/` | Papers de referencia (`papers/`, PDF no versionados) y el emulador de clima | Para la bibliografía |
+| `reglamento/` | Bases oficiales de la competencia y «El reto» (PDF) | Para reglas y fechas |
+| `planificacion/` | Plan de trabajo del equipo (PDF) [POR VERIFICAR su contenido] | Para la planificación general |
+
+Los PDF de `referencias/papers/` están en `.gitignore`: pesan ~117 MB y algunos no permiten redistribución. Su índice está en `referencias/papers/README.md`.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Plan J (experiments/PLAN_J_PAPERS.md): J1 base MicroMet, J2 C-Mixup, J3 SAM. Un entrenamiento a la vez.
+# Plan J (docs/modelo/PLAN_J_PAPERS.md): J1 base MicroMet, J2 C-Mixup, J3 SAM. Un entrenamiento a la vez.
 # Requiere: data/ de Kaggle, .venv con requirements.txt y los OOF del #17 en experiments/oof/
 # (o_t3c_tta, fno_v1, fno_u2, fno_u2w y sus _f1, y los de sub_12_plan_v6.json).
 # Uso: bash experiments/colas/cola_plan_j.sh [j1|j2|j3|todo]   (por defecto: todo, en ese orden)

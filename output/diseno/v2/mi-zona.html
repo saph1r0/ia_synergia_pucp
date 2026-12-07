@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Nina Willay · Mi zona</title>
+<link rel="icon" href="assets/marca/icono-app.svg">
+<link rel="stylesheet" href="assets/mi-zona.css">
+</head>
+<body>
+<header class="cabecera">
+  <h1>Mi zona</h1>
+  <p>Aviso de la tarde para tu distrito.</p>
+</header>
+<main>
+  <div id="fuera" class="aviso-fuera" hidden><strong>Fuera de temporada.</strong> El modelo se entrenó con datos de febrero a junio.</div>
+
+  <label>Mi distrito
+    <select id="distrito" aria-describedby="origen"></select>
+  </label>
+
+  <section class="tarjeta" id="tarjeta" aria-live="polite">
+    <p>Cargando el aviso…</p>
+  </section>
+
+  <p class="origen" id="origen"></p>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="assets/mi-zona.js"></script>
+</body>
+</html>

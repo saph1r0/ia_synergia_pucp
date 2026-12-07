@@ -1,0 +1,7 @@
+crear operador de prueba: 200
+1) aprobar sin token: 401 (esperado 401)
+2) sesión con clave incorrecta: 401 (esperado 401)
+3) aprobar con token de operador: 201 supabase (esperado 201, supabase)
+4) historial vía API: 2 filas · primera: aprobado_simulado
+5) lectura anónima de avisos (RLS): 200 filas: 0
+6) escritura anónima (RLS): 401 (esperado 401 o 403)

@@ -1,0 +1,4 @@
+dispositivo=cpu horas=48 semillas=5 · mediana=4.71 s (2 repeticiones: [4.72, 4.7])
+dispositivo=cpu horas=72 semillas=5 · mediana=6.33 s (2 repeticiones: [6.36, 6.3])
+dispositivo=mps horas=48 semillas=5 · mediana=0.59 s (2 repeticiones: [0.61, 0.58])
+dispositivo=mps horas=72 semillas=5 · mediana=0.71 s (2 repeticiones: [0.71, 0.71])

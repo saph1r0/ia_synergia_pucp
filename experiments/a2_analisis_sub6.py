@@ -1,5 +1,5 @@
 """Análisis de la submission #6 (LB 0.50479): dónde y cuándo falla la mezcla T3c + B3 + #3 + #2 en F2 y F3.
-Genera experiments/analisis_sub6.md (tablas) para orientar nuevas ideas.
+Genera docs/modelo/analisis_sub6.md (tablas) para orientar nuevas ideas.
 Uso: python experiments/a2_analisis_sub6.py   (requiere los OOF de los miembros en experiments/oof/)
 """
 import json
@@ -94,7 +94,7 @@ def main():
            "Fracción del MSE explicada por el sesgo medio del dominio en cada hora: " +
            ", ".join(f"{v} {c:.2f}" for v, c in zip(D.VARS, comun)) +
            ". Lo que no es sesgo común es patrón espacial (qué píxeles).", ""]
-    with open(os.path.join(AQUI, "analisis_sub6.md"), "w") as fh:
+    with open(os.path.join(AQUI, "..", "docs", "modelo", "analisis_sub6.md"), "w") as fh:
         fh.write("\n".join(md))
     print("\n".join(md))
 

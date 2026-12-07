@@ -8,7 +8,7 @@ Salidas (todas derivadas de la data, fuera de git salvo figuras e informe):
     experiments/oof/ridge_R01_oof.npz          predicciones fuera de fold (idx del train, P)
     experiments/catalogos/*.parquet            con err_ridge_* llenos (D12)
     experiments/figs/d10/*.png                 mapas y curvas
-    experiments/informe_D10_viento.md          tablas (las conclusiones se escriben a mano)
+    docs/modelo/informe_D10_viento.md          tablas (las conclusiones se escriben a mano)
 
 Uso:  python experiments/d10_errores_viento.py
 """
@@ -150,7 +150,7 @@ def main():
            "## Correlación (por píxel) entre RMSE del viento y descriptores del relieve", "",
            corr.to_frame("corr").to_markdown(), "",
            "Figuras: `figs/d10/mapas_error_viento.png`, `figs/d10/error_viento_por_hora.png`.", ""]
-    with open(os.path.join(AQUI, "informe_D10_tablas.md"), "w") as f:
+    with open(os.path.join(AQUI, "..", "docs", "modelo", "informe_D10_tablas.md"), "w") as f:
         f.write("\n".join(md))
     for t, df in T.items():
         print(f"\n== {t}\n{df.round(2).to_string()}")

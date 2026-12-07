@@ -1,0 +1,6 @@
+gfs_ventana: 20 canales
+dem: 1 canales
+dem_desc: 8 canales
+viento_relieve: 2 canales
+dem_abrigo: 2 canales
+Guardado /Users/sophiaalejandraestebaferia/Documents/synergia/ia_synergia_pucp/models/t3c_contexto.npz (0.01 MB)
