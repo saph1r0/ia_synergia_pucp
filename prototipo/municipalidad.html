@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#C9102E">
+<meta name="theme-color" content="#F4F1EB">
 <title>Parte del día (prototipo) · Nina Willay</title>
 <link rel="icon" href="marca/icono-app.svg" type="image/svg+xml">
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <div id="cabecera"></div>
 <main class="envoltura">
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:32px">
+  <div class="cabeza">
     <div>
-      <h1 class="titular" style="font-size:clamp(36px,4.6vw,56px)">Parte del día · <em id="fecha-titulo"></em></h1>
+      <h1 class="titular">Parte del día&nbsp;· <span id="fecha-titulo"></span></h1>
       <p class="leyenda" style="margin-top:8px">Para la oficina de Gestión del Riesgo de una municipalidad provincial (ejemplo: Carhuaz). Piloto: Carhuaz + Yungay.</p>
+      <div id="procedencia" style="margin-top:12px"></div>
     </div>
     <label class="campo" style="min-width:240px">Día del parte <select id="fecha"></select></label>
   </div>
@@ -22,27 +24,28 @@
   <div class="mesa">
     <figure>
       <div class="figura">
-        <div class="esq"><span>Norte ↑</span><span>13 h · Lima</span></div>
+        <div class="esq"><span>Norte arriba</span><span>1&nbsp;p.&nbsp;m. · hora de Lima</span></div>
         <canvas id="mapa" width="280" height="560" role="img" aria-label="Mapa del dominio del modelo con el nivel de peligro por celda a las 13 horas"></canvas>
-        <div class="ley"><span><i style="background:#C9102E"></i>Rojo</span><span><i style="background:#F0B429"></i>Ámbar</span><span><i style="background:#fff"></i>Verde</span><span><i style="background:transparent;border:2px solid #111"></i>Zona piloto</span></div>
+        <div class="ley"><span><i class="mk n2"></i><span><b>Rojo</b> · se escapa muy fácil</span></span><span><i class="mk n1"></i><span><b>Ámbar</b> · se escapa fácil</span></span><span><i class="mk n0"></i><span><b>Verde</b> · sin peligro</span></span><span><i class="mk zona"></i><span><b>Zona piloto</b></span></span></div>
       </div>
       <figcaption class="pie-fig"><b>Figura 1.</b> Nivel del modelo por celda de 3 km a las 13 h. La Tabla 1 usa todas las horas del día.</figcaption>
     </figure>
 
     <div class="hoja">
+      <div class="pico" id="pico" aria-live="polite"></div>
       <section aria-labelledby="t1">
         <p class="cap" id="t1"><b>Tabla 1.</b> Distritos y nivel de peligro de fuego</p>
         <table class="dato parte">
-          <thead><tr><th scope="col">Distrito</th><th scope="col">Nivel</th><th scope="col">Horario</th><th scope="col">Confianza</th></tr></thead>
+          <thead><tr><th scope="col">Distrito</th><th scope="col">Nivel</th><th scope="col"><span class="oculto">Horas del día: </span><span class="dia-cab" id="dia-cab"></span></th><th scope="col">Confianza</th></tr></thead>
           <tbody id="filas"></tbody>
         </table>
-        <p class="leyenda" style="margin-top:8px">Confianza = aciertos del aviso de 2 niveles en las horas de quema (10–16 h), junio de 2024, contra el WRF (<code>experiments/logs/p2_zonas_piloto.txt</code>).</p>
+        <p class="leyenda" style="margin-top:8px">Cuadro con borde: la hora de mayor riesgo de cada distrito. Confianza = aciertos del aviso de 2 niveles en las horas de quema (10–16 h), junio de 2024, contra el WRF (<code>experiments/logs/p2_zonas_piloto.txt</code>).</p>
       </section>
 
       <section class="redaccion" aria-labelledby="t-msg">
         <h2 class="sec" id="t-msg" style="margin:0">Mensaje propuesto <span class="leyenda">(puedes editarlo)</span></h2>
         <label class="oculto" for="mensaje">Mensaje del aviso</label>
-        <textarea id="mensaje"></textarea>
+        <textarea id="mensaje" rows="6"></textarea>
         <fieldset class="canales"><legend class="oculto">Canales</legend>
           <label><input type="checkbox" checked> Suscriptores del distrito (Telegram, demo)</label>
           <label><input type="checkbox" checked> Grupo de brigadas</label>
@@ -57,7 +60,7 @@
 
       <section aria-labelledby="t2">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">
-          <p class="cap" id="t2" style="margin:0"><b>Tabla 2.</b> Historial de avisos emitidos</p>
+          <p class="cap" id="t2" style="margin:0">Historial de avisos emitidos</p>
           <button class="boton" id="csv" type="button" style="min-height:48px;font-size:16px">Descargar CSV</button>
         </div>
         <table class="dato"><thead><tr><th scope="col">Registrado</th><th scope="col">Día del aviso</th><th scope="col">Texto</th></tr></thead><tbody id="lista"></tbody></table>
@@ -83,10 +86,12 @@
 (function () {
   const { ICON, D } = NW;
   const $ = id => document.getElementById(id);
-  $("cabecera").innerHTML = NW.cabecera("municipalidad.html", "Parte del día · municipalidad");
+  $("cabecera").innerHTML = NW.cabecera("municipalidad.html");
+  $("procedencia").innerHTML = NW.procedencia();
+  $("dia-cab").innerHTML = `<span>${ICON.manana}<span class="pal">Mañana</span></span><span>${ICON.tarde}<span class="pal">Tarde</span></span><span>${ICON.noche}<span class="pal">Noche</span></span>`;
   const ZONAS = [["Marcará", "Prov. Carhuaz"], ["Carhuaz", "Prov. Carhuaz"], ["Yungay", "Prov. Yungay · piloto 2"]];
   const fechas = NW.fechasDisponibles();
-  let fecha = fechas.includes("20240729") ? "20240729" : fechas[0];
+  let fecha = NW.fechaInicial(fechas);
   const CLAVE = "nina-willay-historial";
 
   $("aprobar").innerHTML = ICON.sello + "Aprobar y enviar";
@@ -101,27 +106,57 @@
     return `Vecinos de ${nombres}: el ${NW.fechaLarga(fecha)}, ${franja}, el aire estará seco y con viento: un fuego se escapa fácil. Si van a trabajar su terreno, háganlo temprano, o incorporen el rastrojo. No dejen ningún fuego solo. [Firma de la oficina de riesgo]`;
   }
 
+  /* Tira de horas agrupada en mañana, tarde y noche; la hora pico del distrito lleva borde */
+  function tiraHoras(r) {
+    const pico = r.peor ? r.peor.h : null;
+    const grupos = [["manana", [7, 10]], ["tarde", [13, 16]], ["noche", [19]]];
+    const celdas = grupos.map(([g, hs]) => `<div class="grupo">${ICON[g]}<div class="celdas">${hs.map(h => {
+      const x = r.horas.find(y => y.h === h);
+      return `<span class="c${h === pico ? " pico-h" : ""}"><span class="cel n${x.nivel}" aria-hidden="true">${["Sin", "Ámbar", "Rojo"][x.nivel]}</span><span>${h}</span><span class="oculto">: ${NW.nivelTexto(x.nivel)}${h === pico ? ", hora de mayor riesgo" : ""}</span></span>`;
+    }).join("")}</div></div>`).join("");
+    const texto = r.peligro.length ? (r.desde === r.hasta ? `${r.desde} h` : `${r.desde}–${r.hasta} h`) : "sin peligro";
+    return `<div class="horas" aria-label="Horas del día">${celdas}</div><small class="tira-pie num">${texto}</small>`;
+  }
+  /* Momento de mayor riesgo del día entre los distritos piloto */
+  function pintarPico(filas) {
+    const conPico = filas.filter(f => f.r && f.r.peor);
+    if (!conPico.length) {
+      $("pico").className = "pico n0";
+      $("pico").innerHTML = `${ICON.bien}<p><strong>Día <em>sin peligro</em> en los distritos piloto</strong><small>Ninguna lectura del día pasa el umbral de aviso.</small></p>`;
+      return;
+    }
+    const f = conPico.reduce((a, b) => (b.r.peor.nivel > a.r.peor.nivel || (b.r.peor.nivel === a.r.peor.nivel && b.r.peor.rh < a.r.peor.rh) ? b : a));
+    const p = f.r.peor;
+    $("pico").className = "pico n" + p.nivel;
+    $("pico").innerHTML = `${ICON.fuego}<p><strong>Mayor riesgo del día: ${p.h} h en ${f.zona} · <em>${NW.nivelTexto(p.nivel)}</em></strong><small>${NW.momentoTexto(p.h)[0].toUpperCase() + NW.momentoTexto(p.h).slice(1)}: humedad ${p.rh} % (${NW.palabrasRH(p.rh)}), viento ${p.v} km/h (${NW.palabrasViento(p.v)}).</small></p>`;
+  }
+
   function dibujarMapa() {
     const m = D.mapa_13h, dia = m.dias[fecha], cv = $("mapa"), cx = cv.getContext("2d");
     const filas = m.lats.length, cols = m.lons.length, t = cv.width / cols;
-    cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
-    if (!dia) { cx.fillStyle = "#555753"; cx.font = "15px Archivo, sans-serif"; cx.fillText("Sin mapa para este día", 20, 40); return; }
-    const color = ["#FFFFFF", "#F0B429", "#C9102E"];
+    cx.fillStyle = "#ECE7DF"; cx.fillRect(0, 0, cv.width, cv.height);
+    if (!dia) { cx.fillStyle = "#6B655C"; cx.font = "15px Archivo, sans-serif"; cx.fillText("Sin mapa para este día", 20, 40); return; }
+    const color = ["#1F3A31", "#D6A243", "#C04F47"];
     for (let i = 0; i < filas; i++) for (let j = 0; j < cols; j++) {
       cx.fillStyle = color[dia.modelo[i][j]];
       cx.fillRect(j * t, (filas - 1 - i) * t, t, t);
     }
-    cx.strokeStyle = "#111"; cx.lineWidth = 2; cx.font = "600 12px 'JetBrains Mono',monospace";
-    ZONAS.forEach(([z]) => {
+    /* Pin en el centro de cada zona y etiqueta a la derecha, escalonada para que no se tapen, con guía al pin */
+    cx.font = "700 12px Archivo, sans-serif";
+    const lat0 = m.lats[0], dLat = (m.lats[filas - 1] - lat0) / (filas - 1), lon0 = m.lons[0], dLon = (m.lons[cols - 1] - lon0) / (cols - 1);
+    let abajo = -Infinity;
+    ZONAS.map(([z]) => {
       const zz = D.zonas[z];
-      const rs = m.lats.map((l, i) => Math.abs(l - zz.lat) <= 0.06 ? i : -1).filter(i => i >= 0);
-      const cs = m.lons.map((l, j) => Math.abs(l - zz.lon) <= 0.06 ? j : -1).filter(j => j >= 0);
-      const x = cs[0] * t, y = (filas - 1 - rs[rs.length - 1]) * t, w = cs.length * t, h = rs.length * t;
-      cx.strokeRect(x, y, w, h);
-      const tx = z.toUpperCase(), tw = cx.measureText(tx).width, izq = z === "Marcará";
-      const lx = izq ? x - tw - 9 : x + w + 3, ly = izq ? y + h - 17 : y;
-      cx.fillStyle = "#111"; cx.fillRect(lx, ly, tw + 6, 17);
-      cx.fillStyle = "#fff"; cx.fillText(tx, lx + 3, ly + 13);
+      return { z, px: ((zz.lon - lon0) / dLon + 0.5) * t, py: (filas - 1 - (zz.lat - lat0) / dLat + 0.5) * t };
+    }).sort((a, b) => a.py - b.py).forEach(({ z, px, py }) => {
+      const tx = z, tw = cx.measureText(tx).width;
+      const ly = Math.max(py, abajo + 24); abajo = ly;
+      const lx = Math.min(px + 22, cv.width - tw - 10);
+      cx.strokeStyle = "rgba(236,232,225,.85)"; cx.lineWidth = 1.5;
+      cx.beginPath(); cx.moveTo(px, py); cx.lineTo(lx, ly); cx.stroke();
+      cx.fillStyle = "#ECE8E1"; cx.beginPath(); cx.arc(px, py, 5, 0, 7); cx.fill(); cx.strokeStyle = "rgba(15,19,22,.75)"; cx.lineWidth = 2.5; cx.stroke();
+      cx.fillStyle = "rgba(15,19,22,.92)"; cx.beginPath(); cx.roundRect ? cx.roundRect(lx, ly - 11, tw + 12, 22, 5) : cx.rect(lx, ly - 11, tw + 12, 22); cx.fill();
+      cx.fillStyle = "#ECE8E1"; cx.fillText(tx, lx + 6, ly + 4);
     });
   }
 
@@ -133,10 +168,11 @@
       if (!r) return `<tr><td>${zona}<small>${prov}</small></td><td colspan="3">Sin datos este día</td></tr>`;
       const n = r.max;
       return `<tr><td><b style="font-weight:600">${zona}</b><small>${prov}</small></td>
-        <td><span class="nivel n${n}"><i aria-hidden="true"></i>${NW.nivelTexto(n)}</span></td>
-        <td class="mono">${r.peligro.length ? (r.desde === r.hasta ? `${r.desde} h` : `${r.desde}–${r.hasta} h`) : "—"}</td>
-        <td class="mono"><span aria-hidden="true">${NW.marcasConfianza(c.nivel)}</span> ${c.texto} · ${c.pct.toFixed(0)} %</td></tr>`;
+        <td><span class="nivel n${n}">${NW.marca(n)}${NW.nivelTexto(n)}</span></td>
+        <td>${tiraHoras(r)}</td>
+        <td class="num"><span class="et-movil">Confianza: </span>${NW.marcasConfianza(c.nivel)}${c.texto} · ${c.pct.toFixed(0)} %</td></tr>`;
     }).join("");
+    pintarPico(filas);
     $("mensaje").value = mensaje(filas);
     $("sellado").innerHTML = "";
     $("aprobar").disabled = false;
@@ -147,7 +183,7 @@
   function pintarHistorial() {
     const h = historial();
     $("lista").innerHTML = h.length
-      ? h.slice().reverse().map(x => `<tr><td class="mono">${x.cuando}</td><td class="mono">${NW.fechaCorta(x.fecha)}</td><td>${x.texto.slice(0, 120)}${x.texto.length > 120 ? "…" : ""}</td></tr>`).join("")
+      ? h.slice().reverse().map(x => `<tr><td class="num">${x.cuando}</td><td class="num">${NW.fechaCorta(x.fecha)}</td><td>${x.texto.slice(0, 120)}${x.texto.length > 120 ? "…" : ""}</td></tr>`).join("")
       : `<tr><td colspan="3" class="leyenda">Todavía no has emitido avisos en este navegador.</td></tr>`;
     $("csv").disabled = !h.length;
   }

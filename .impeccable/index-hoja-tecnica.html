@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E8590C">
+<title>Nina Willay · NW-1 · aviso de quema por distrito</title>
+<link rel="icon" href="marca/icono-app.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="cabecera"></div>
+<main class="envoltura">
+  <section class="hero" aria-labelledby="t-hero">
+    <h1 class="titular" id="t-hero">Un día antes, te avisa a qué hora <em>el fuego se escapa fácil.</em></h1>
+    <div class="texto-hero">
+      <p class="que-hacer-hero">Así terminas tu trabajo de terreno temprano, o ese día no haces fuego.</p>
+      <p class="bajada">Nina Willay (NW-1) mira el pronóstico de mañana para tu distrito: Marcará, Carhuaz o Yungay. Si viene una tarde seca y con viento, te dice desde qué hora empieza el peligro y qué hacer.</p>
+      <div class="acciones">
+        <a class="boton negro" href="agricultor.html"><span id="i-ubic"></span>Ver el aviso de mi zona</a>
+        <a class="boton" href="municipalidad.html">Ver el parte del día</a>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-claves">
+    <p class="cap" id="t-claves"><b>Tabla 1.</b> Nina Willay en cuatro cifras · Carhuaz, junio de 2024</p>
+    <div class="claves" id="claves"></div>
+    <div class="bajo-claves">
+      <div id="procedencia"></div>
+      <p class="leyenda">Cifras medidas contra el WRF, la simulación física de 3 km: <code>experiments/logs/p2_zonas_piloto.txt</code>.</p>
+    </div>
+  </section>
+
+  <section class="funciona" aria-labelledby="t-funciona">
+    <figure>
+      <div class="figura">
+        <div class="esq esq-esquema"><span>Lo que entra</span><span>Lo que sale</span></div>
+        <svg class="esquema" viewBox="0 0 640 470" role="img" aria-labelledby="fig1t">
+          <title id="fig1t">Esquema: el pronóstico gratis, las horas cercanas, el relieve y la hora del día entran a NW-1, que calcula el clima de la quebrada, si el fuego se escapa y el aviso; salen el aviso al agricultor, el parte de la municipalidad, el mapa vivo y el historial, para Marcará, Carhuaz y Yungay.</title>
+          <defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="#111"/></marker></defs>
+          <g font-family="JetBrains Mono, monospace" font-size="12" fill="#111">
+            <g text-anchor="end">
+              <text x="150" y="70" font-weight="700" font-size="13">PRONÓSTICO</text><text x="150" y="86" fill="#555753" font-size="11">gratis · cuadros 27 km</text>
+              <text x="150" y="140" font-weight="700" font-size="13">HORAS VECINAS</text><text x="150" y="156" fill="#555753" font-size="11">2 h antes y después</text>
+              <text x="150" y="210" font-weight="700" font-size="13">RELIEVE</text><text x="150" y="226" fill="#555753" font-size="11">cerros y quebradas</text>
+              <text x="150" y="280" font-weight="700" font-size="13">HORA</text><text x="150" y="296" fill="#555753" font-size="11">hora de Lima</text>
+            </g>
+            <g stroke="#111" stroke-width="1.4" marker-end="url(#fl)">
+              <path d="M158 74H232"/><path d="M158 144H232"/><path d="M158 214H232"/><path d="M158 284H232"/>
+            </g>
+            <rect x="234" y="34" width="176" height="300" fill="#fff" stroke="#111" stroke-width="2"/>
+            <text x="322" y="66" text-anchor="middle" font-family="Archivo Narrow, sans-serif" font-weight="700" font-size="24">NW-1</text>
+            <text x="322" y="84" text-anchor="middle" fill="#555753" font-size="11">modelo SynergIA</text>
+            <rect x="250" y="100" width="144" height="56" fill="#fff" stroke="#111"/>
+            <text x="260" y="122" font-weight="700">CLIMA LOCAL</text><text x="260" y="140" fill="#555753" font-size="10.5">cuadros de 3 km</text>
+            <rect x="250" y="170" width="144" height="56" fill="#fff" stroke="#111"/>
+            <text x="260" y="192" font-weight="700">¿SE ESCAPA?</text><text x="260" y="210" fill="#555753" font-size="10.5">seco + viento</text>
+            <rect x="250" y="240" width="144" height="56" fill="#C9102E"/>
+            <text x="260" y="262" font-weight="700" fill="#fff">AVISO</text><text x="260" y="280" fill="#fff" font-size="10.5">hora y qué hacer</text>
+            <path d="M322 156v14M322 226v14" stroke="#111" stroke-width="1.4"/>
+            <text x="322" y="322" text-anchor="middle" fill="#555753" font-size="10.5">humedad · calor · viento</text>
+            <g stroke="#111" stroke-width="1.4" marker-end="url(#fl)">
+              <path d="M412 74H486"/><path d="M412 144H486"/><path d="M412 214H486"/><path d="M412 284H486"/>
+            </g>
+            <g>
+              <text x="494" y="70" font-weight="700" font-size="13">MI ZONA</text><text x="494" y="86" fill="#555753" font-size="11">al agricultor</text>
+              <text x="494" y="140" font-weight="700" font-size="13">PARTE</text><text x="494" y="156" fill="#555753" font-size="11">a la municipalidad</text>
+              <text x="494" y="210" font-weight="700" font-size="13">MAPA VIVO</text><text x="494" y="226" fill="#555753" font-size="11">gratis vs. NW-1</text>
+              <text x="494" y="280" font-weight="700" font-size="13">HISTORIAL</text><text x="494" y="296" fill="#555753" font-size="11">prueba de aviso</text>
+            </g>
+            <path d="M322 334v44M90 378H556" stroke="#E8590C" stroke-width="2.4" fill="none"/>
+            <g stroke="#E8590C" stroke-width="2.4"><path d="M120 378v22M260 378v22M400 378v22M530 378v22"/></g>
+            <g text-anchor="middle">
+              <rect x="66" y="400" width="108" height="40" fill="#fff" stroke="#111"/><text x="120" y="418" font-weight="700">MARCARÁ</text><text x="120" y="432" fill="#555753" font-size="10">prov. Carhuaz</text>
+              <rect x="206" y="400" width="108" height="40" fill="#fff" stroke="#111"/><text x="260" y="418" font-weight="700">CARHUAZ</text><text x="260" y="432" fill="#555753" font-size="10">prov. Carhuaz</text>
+              <rect x="346" y="400" width="108" height="40" fill="#fff" stroke="#111"/><text x="400" y="418" font-weight="700">YUNGAY</text><text x="400" y="432" fill="#555753" font-size="10">prov. Yungay</text>
+              <rect x="476" y="400" width="108" height="40" fill="#fff" stroke="#111" stroke-dasharray="4 3"/><text x="530" y="418" font-weight="700">HUARAZ</text><text x="530" y="432" fill="#555753" font-size="10">referencia</text>
+            </g>
+          </g>
+        </svg>
+        <div class="esquema-movil">
+          <div class="em-caja"><p class="em-tit">Lo que entra</p><ul><li><b>Pronóstico gratis</b> cuadros de 27 km</li><li><b>Horas vecinas</b> 2 h antes y después</li><li><b>Relieve</b> cerros y quebradas</li><li><b>Hora del día</b> hora de Lima</li></ul></div>
+          <svg class="em-flecha" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>
+          <div class="em-caja em-nw"><p class="em-pieza">NW-1 <span>modelo SynergIA</span></p><ol><li><b>Clima local</b> cuadros de 3 km</li><li><b>¿Se escapa?</b> seco + viento</li><li class="em-aviso"><b>Aviso</b> hora y qué hacer</li></ol></div>
+          <svg class="em-flecha" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>
+          <div class="em-caja"><p class="em-tit">Lo que sale</p><ul><li><b>Mi zona</b> al agricultor</li><li><b>Parte</b> a la municipalidad</li><li><b>Mapa vivo</b> gratis vs. NW-1</li><li><b>Historial</b> prueba de aviso</li></ul></div>
+          <svg class="em-flecha" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>
+          <p class="em-zonas"><span>Marcará</span><span>Carhuaz</span><span>Yungay</span><span class="ref">Huaraz · referencia</span></p>
+        </div>
+        <p class="leyenda" style="margin-top:8px">El modelo cubre una zona fija: el Callejón de Huaylas y la Cordillera Negra.</p>
+      </div>
+      <figcaption class="pie-fig"><b>Figura 1.</b> Cómo funciona: lo que entra a NW-1 y lo que sale para cada distrito.</figcaption>
+    </figure>
+
+    <div>
+      <h2 class="sec" id="t-funciona">Cómo funciona</h2>
+      <p style="font-size:17px">El pronóstico gratis ve el Callejón en cuadros de 27 km: no distingue una quebrada de la de al lado. NW-1 lo lleva a cuadros de 3 km, hora por hora, y de ahí sale el aviso.</p>
+      <ul class="lista">
+        <li><span><b>Un aviso por distrito y por hora</b>, calculado a 3 km.</span></li>
+        <li><span><b>Dos niveles para el agricultor:</b> tarde peligrosa o sin peligro, con qué hacer.</span></li>
+        <li><span><b>Parte municipal listo</b> para revisar, aprobar y dejar registrado.</span></li>
+        <li><span><b>Lenguaje de riesgo, nunca de permiso:</b> no dice «puedes quemar».</span></li>
+      </ul>
+      <section aria-labelledby="t2" style="margin-top:32px">
+        <p class="cap" id="t2"><b>Tabla 2.</b> Horas de peligro que cada uno vio, junio de 2024</p>
+        <table class="dato">
+          <thead><tr><th scope="col">Zona</th><th scope="col">Gratis</th><th scope="col">NW-1</th><th scope="col">Aviso correcto</th></tr></thead>
+          <tbody id="tabla2"></tbody>
+        </table>
+        <p class="leyenda" style="margin-top:8px">Aviso correcto: de 10 a 16 h, gratis → NW-1. Un miembro del modelo (t3c); umbrales del semáforo de EE. UU. por calibrar; se compara con una simulación, no con incendios reales.</p>
+      </section>
+    </div>
+  </section>
+
+  <section class="tres" aria-label="Descripción">
+    <div>
+      <h2 class="sec">El problema</h2>
+      <p>En Áncash hubo 396 incendios en 2024 y 224 en 2026 hasta octubre. El 95 % los causa el ser humano, sobre todo la quema de pastos y rastrojo.</p>
+      <p class="leyenda">COER Áncash y SERFOR, vía Defensoría (<code>experiments/producto_analisis_economico.md</code>).</p>
+    </div>
+    <div>
+      <h2 class="sec">Para quién</h2>
+      <p>El agricultor de Marcará, Carhuaz o Yungay, que decide si quema mañana. La oficina de riesgo de la municipalidad provincial, que decide dónde avisar y deja prueba de que avisó.</p>
+    </div>
+    <div>
+      <h2 class="sec">Por qué ahora</h2>
+      <p>El pronóstico gratuito nunca marca peligro en estas quebradas. Avisar a una persona por WhatsApp cuesta unos S/ 16 por temporada.</p>
+      <p class="leyenda">Estimación propia con la tarifa de Meta por confirmar.</p>
+    </div>
+  </section>
+  <p class="nota-pie">Prototipo de SynergIA · Hackathon IA PUCP 2026. No es un servicio oficial ni un pronóstico en vivo. Datos reales del modelo para julio y agosto de 2024.</p>
+</main>
+<script src="datos/semaforo.js"></script>
+<script src="comun.js"></script>
+<script>
+(function () {
+  const { ICON } = NW;
+  const $ = id => document.getElementById(id);
+  $("cabecera").innerHTML = NW.cabecera("index.html");
+  $("i-ubic").outerHTML = ICON.ubicacion;
+  $("procedencia").innerHTML = NW.procedencia();
+  const m = NW.D.metricas_junio, c = m.Carhuaz, r0 = x => Math.round(x);
+  $("claves").innerHTML = `
+    <div class="medido">${ICON.ojo}<b class="num">${r0(c.peligro_detectado_modelo)} %</b>
+      <p>de las horas peligrosas las vio Nina Willay.<span>El pronóstico gratis vio ${r0(c.peligro_detectado_gfs)} %.</span></p></div>
+    <div class="medido">${ICON.acierto}<b class="num">${r0(c.acierto2_quema_modelo)} <small>de 100</small></b>
+      <p>avisos correctos en las horas de quema, de 10 a 16 h.<span>El pronóstico gratis: ${r0(c.acierto2_quema_gfs)} de 100.</span></p></div>
+    <div>${ICON.cuadros}<b class="num">3 km</b>
+      <p>mira tu quebrada en cuadros de 3 km.<span>El pronóstico gratis usa cuadros de 27 km.</span></p></div>
+    <div class="plan">${ICON.reloj}<b class="num">6 <small>p. m.</small></b>
+      <p><strong>Plan, no medido:</strong> llega el aviso de mañana, solo si hay peligro en tu distrito.<span>Mensaje diario por Telegram, en construcción.</span></p></div>`;
+  $("tabla2").innerHTML = ["Marcará", "Carhuaz", "Yungay", "Huaraz"].map(z =>
+    `<tr><td>${z}${z === "Huaraz" ? " <small>referencia, no piloto</small>" : ""}</td><td class="mono">${m[z].peligro_detectado_gfs.toFixed(1)} %</td><td class="mono r">${m[z].peligro_detectado_modelo.toFixed(1)} %</td><td class="mono">${m[z].acierto2_quema_gfs.toFixed(0)} → ${m[z].acierto2_quema_modelo.toFixed(0)} %</td></tr>`).join("");
+})();
+</script>
+</body>
+</html>

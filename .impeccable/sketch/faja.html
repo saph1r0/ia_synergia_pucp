@@ -1,0 +1,33 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Faja del día</title>
+<style>
+@font-face{font-family:A;src:url(../../prototipo/fuentes/archivo-latin.woff2)}
+*{box-sizing:border-box;margin:0}body{width:1440px;height:900px;overflow:hidden;font-family:A,sans-serif;color:#F2EADB;
+background:#16203F repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px)}
+.nav{height:64px;display:flex;align-items:center;gap:32px;padding:0 56px;border-bottom:6px solid #E8590C}
+.nav b{font-size:24px;letter-spacing:.02em}.nav span{font-size:15px;opacity:.8}.nav i{margin-left:auto;background:#E8590C;color:#111;padding:12px 20px;font-style:normal;font-size:15px;font-weight:700}
+h1{font-size:76px;line-height:.98;font-weight:800;letter-spacing:-.02em;max-width:1000px;padding:56px 56px 0}
+h1 em{font-style:normal;color:#FF5A4E}
+p.b{font-size:22px;padding:22px 56px 0;max-width:760px;opacity:.9}
+.cta{margin:28px 56px 0;display:inline-block;background:#E8590C;color:#111;font-size:24px;font-weight:800;padding:18px 28px}
+.faja{position:absolute;left:0;right:0;bottom:56px;height:300px;border-top:10px solid #E8590C;border-bottom:10px solid #E8590C;
+background:repeating-linear-gradient(0deg,#1A1614 0 4px,#221C19 4px 8px)}
+.fila{display:grid;grid-template-columns:200px repeat(5,1fr);height:93px;align-items:center}
+.fila b{font-size:24px;padding-left:56px}
+.c{height:70px;margin:0 6px;background:
+ conic-gradient(from 45deg at 50% 50%,var(--k) 0 25%,transparent 0 50%,var(--k) 0 75%,transparent 0) 0 0/46px 46px,
+ repeating-linear-gradient(90deg,var(--k) 0 3px,transparent 3px 7px)}
+.n0{--k:#2F7A46}.n1{--k:#E8A317}.n2{--k:#C9102E}
+.hora{position:absolute;bottom:20px;left:200px;right:0;display:grid;grid-template-columns:repeat(5,1fr);font-size:22px;text-align:center}
+.ahora{position:absolute;bottom:46px;top:auto;height:320px;width:4px;background:#F2EADB;left:calc(200px + (100% - 200px)*0.7)}
+</style>
+<div class="nav"><b>Nina Willay</b><span>Ficha</span><span>Mi zona</span><span>Parte del día</span><span>Mapa vivo</span><i>Ver mi zona</i></div>
+<h1>Un día antes, te avisa a qué hora <em>el fuego se escapa fácil.</em></h1>
+<p class="b">Cada fila es un distrito tejido hora por hora: el hilo rojo es la tarde en que una quema se escapa fácil.</p>
+<a class="cta">Ver el aviso de mi zona</a>
+<div class="faja">
+ <div class="fila"><b>Marcará</b><div class="c n0"></div><div class="c n0"></div><div class="c n1"></div><div class="c n2"></div><div class="c n0"></div></div>
+ <div class="fila"><b>Carhuaz</b><div class="c n0"></div><div class="c n0"></div><div class="c n1"></div><div class="c n2"></div><div class="c n0"></div></div>
+ <div class="fila"><b>Yungay</b><div class="c n0"></div><div class="c n0"></div><div class="c n0"></div><div class="c n1"></div><div class="c n0"></div></div>
+</div>
+<div class="hora"><span>7 h</span><span>10 h</span><span>13 h</span><span>16 h</span><span>19 h</span></div>
+</html>

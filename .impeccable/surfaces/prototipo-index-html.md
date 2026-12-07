@@ -2,21 +2,22 @@
 version: 1
 slug: "prototipo-index-html"
 primary_target: "prototipo/index.html"
-related_targets: ["prototipo/agricultor.html","prototipo/municipalidad.html","prototipo/mapa.html"]
+related_targets: []
 ---
 
-# Surface brief · prototipo Nina Willay
+# Surface brief · Ficha NW-1 (portada del pitch)
 
-Scope: `prototipo/` (index, agricultor, municipalidad, mapa). Mode: operate (index works as the product's datasheet cover). Static HTML/CSS/JS; reads real 2024 model output from `prototipo/datos/semaforo.js`.
-Audience and jobs: farmer in Marcará/Yungay decides whether to burn tomorrow (phone, sun, 2 levels); Carhuaz municipal risk officer approves and sends the day's warning (laptop, 3 colours + confidence); jury sees GFS vs model.
-Constraints: data labelled as 2024 validation, never live; risk language, never permission; colour + word + mark; targets ≥ 48 px; Quechua pending validation; prototype not affiliated with the municipality.
-Redesign: replaces the «Almanaque» world (user request, 6-dic). Reference image: `.impeccable/reference/hoja-tecnica.png` (Impeccable gallery, Stratum run 2).
+Scope: `prototipo/index.html` (persuade, pitch cover) with `base.css` + `ficha.css`; since 6-dic the same world also governs the three working views (operate): `agricultor.html`, `municipalidad.html`, `mapa.html`, with `base.css` + `estilo.css`. In the views the world keeps their compositions and functions; each view has exactly one dark window (its map), everything else is the white page. «Hoja técnica» is retired (archived in `.impeccable/estilo-hoja-tecnica.css` and `.impeccable/index-hoja-tecnica.html`).
+Audience and job: the jury must understand in seconds what Nina Willay does, believe it beats the free forecast, and open the product; the Carhuaz risk officer must see a tool they would pay for.
+Proof: real 2024 model output from `prototipo/datos/semaforo.js` (map at 13 h, per-zone levels at 7/10/13/16/19 h, June 2024 metrics vs WRF). The «6 p. m.» delivery is a plan, labelled as such.
+Constraints: actions and nav accents in the logo's brand red #C9102E (user, 6-dic; earlier añil, before that orange), replacing the orange at the user's request (6-dic, colorize: «sofisticado, inmersivo, colores no fuertes, moderno»); coral only for danger and measured figures; risk language, never permission; data labelled as 2024 validation, never live; colour + word for every level; targets ≥ 44 px; Spanish with accents; no invented numbers.
+Redesign: replaces «Hoja técnica» on the cover (user, 6-dic: «algo más moderno y elegante… para un pitch»). The user chose the category standard in the direction round.
 
 ## Direction contract
-THESIS: Nina Willay is documented like an electronic component's datasheet: a part number (NW-1), a schematic of what goes in and what comes out, and numbered figures and tables that prove each claim. Refuses the friendly weather-app card stack.
-OWN-WORLD: White paper (#FFFFFF), a solid signal-red top band (#C9102E) that is also the danger colour, near-black ink (#111111), light grey document strip (#F3F4F1), 1 px black hairline rules, square corners, no shadows. Archivo Narrow bold for display, Archivo for reading, JetBrains Mono for codes, units, hours and captions. Figures sit on faint grid paper inside a ruled frame with a «Figura N.» caption; data sits in «Tabla N.» ruled tables.
-STORY: The farmer reads one verdict and one hour window and what to do; the officer reads Table 1 of districts, edits the warning and approves it; the jury reads Figure 1 (GFS → model → fire index → warning) and the evidence table, then slides the curtain.
-FIRST VIEWPORT: Red band with wordmark and nav; meta row (PROTOTIPO tag, part number, date, data origin) with the part number NW-1 large at right; grey document strip of the 3-4 views; then the page's verdict or headline in condensed bold with its key words in red, and the figure or table beside or below it.
-FORM: Hoja técnica (datasheet), pinned by the user from the Stratum gallery run 2. seed: none (pinned) — user: «2 · Hoja técnica» for «Rehacer todo el prototipo».
-SIGNATURE MOVE: the schematic figure: a ruled box with inputs on the left and outputs on the right, wired by arrows; every view has one Figura and one Tabla.
+THESIS: The category standard played straight: a modern product landing where the live product is the hero. Refuses the datasheet cover and any folkloric costume.
+OWN-WORLD: Palette «Quebrada», light everywhere (user, 6-dic). Warm stone page #F4F1EB, surface #FBFAF7, ink #1C1A17. The map window is light too (surface #FBFAF7, hairline #E2DCD2, stone well #ECE7DF around the map); only the map itself and its overlay chips/pins are dark. Actions and the active nav item in the brand red of the logo #C9102E (user, 6-dic: replaced the añil); levels in muted coral #C04F47 / ochre #D6A243 / sage #579577 (map no-danger #1F3A31), always with their word. Archivo 400–800, tabular numerals; JetBrains Mono only for dates and hours inside the map window. Radius 10–14 px, soft single-layer shadow on the window only.
+STORY: The visitor reads the promise, sees the free forecast flip to NW-1 on the real 29-jul-2024 map, reads the measured figures, follows the three-step flow drawn from the same day's data, sees the two screens (farmer, municipality), checks the per-zone proof, reads the problem (fires in Áncash, who it serves, what it never says), and opens «Ver el aviso de mi zona».
+FIRST VIEWPORT: Stone sticky nav (symbol + wordmark, four views, red «Ver mi zona»; below 980 px the views drop to a second scrollable row). Centred headline at ~72 px over a one-line subtitle and two buttons (red primary «Ver el aviso de mi zona», ghost «Ver el parte del día»). Below, the dark product window starts above the fold at container width: map canvas left, the farmer's warning card and a 3-zone × 5-hour strip right, a Gratis | NW-1 switch in its top bar.
+FORM: canon (category standard), chosen in the direction round; seed:c89fbe868f90a3cb. Craft bar set by the user: Linear / Vercel, Windy / Ventusky, Stripe, Pachama / Overstory.
+SIGNATURE INTERACTION: the Gratis → NW-1 wipe: on load the map shows the free forecast (mostly green: 14 % of the domain in danger at 1 p. m.), then a vertical wipe reveals NW-1's amber and red; the switch and a draggable divider replay it; the hour strip and warning card are computed from the same day. Reduced motion: static NW-1 with the switch still working.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

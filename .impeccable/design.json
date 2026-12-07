@@ -1,40 +1,885 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T00:00:00-05:00",
+  "generatedAt": "2026-12-06T21:00:00-05:00",
   "title": "Design System: Nina Willay",
   "extensions": {
     "colorMeta": {
-      "papel": {"role": "neutral", "displayName": "Papel de almanaque"},
-      "tinta": {"role": "neutral", "displayName": "Tinta"},
-      "rojo": {"role": "primary", "displayName": "Rojo almanaque"},
-      "ambar-relleno": {"role": "status", "displayName": "Ámbar"},
-      "verde": {"role": "status", "displayName": "Verde sin peligro"}
+      "fondo": {
+        "role": "neutral",
+        "displayName": "Piedra",
+        "canonical": "#F4F1EB",
+        "tonalRamp": [
+          "#121110",
+          "#2A2927",
+          "#44423F",
+          "#65635F",
+          "#888681",
+          "#ADAAA6",
+          "#CFCDCA",
+          "#EFEEEC"
+        ]
+      },
+      "fondo-2": {
+        "role": "neutral",
+        "displayName": "Piedra 2",
+        "canonical": "#ECE7DF",
+        "tonalRamp": [
+          "#121110",
+          "#2A2926",
+          "#44423E",
+          "#66635D",
+          "#8A857E",
+          "#AEAAA4",
+          "#D0CDC9",
+          "#F0EEEB"
+        ]
+      },
+      "superficie": {
+        "role": "neutral",
+        "displayName": "Superficie",
+        "canonical": "#FBFAF7",
+        "tonalRamp": [
+          "#121211",
+          "#292928",
+          "#434241",
+          "#646361",
+          "#878683",
+          "#ABABA8",
+          "#CECECC",
+          "#EFEEED"
+        ]
+      },
+      "linea": {
+        "role": "neutral",
+        "displayName": "Filete",
+        "canonical": "#E2DCD2",
+        "tonalRamp": [
+          "#13110F",
+          "#2B2925",
+          "#45423D",
+          "#67635B",
+          "#8B857D",
+          "#AFAAA3",
+          "#D1CDC7",
+          "#F1EEEA"
+        ]
+      },
+      "linea-2": {
+        "role": "neutral",
+        "displayName": "Filete marcado",
+        "canonical": "#D2CABD",
+        "tonalRamp": [
+          "#13110F",
+          "#2B2824",
+          "#46423B",
+          "#686259",
+          "#8C8579",
+          "#B0AAA0",
+          "#D2CDC5",
+          "#F1EEE8"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#1C1A17",
+        "tonalRamp": [
+          "#121111",
+          "#2A2927",
+          "#444240",
+          "#656360",
+          "#888682",
+          "#ACAAA7",
+          "#CFCDCB",
+          "#EFEEEC"
+        ]
+      },
+      "tinta-2": {
+        "role": "neutral",
+        "displayName": "Tinta 2",
+        "canonical": "#4D4842",
+        "tonalRamp": [
+          "#131110",
+          "#2B2826",
+          "#45423E",
+          "#67625D",
+          "#8B857F",
+          "#AEAAA5",
+          "#D1CDC9",
+          "#F0EEEB"
+        ]
+      },
+      "tinta-3": {
+        "role": "neutral",
+        "displayName": "Tinta 3",
+        "canonical": "#6B655C",
+        "tonalRamp": [
+          "#13110F",
+          "#2B2825",
+          "#45423D",
+          "#67625B",
+          "#8B857C",
+          "#AFAAA2",
+          "#D1CDC7",
+          "#F1EEEA"
+        ]
+      },
+      "sobre-tinta": {
+        "role": "neutral",
+        "displayName": "Sobre tinta",
+        "canonical": "#F7F4EE",
+        "tonalRamp": [
+          "#121110",
+          "#2A2927",
+          "#44423F",
+          "#65635F",
+          "#888681",
+          "#ADAAA6",
+          "#CFCDCA",
+          "#EFEEEC"
+        ]
+      },
+      "accion": {
+        "role": "primary",
+        "displayName": "Rojo de la marca",
+        "canonical": "#C9102E",
+        "tonalRamp": [
+          "#1D070B",
+          "#3D0F17",
+          "#661926",
+          "#9B273A",
+          "#CE3B53",
+          "#DD7889",
+          "#ECB1BB",
+          "#F8E2E6"
+        ]
+      },
+      "accion-hover": {
+        "role": "primary",
+        "displayName": "Rojo de la marca al pasar",
+        "canonical": "#AE0D27",
+        "tonalRamp": [
+          "#1D070B",
+          "#3D0F17",
+          "#661926",
+          "#9B273A",
+          "#CE3B53",
+          "#DD7889",
+          "#ECB1BB",
+          "#F8E2E6"
+        ]
+      },
+      "accion-hondo": {
+        "role": "primary",
+        "displayName": "Rojo de la marca hondo",
+        "canonical": "#A50D26",
+        "tonalRamp": [
+          "#1D070B",
+          "#3D0F17",
+          "#661926",
+          "#9B273A",
+          "#CE3B53",
+          "#DD7889",
+          "#ECB1BB",
+          "#F8E2E6"
+        ]
+      },
+      "accion-tinte": {
+        "role": "primary",
+        "displayName": "Tinte de la marca",
+        "canonical": "#F9E3E6",
+        "tonalRamp": [
+          "#1D070A",
+          "#3D0F16",
+          "#661924",
+          "#9B2737",
+          "#CE3B4F",
+          "#DD7886",
+          "#ECB1B9",
+          "#F8E2E5"
+        ]
+      },
+      "sobre-accion": {
+        "role": "primary",
+        "displayName": "Sobre rojo de la marca",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#121212",
+          "#292929",
+          "#424242",
+          "#636363",
+          "#868686",
+          "#ABABAB",
+          "#CECECE",
+          "#EEEEEE"
+        ]
+      },
+      "rojo": {
+        "role": "secondary",
+        "displayName": "Coral",
+        "canonical": "#C04F47",
+        "tonalRamp": [
+          "#220807",
+          "#451916",
+          "#6B2B26",
+          "#9D423C",
+          "#CE5F56",
+          "#E98E84",
+          "#FFB9B0",
+          "#FFE0D9"
+        ]
+      },
+      "rojo-texto": {
+        "role": "secondary",
+        "displayName": "Coral texto",
+        "canonical": "#A13A31",
+        "tonalRamp": [
+          "#210907",
+          "#431A16",
+          "#692D27",
+          "#9A453C",
+          "#CA6357",
+          "#E69085",
+          "#FEBAB0",
+          "#FFE1D9"
+        ]
+      },
+      "rojo-tinte": {
+        "role": "secondary",
+        "displayName": "Tinte coral",
+        "canonical": "#F5E2DE",
+        "tonalRamp": [
+          "#141110",
+          "#2E2726",
+          "#49403E",
+          "#6D605D",
+          "#92827E",
+          "#B5A7A4",
+          "#D6CBC9",
+          "#F4ECEB"
+        ]
+      },
+      "rojo-tinte-2": {
+        "role": "secondary",
+        "displayName": "Tinte coral 2",
+        "canonical": "#F0D5D0",
+        "tonalRamp": [
+          "#15100F",
+          "#302625",
+          "#4C3F3C",
+          "#715E5B",
+          "#97807C",
+          "#B9A6A2",
+          "#D9CAC7",
+          "#F7EBE9"
+        ]
+      },
+      "sobre-rojo": {
+        "role": "secondary",
+        "displayName": "Sobre coral",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#121212",
+          "#292929",
+          "#424242",
+          "#636363",
+          "#868686",
+          "#ABABAB",
+          "#CECECE",
+          "#EEEEEE"
+        ]
+      },
+      "ambar": {
+        "role": "secondary",
+        "displayName": "Ocre",
+        "canonical": "#D6A243",
+        "tonalRamp": [
+          "#1A0F00",
+          "#382500",
+          "#593C00",
+          "#835B00",
+          "#AD7C17",
+          "#CBA461",
+          "#E8C997",
+          "#FFEBC8"
+        ]
+      },
+      "ambar-texto": {
+        "role": "secondary",
+        "displayName": "Ocre texto",
+        "canonical": "#77541A",
+        "tonalRamp": [
+          "#181005",
+          "#342611",
+          "#533E1F",
+          "#7B5D31",
+          "#A37F4A",
+          "#C3A67C",
+          "#E1CAAA",
+          "#FDECD5"
+        ]
+      },
+      "ambar-tinte": {
+        "role": "secondary",
+        "displayName": "Tinte ocre",
+        "canonical": "#F4EAD5",
+        "tonalRamp": [
+          "#13110D",
+          "#2C2821",
+          "#474237",
+          "#6A6253",
+          "#8E8573",
+          "#B1AA9B",
+          "#D3CDC1",
+          "#F2EEE5"
+        ]
+      },
+      "sobre-ambar": {
+        "role": "secondary",
+        "displayName": "Sobre ocre",
+        "canonical": "#2A1D06",
+        "tonalRamp": [
+          "#15110B",
+          "#2E281E",
+          "#4A4133",
+          "#6E614D",
+          "#93846B",
+          "#B6A995",
+          "#D6CCBD",
+          "#F5EDE2"
+        ]
+      },
+      "sobre-ambar-2": {
+        "role": "secondary",
+        "displayName": "Sobre ocre 2",
+        "canonical": "#4A3812",
+        "tonalRamp": [
+          "#151108",
+          "#2F2819",
+          "#4C412B",
+          "#716142",
+          "#97835E",
+          "#B9A98B",
+          "#D9CCB5",
+          "#F7EDDC"
+        ]
+      },
+      "verde": {
+        "role": "secondary",
+        "displayName": "Salvia",
+        "canonical": "#579577",
+        "tonalRamp": [
+          "#07150E",
+          "#172F23",
+          "#284B3A",
+          "#3E6F57",
+          "#599578",
+          "#88B79F",
+          "#B4D8C4",
+          "#DCF6E8"
+        ]
+      },
+      "verde-texto": {
+        "role": "secondary",
+        "displayName": "Salvia texto",
+        "canonical": "#2E6A4F",
+        "tonalRamp": [
+          "#08150E",
+          "#172E23",
+          "#294B3A",
+          "#3F6F58",
+          "#5B9478",
+          "#8AB79F",
+          "#B5D7C5",
+          "#DCF6E8"
+        ]
+      },
+      "verde-tinte": {
+        "role": "secondary",
+        "displayName": "Tinte salvia",
+        "canonical": "#E0ECE4",
+        "tonalRamp": [
+          "#101211",
+          "#262A27",
+          "#3E4440",
+          "#5D6660",
+          "#7F8982",
+          "#A5ADA8",
+          "#C9D0CB",
+          "#EBF0ED"
+        ]
+      },
+      "verde-tinte-2": {
+        "role": "secondary",
+        "displayName": "Tinte salvia 2",
+        "canonical": "#D3E5DA",
+        "tonalRamp": [
+          "#0F1310",
+          "#242B27",
+          "#3C453F",
+          "#5A675F",
+          "#7B8B81",
+          "#A1AFA7",
+          "#C6D1CA",
+          "#E9F1EC"
+        ]
+      },
+      "verde-borde": {
+        "role": "secondary",
+        "displayName": "Borde salvia",
+        "canonical": "#C3D9CB",
+        "tonalRamp": [
+          "#0E1310",
+          "#232B26",
+          "#3A463E",
+          "#58685E",
+          "#788C7F",
+          "#9FB0A5",
+          "#C5D1C9",
+          "#E8F1EB"
+        ]
+      },
+      "noche": {
+        "role": "neutral",
+        "displayName": "Ventana",
+        "canonical": "#FBFAF7",
+        "tonalRamp": [
+          "#18150C",
+          "#332D1A",
+          "#554A2B",
+          "#817141",
+          "#AD995C",
+          "#C7B98F",
+          "#DFD7BE",
+          "#F3F0E7"
+        ]
+      },
+      "noche-2": {
+        "role": "neutral",
+        "displayName": "Barra de la ventana",
+        "canonical": "#F4F1EB",
+        "tonalRamp": [
+          "#17140D",
+          "#312A1B",
+          "#52462D",
+          "#7D6A45",
+          "#A89061",
+          "#C3B392",
+          "#DDD3C0",
+          "#F2EFE8"
+        ]
+      },
+      "noche-linea": {
+        "role": "neutral",
+        "displayName": "Filete de la ventana",
+        "canonical": "#E2DCD2",
+        "tonalRamp": [
+          "#16130E",
+          "#2F281E",
+          "#4E4332",
+          "#76664C",
+          "#9F8B6A",
+          "#BDAF99",
+          "#D9D1C4",
+          "#F1EEE9"
+        ]
+      },
+      "noche-borde": {
+        "role": "neutral",
+        "displayName": "Borde de la ventana",
+        "canonical": "#E2DCD2",
+        "tonalRamp": [
+          "#16130E",
+          "#2F281E",
+          "#4E4332",
+          "#76664C",
+          "#9F8B6A",
+          "#BDAF99",
+          "#D9D1C4",
+          "#F1EEE9"
+        ]
+      },
+      "noche-texto": {
+        "role": "neutral",
+        "displayName": "Texto de la ventana",
+        "canonical": "#1C1A17",
+        "tonalRamp": [
+          "#141210",
+          "#2A2722",
+          "#464139",
+          "#6A6357",
+          "#918779",
+          "#B3ACA3",
+          "#D3D0CA",
+          "#EFEEEB"
+        ]
+      },
+      "noche-texto-2": {
+        "role": "neutral",
+        "displayName": "Texto de la ventana 2",
+        "canonical": "#6B655C",
+        "tonalRamp": [
+          "#131211",
+          "#292723",
+          "#45413B",
+          "#68625A",
+          "#8E867B",
+          "#B1ACA5",
+          "#D2CFCB",
+          "#EEEDEC"
+        ]
+      },
+      "mapa-fondo": {
+        "role": "neutral",
+        "displayName": "Fondo del lienzo",
+        "canonical": "#ECE7DF",
+        "tonalRamp": [
+          "#16130D",
+          "#30281C",
+          "#50432F",
+          "#7A6748",
+          "#A48C65",
+          "#C0B095",
+          "#DBD1C2",
+          "#F2EEE9"
+        ]
+      },
+      "mapa-sin": {
+        "role": "secondary",
+        "displayName": "Sin peligro del mapa",
+        "canonical": "#1F3A31",
+        "tonalRamp": [
+          "#0D1311",
+          "#202C28",
+          "#364741",
+          "#526961",
+          "#718E83",
+          "#9AB1A8",
+          "#C1D3CC",
+          "#E5F2ED"
+        ]
+      },
+      "mapa-sin-ley": {
+        "role": "secondary",
+        "displayName": "Sin peligro de leyenda",
+        "canonical": "#2F5546",
+        "tonalRamp": [
+          "#0B1410",
+          "#1E2D26",
+          "#32483F",
+          "#4C6B5E",
+          "#6A9080",
+          "#94B3A5",
+          "#BCD4CA",
+          "#E2F3EB"
+        ]
+      },
+      "sobre-mapa": {
+        "role": "neutral",
+        "displayName": "Sobre el mapa",
+        "canonical": "#ECE8E1",
+        "tonalRamp": [
+          "#16130E",
+          "#2F291E",
+          "#4E4431",
+          "#77674B",
+          "#A08C69",
+          "#BEB098",
+          "#D9D2C4",
+          "#F1EEE9"
+        ]
+      },
+      "sobre-mapa-2": {
+        "role": "neutral",
+        "displayName": "Sobre el mapa 2",
+        "canonical": "#A5ABAE",
+        "tonalRamp": [
+          "#111213",
+          "#242728",
+          "#3C4143",
+          "#5C6366",
+          "#7E878B",
+          "#A6ACAF",
+          "#CCCFD1",
+          "#ECEDEE"
+        ]
+      },
+      "velo": {
+        "role": "neutral",
+        "displayName": "Velo",
+        "canonical": "rgba(15,19,22,.9)"
+      },
+      "nav-fondo": {
+        "role": "neutral",
+        "displayName": "Barra de navegación",
+        "canonical": "rgba(244,241,235,.94)"
+      }
     },
     "typographyMeta": {
-      "numeral": {"displayName": "Numeral", "purpose": "Fechas, horas y cifras del almanaque."},
-      "cuerpo": {"displayName": "Cuerpo", "purpose": "Todo lo que se lee; Atkinson Hyperlegible para baja visión."}
+      "display": {
+        "displayName": "Display",
+        "purpose": "Titular centrado de la portada y su cierre."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Titular de cada vista de trabajo."
+      },
+      "headline-seccion": {
+        "displayName": "Headline de sección",
+        "purpose": "Títulos de sección de la portada."
+      },
+      "cifra": {
+        "displayName": "Cifra",
+        "purpose": "Cifras grandes de comparación, gratis frente a NW-1."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Subtítulos de bloque en las vistas."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Rótulo encima de tablas y figuras; numerado solo si otro rótulo remite a él."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Párrafos."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Navegación, botones, píldoras de nivel, cabeceras de tabla."
+      },
+      "label-nivel": {
+        "displayName": "Label de nivel",
+        "purpose": "Palabra corta dentro de la celda de nivel."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Fechas y horas dentro de la ventana del mapa y rutas de código en línea."
+      }
     },
-    "shadows": [],
-    "motion": [{"name": "estado", "value": "background-color .15s ease-out", "purpose": "Hover y pulsado de botones; nada más se anima."}],
-    "breakpoints": [{"name": "angosto", "value": "360px"}, {"name": "tableta", "value": "860px"}, {"name": "laptop", "value": "900px"}]
+    "shadows": [
+      {
+        "name": "ventana",
+        "value": "0 24px 60px -18px rgba(28,26,23,.32), 0 2px 6px rgba(28,26,23,.06)",
+        "purpose": "Solo la ventana del mapa (--sombra)."
+      },
+      {
+        "name": "boton-principal",
+        "value": "0 1px 2px rgba(28,26,23,.14), 0 4px 12px -4px rgba(28,26,23,.18)",
+        "purpose": "Botón rojo de la marca (--sombra-boton)."
+      },
+      {
+        "name": "maqueta",
+        "value": "0 0 0 1px #E2DCD2, 0 30px 60px -24px rgba(28,26,23,.3)",
+        "purpose": "Maqueta del escritorio en la portada; el teléfono usa 0 0 0 8px #1C2125, 0 30px 60px -20px rgba(28,26,23,.4), el mini aviso 0 0 0 1px #E2DCD2, 0 12px 28px -14px rgba(28,26,23,.25) y el aviso dentro de la ventana 0 14px 34px -14px rgba(0,0,0,.6)."
+      },
+      {
+        "name": "dialogo",
+        "value": "0 30px 80px -20px rgba(28,26,23,.45)",
+        "purpose": "Confirmación de envío, sobre el velo rgba(15,19,22,.55)."
+      },
+      {
+        "name": "lugar-hover",
+        "value": "inset 0 0 0 1px #D2CABD, 0 8px 20px -12px rgba(28,26,23,.3)",
+        "purpose": "Tarjetas de lugar de Mi zona al pasar el cursor."
+      },
+      {
+        "name": "manija",
+        "value": "0 4px 14px rgba(0,0,0,.4)",
+        "purpose": "Manija clara de la cortina sobre el mapa."
+      }
+    ],
+    "motion": [
+      {
+        "name": "salida",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Curva de toda transición de estado, cursor de horas y barridos."
+      },
+      {
+        "name": "estado",
+        "value": "150–200ms",
+        "purpose": "Hover de botones, navegación y lugares; segmentos del control."
+      },
+      {
+        "name": "cursor-horas",
+        "value": "450ms",
+        "purpose": "Deslizamiento del segmento activo de horas."
+      },
+      {
+        "name": "celda",
+        "value": "500ms",
+        "purpose": "Cambio de color de las celdas al pasar de gratis a NW-1."
+      },
+      {
+        "name": "riel",
+        "value": "1200ms",
+        "purpose": "Llenado de las barras de comparación en la portada."
+      },
+      {
+        "name": "movimiento-reducido",
+        "value": "0.01ms",
+        "purpose": "Con prefers-reduced-motion todo se detiene; NW-1 se muestra quieto."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "movil",
+        "value": "640px"
+      },
+      {
+        "name": "tableta",
+        "value": "980px"
+      }
+    ]
   },
   "components": [
-    {"name": "Botón", "kind": "button", "refersTo": "boton", "description": "Acción estándar: regla de 2 px, ícono + palabra.",
-     "html": "<button class=\"ds-boton\">¿Por qué?</button>",
-     "css": ".ds-boton{min-height:56px;padding:0 24px;border:2px solid #1A1A1A;border-radius:0;background:#F6F0DF;color:#1A1A1A;font:700 18px 'Atkinson Hyperlegible',sans-serif;transition:background-color .15s ease-out}.ds-boton:hover{background:#E4D8BA}.ds-boton:focus-visible{outline:3px solid #B71C1C;outline-offset:3px}"},
-    {"name": "Botón irreversible", "kind": "button", "refersTo": "boton-irreversible", "description": "Aprobar y enviar: rojo, aislado y con confirmación.",
-     "html": "<button class=\"ds-boton-rojo\">Aprobar y enviar</button>",
-     "css": ".ds-boton-rojo{min-height:56px;padding:0 24px;border:2px solid #8E1414;border-radius:0;background:#B71C1C;color:#F6F0DF;font:700 18px 'Atkinson Hyperlegible',sans-serif}.ds-boton-rojo:hover{background:#8E1414}.ds-boton-rojo:focus-visible{outline:3px solid #1A1A1A;outline-offset:3px}"},
-    {"name": "Casilla del día", "kind": "custom", "refersTo": "casilla", "description": "La firma del mundo: el numeral rojo y la predicción.",
-     "html": "<div class=\"ds-casilla\"><div class=\"ds-f\"><b>29</b><span>lunes</span></div><div class=\"ds-p\"><strong>TARDE PELIGROSA</strong><em>13–16 h</em></div></div>",
-     "css": ".ds-casilla{display:grid;grid-template-columns:112px 1fr;border:3px solid #1A1A1A;background:#F6F0DF;font-family:'Atkinson Hyperlegible',sans-serif}.ds-f{border-right:3px solid #1A1A1A;text-align:center;padding:12px 4px;display:grid}.ds-f b{font:700 68px/.95 'Zilla Slab',serif;color:#B71C1C}.ds-p{padding:12px 16px;display:grid;gap:8px}.ds-p strong{color:#B71C1C;font-size:22px}.ds-p em{font:700 34px/1 'Zilla Slab',serif;color:#B71C1C;font-style:normal}"}
+    {
+      "name": "Botón principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción en rojo de la marca con texto blanco; única voz del rojo de la marca junto al foco y al subrayado de la vista activa.",
+      "html": "<button class=\"ds-boton-principal\"><svg viewBox=\"0 0 24 24\" width=\"19\" height=\"19\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21.5s-7-6.3-7-12a7 7 0 0114 0c0 5.7-7 12-7 12z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.6\"/></svg>Ver mi zona</button>",
+      "css": ":host{--fondo:#F4F1EB;--fondo-2:#ECE7DF;--superficie:#FBFAF7;--linea:#E2DCD2;--linea-2:#D2CABD;--tinta:#1C1A17;--tinta-2:#4D4842;--tinta-3:#6B655C;--sobre-tinta:#F7F4EE;--accion:#C9102E;--accion-hover:#AE0D27;--accion-hondo:#A50D26;--sobre-accion:#FFFFFF;--rojo:#C04F47;--rojo-texto:#A13A31;--rojo-tinte:#F5E2DE;--sobre-rojo:#FFFFFF;--ambar:#D6A243;--ambar-texto:#77541A;--ambar-tinte:#F4EAD5;--sobre-ambar:#2A1D06;--verde:#579577;--verde-texto:#2E6A4F;--verde-tinte:#E0ECE4;--verde-borde:#C3D9CB;--noche:#FBFAF7;--noche-2:#F4F1EB;--noche-linea:#E2DCD2;--noche-borde:#E2DCD2;--noche-texto:#1C1A17;--noche-texto-2:#6B655C;--mapa-fondo:#ECE7DF;--mapa-sin:#1F3A31;--mapa-sin-ley:#2F5546;--nav-fondo:rgba(244,241,235,.94);--r:14px;--salida:cubic-bezier(.16,1,.3,1);--sombra:0 24px 60px -18px rgba(28,26,23,.32),0 2px 6px rgba(28,26,23,.06);--sombra-boton:0 1px 2px rgba(28,26,23,.14),0 4px 12px -4px rgba(28,26,23,.18)} .ds-boton-principal{font-family:Archivo,system-ui,sans-serif;display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:0;border-radius:999px;background:var(--accion);color:var(--sobre-accion);font-size:16px;font-weight:650;cursor:pointer;box-shadow:var(--sombra-boton);transition:background-color .18s var(--salida),transform .18s var(--salida)} .ds-boton-principal:hover{background:var(--accion-hover);transform:translateY(-1px)} .ds-boton-principal:active{transform:translateY(0)} .ds-boton-principal:focus-visible{outline:3px solid var(--accion);outline-offset:3px}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Pastilla de superficie con filete interior; pasa a tinta cuando está pulsado.",
+      "html": "<button class=\"ds-boton-secundario\">Ver el parte del día</button> <button class=\"ds-boton-secundario\" aria-pressed=\"true\">Runa simi</button>",
+      "css": ":host{--fondo:#F4F1EB;--fondo-2:#ECE7DF;--superficie:#FBFAF7;--linea:#E2DCD2;--linea-2:#D2CABD;--tinta:#1C1A17;--tinta-2:#4D4842;--tinta-3:#6B655C;--sobre-tinta:#F7F4EE;--accion:#C9102E;--accion-hover:#AE0D27;--accion-hondo:#A50D26;--sobre-accion:#FFFFFF;--rojo:#C04F47;--rojo-texto:#A13A31;--rojo-tinte:#F5E2DE;--sobre-rojo:#FFFFFF;--ambar:#D6A243;--ambar-texto:#77541A;--ambar-tinte:#F4EAD5;--sobre-ambar:#2A1D06;--verde:#579577;--verde-texto:#2E6A4F;--verde-tinte:#E0ECE4;--verde-borde:#C3D9CB;--noche:#FBFAF7;--noche-2:#F4F1EB;--noche-linea:#E2DCD2;--noche-borde:#E2DCD2;--noche-texto:#1C1A17;--noche-texto-2:#6B655C;--mapa-fondo:#ECE7DF;--mapa-sin:#1F3A31;--mapa-sin-ley:#2F5546;--nav-fondo:rgba(244,241,235,.94);--r:14px;--salida:cubic-bezier(.16,1,.3,1);--sombra:0 24px 60px -18px rgba(28,26,23,.32),0 2px 6px rgba(28,26,23,.06);--sombra-boton:0 1px 2px rgba(28,26,23,.14),0 4px 12px -4px rgba(28,26,23,.18)} .ds-boton-secundario{font-family:Archivo,system-ui,sans-serif;display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border:0;border-radius:999px;background:var(--superficie);color:var(--tinta);font-size:16px;font-weight:650;cursor:pointer;box-shadow:inset 0 0 0 1px var(--linea-2);transition:background-color .18s} .ds-boton-secundario:hover{background:var(--fondo-2)} .ds-boton-secundario[aria-pressed=true]{background:var(--tinta);color:var(--sobre-tinta);box-shadow:none} .ds-boton-secundario:focus-visible{outline:3px solid var(--accion);outline-offset:3px}"
+    },
+    {
+      "name": "Navegación",
+      "kind": "nav",
+      "refersTo": "nav-link-active",
+      "description": "Barra pegajosa translúcida en el color de la página con las cuatro vistas; la activa con subrayado rojo de la marca de 2 px.",
+      "html": "<nav class=\"ds-nav\"><b>Nina Willay <small>NW-1</small></b><a href=\"#\">Ficha</a><a href=\"#\">Mi zona</a><a href=\"#\">Parte del día</a><a href=\"#\" aria-current=\"page\">Mapa vivo</a></nav>",
+      "css": ":host{--fondo:#F4F1EB;--fondo-2:#ECE7DF;--superficie:#FBFAF7;--linea:#E2DCD2;--linea-2:#D2CABD;--tinta:#1C1A17;--tinta-2:#4D4842;--tinta-3:#6B655C;--sobre-tinta:#F7F4EE;--accion:#C9102E;--accion-hover:#AE0D27;--accion-hondo:#A50D26;--sobre-accion:#FFFFFF;--rojo:#C04F47;--rojo-texto:#A13A31;--rojo-tinte:#F5E2DE;--sobre-rojo:#FFFFFF;--ambar:#D6A243;--ambar-texto:#77541A;--ambar-tinte:#F4EAD5;--sobre-ambar:#2A1D06;--verde:#579577;--verde-texto:#2E6A4F;--verde-tinte:#E0ECE4;--verde-borde:#C3D9CB;--noche:#FBFAF7;--noche-2:#F4F1EB;--noche-linea:#E2DCD2;--noche-borde:#E2DCD2;--noche-texto:#1C1A17;--noche-texto-2:#6B655C;--mapa-fondo:#ECE7DF;--mapa-sin:#1F3A31;--mapa-sin-ley:#2F5546;--nav-fondo:rgba(244,241,235,.94);--r:14px;--salida:cubic-bezier(.16,1,.3,1);--sombra:0 24px 60px -18px rgba(28,26,23,.32),0 2px 6px rgba(28,26,23,.06);--sombra-boton:0 1px 2px rgba(28,26,23,.14),0 4px 12px -4px rgba(28,26,23,.18)} .ds-nav{font-family:Archivo,system-ui,sans-serif;display:flex;align-items:center;gap:4px;height:68px;padding:0 20px;background:var(--nav-fondo);border-bottom:1px solid var(--linea)} .ds-nav b{font-size:19px;font-weight:750;margin-right:28px;color:var(--tinta)} .ds-nav small{font-size:12px;font-weight:600;color:var(--tinta-3);border:1px solid var(--linea-2);border-radius:6px;padding:1px 6px} .ds-nav a{font-size:15px;font-weight:550;color:var(--tinta-2);text-decoration:none;padding:9px 12px;border-radius:8px;transition:color .15s,background-color .15s} .ds-nav a:hover{color:var(--tinta);background:var(--fondo-2)} .ds-nav a[aria-current]{color:var(--tinta);box-shadow:inset 0 -2px 0 var(--accion);border-radius:0} .ds-nav a:focus-visible{outline:3px solid var(--accion);outline-offset:3px}"
+    },
+    {
+      "name": "Píldoras de nivel",
+      "kind": "chip",
+      "refersTo": "nivel-rojo",
+      "description": "Nivel con cuadro de color y palabra, y confianza en tres barras (vista de la municipalidad).",
+      "html": "<span class=\"ds-nivel n2\"><i></i>Rojo</span> <span class=\"ds-nivel n1\"><i></i>Ámbar</span> <span class=\"ds-nivel n0\"><i></i>Verde</span> <span class=\"ds-conf\"><i class=\"si\"></i><i class=\"si\"></i><i class=\"si\"></i></span> alta",
+      "css": ":host{--fondo:#F4F1EB;--fondo-2:#ECE7DF;--superficie:#FBFAF7;--linea:#E2DCD2;--linea-2:#D2CABD;--tinta:#1C1A17;--tinta-2:#4D4842;--tinta-3:#6B655C;--sobre-tinta:#F7F4EE;--accion:#C9102E;--accion-hover:#AE0D27;--accion-hondo:#A50D26;--sobre-accion:#FFFFFF;--rojo:#C04F47;--rojo-texto:#A13A31;--rojo-tinte:#F5E2DE;--sobre-rojo:#FFFFFF;--ambar:#D6A243;--ambar-texto:#77541A;--ambar-tinte:#F4EAD5;--sobre-ambar:#2A1D06;--verde:#579577;--verde-texto:#2E6A4F;--verde-tinte:#E0ECE4;--verde-borde:#C3D9CB;--noche:#FBFAF7;--noche-2:#F4F1EB;--noche-linea:#E2DCD2;--noche-borde:#E2DCD2;--noche-texto:#1C1A17;--noche-texto-2:#6B655C;--mapa-fondo:#ECE7DF;--mapa-sin:#1F3A31;--mapa-sin-ley:#2F5546;--nav-fondo:rgba(244,241,235,.94);--r:14px;--salida:cubic-bezier(.16,1,.3,1);--sombra:0 24px 60px -18px rgba(28,26,23,.32),0 2px 6px rgba(28,26,23,.06);--sombra-boton:0 1px 2px rgba(28,26,23,.14),0 4px 12px -4px rgba(28,26,23,.18)} .ds-nivel{font-family:Archivo,system-ui,sans-serif;display:inline-flex;align-items:center;gap:7px;font-weight:650;font-size:13.5px;padding:3px 10px 3px 8px;border-radius:999px} .ds-nivel i{width:9px;height:9px;border-radius:2px} .ds-nivel.n0{background:var(--verde-tinte);color:var(--verde-texto)} .ds-nivel.n0 i{background:var(--verde)} .ds-nivel.n1{background:var(--ambar-tinte);color:var(--ambar-texto)} .ds-nivel.n1 i{background:var(--ambar)} .ds-nivel.n2{background:var(--rojo-tinte);color:var(--rojo-texto)} .ds-nivel.n2 i{background:var(--rojo)} .ds-conf{display:inline-flex;gap:3px;vertical-align:middle;margin-left:10px} .ds-conf i{width:6px;height:14px;border-radius:2px;background:var(--linea-2)} .ds-conf i.si{background:var(--tinta)}"
+    },
+    {
+      "name": "Celdas de nivel",
+      "kind": "chip",
+      "refersTo": "celda-rojo",
+      "description": "Celda de la tira horaria con su palabra corta; la hora activa con anillo de tinta.",
+      "html": "<div class=\"ds-tira\"><span class=\"ds-cel\">Sin</span><span class=\"ds-cel\">Sin</span><span class=\"ds-cel n1 ahora\">Ámbar</span><span class=\"ds-cel n2\">Rojo</span><span class=\"ds-cel\">Sin</span></div>",
+      "css": ":host{--fondo:#F4F1EB;--fondo-2:#ECE7DF;--superficie:#FBFAF7;--linea:#E2DCD2;--linea-2:#D2CABD;--tinta:#1C1A17;--tinta-2:#4D4842;--tinta-3:#6B655C;--sobre-tinta:#F7F4EE;--accion:#C9102E;--accion-hover:#AE0D27;--accion-hondo:#A50D26;--sobre-accion:#FFFFFF;--rojo:#C04F47;--rojo-texto:#A13A31;--rojo-tinte:#F5E2DE;--sobre-rojo:#FFFFFF;--ambar:#D6A243;--ambar-texto:#77541A;--ambar-tinte:#F4EAD5;--sobre-ambar:#2A1D06;--verde:#579577;--verde-texto:#2E6A4F;--verde-tinte:#E0ECE4;--verde-borde:#C3D9CB;--noche:#FBFAF7;--noche-2:#F4F1EB;--noche-linea:#E2DCD2;--noche-borde:#E2DCD2;--noche-texto:#1C1A17;--noche-texto-2:#6B655C;--mapa-fondo:#ECE7DF;--mapa-sin:#1F3A31;--mapa-sin-ley:#2F5546;--nav-fondo:rgba(244,241,235,.94);--r:14px;--salida:cubic-bezier(.16,1,.3,1);--sombra:0 24px 60px -18px rgba(28,26,23,.32),0 2px 6px rgba(28,26,23,.06);--sombra-boton:0 1px 2px rgba(28,26,23,.14),0 4px 12px -4px rgba(28,26,23,.18)} .ds-tira{display:flex;gap:6px} .ds-cel{font-family:Archivo,system-ui,sans-serif;display:grid;place-items:center;min-width:46px;height:28px;padding:0 6px;border-radius:7px;font-size:11.5px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums;background:var(--verde-tinte);color:var(--verde-texto);box-shadow:inset 0 0 0 1px var(--verde-borde)} .ds-cel.n1{background:var(--ambar);color:var(--sobre-ambar);box-shadow:none} .ds-cel.n2{background:var(--rojo);color:var(--sobre-rojo);box-shadow:none} .ds-cel.ahora{box-shadow:0 0 0 2px var(--fondo),0 0 0 4px var(--tinta)}"
+    },
+    {
+      "name": "Selector de día",
+      "kind": "input",
+      "refersTo": "selector",
+      "description": "Pastilla de superficie con flecha dibujada para elegir el día.",
+      "html": "<label class=\"ds-campo\">Día<select class=\"ds-select\"><option>29 jul · lunes</option><option>30 jul · martes</option></select></label>",
+      "css": ":host{--fondo:#F4F1EB;--fondo-2:#ECE7DF;--superficie:#FBFAF7;--linea:#E2DCD2;--linea-2:#D2CABD;--tinta:#1C1A17;--tinta-2:#4D4842;--tinta-3:#6B655C;--sobre-tinta:#F7F4EE;--accion:#C9102E;--accion-hover:#AE0D27;--accion-hondo:#A50D26;--sobre-accion:#FFFFFF;--rojo:#C04F47;--rojo-texto:#A13A31;--rojo-tinte:#F5E2DE;--sobre-rojo:#FFFFFF;--ambar:#D6A243;--ambar-texto:#77541A;--ambar-tinte:#F4EAD5;--sobre-ambar:#2A1D06;--verde:#579577;--verde-texto:#2E6A4F;--verde-tinte:#E0ECE4;--verde-borde:#C3D9CB;--noche:#FBFAF7;--noche-2:#F4F1EB;--noche-linea:#E2DCD2;--noche-borde:#E2DCD2;--noche-texto:#1C1A17;--noche-texto-2:#6B655C;--mapa-fondo:#ECE7DF;--mapa-sin:#1F3A31;--mapa-sin-ley:#2F5546;--nav-fondo:rgba(244,241,235,.94);--r:14px;--salida:cubic-bezier(.16,1,.3,1);--sombra:0 24px 60px -18px rgba(28,26,23,.32),0 2px 6px rgba(28,26,23,.06);--sombra-boton:0 1px 2px rgba(28,26,23,.14),0 4px 12px -4px rgba(28,26,23,.18)} .ds-campo{font-family:Archivo,system-ui,sans-serif;display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--tinta-3);max-width:260px} .ds-select{appearance:none;min-height:46px;border:0;border-radius:999px;box-shadow:inset 0 0 0 1px var(--linea-2);background:var(--superficie) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%234D4842' stroke-width='1.8'/%3E%3C/svg%3E\") no-repeat right 16px center;padding:0 40px 0 18px;font:inherit;font-size:16px;font-weight:600;color:var(--tinta);cursor:pointer} .ds-select:hover{background-color:var(--fondo-2)} .ds-select:focus-visible{outline:3px solid var(--accion);outline-offset:3px}"
+    },
+    {
+      "name": "Búsqueda de zona",
+      "kind": "input",
+      "refersTo": "campo-busqueda",
+      "description": "Caja de 56 px de Mi zona; filete rojo de la marca al enfocar.",
+      "html": "<label class=\"ds-buscar\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"M15.5 15.5L21 21\"/></svg><input placeholder=\"Escribe tu distrito o caserío\"></label>",
+      "css": ":host{--fondo:#F4F1EB;--fondo-2:#ECE7DF;--superficie:#FBFAF7;--linea:#E2DCD2;--linea-2:#D2CABD;--tinta:#1C1A17;--tinta-2:#4D4842;--tinta-3:#6B655C;--sobre-tinta:#F7F4EE;--accion:#C9102E;--accion-hover:#AE0D27;--accion-hondo:#A50D26;--sobre-accion:#FFFFFF;--rojo:#C04F47;--rojo-texto:#A13A31;--rojo-tinte:#F5E2DE;--sobre-rojo:#FFFFFF;--ambar:#D6A243;--ambar-texto:#77541A;--ambar-tinte:#F4EAD5;--sobre-ambar:#2A1D06;--verde:#579577;--verde-texto:#2E6A4F;--verde-tinte:#E0ECE4;--verde-borde:#C3D9CB;--noche:#FBFAF7;--noche-2:#F4F1EB;--noche-linea:#E2DCD2;--noche-borde:#E2DCD2;--noche-texto:#1C1A17;--noche-texto-2:#6B655C;--mapa-fondo:#ECE7DF;--mapa-sin:#1F3A31;--mapa-sin-ley:#2F5546;--nav-fondo:rgba(244,241,235,.94);--r:14px;--salida:cubic-bezier(.16,1,.3,1);--sombra:0 24px 60px -18px rgba(28,26,23,.32),0 2px 6px rgba(28,26,23,.06);--sombra-boton:0 1px 2px rgba(28,26,23,.14),0 4px 12px -4px rgba(28,26,23,.18)} .ds-buscar{font-family:Archivo,system-ui,sans-serif;display:flex;align-items:center;gap:10px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--linea-2);min-height:56px;padding:0 16px;background:var(--superficie);color:var(--tinta-3);max-width:420px;transition:box-shadow .15s} .ds-buscar input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:18px;min-height:52px;color:var(--tinta)} .ds-buscar:focus-within{box-shadow:inset 0 0 0 2px var(--accion)}"
+    },
+    {
+      "name": "Ventana del mapa",
+      "kind": "custom",
+      "refersTo": "ventana-mapa",
+      "description": "La única ventana de mapa de cada página: esquina en mono, control segmentado de horas, lienzo pixelado y leyenda con palabra.",
+      "html": "<figure class=\"ds-figura\"><div class=\"ds-esq\"><span>Norte arriba</span><span>29 jul 2024 · 13 h</span></div><div class=\"ds-horas\"><button>7 h</button><button>10 h</button><button aria-pressed=\"true\">13 h</button><button>16 h</button><button>19 h</button></div><div class=\"ds-lienzo\"><i></i><i class=\"a\"></i><i class=\"r\"></i><i class=\"a\"></i><i></i><i class=\"a\"></i><i class=\"r\"></i><i class=\"r\"></i><i></i><i></i><i class=\"a\"></i><i></i></div><div class=\"ds-ley\"><span><b class=\"r\"></b>Rojo · el fuego se escapa muy fácil</span><span><b class=\"a\"></b>Ámbar · se escapa fácil</span><span><b></b>Verde · sin peligro</span></div></figure>",
+      "css": ":host{--fondo:#F4F1EB;--fondo-2:#ECE7DF;--superficie:#FBFAF7;--linea:#E2DCD2;--linea-2:#D2CABD;--tinta:#1C1A17;--tinta-2:#4D4842;--tinta-3:#6B655C;--sobre-tinta:#F7F4EE;--accion:#C9102E;--accion-hover:#AE0D27;--accion-hondo:#A50D26;--sobre-accion:#FFFFFF;--rojo:#C04F47;--rojo-texto:#A13A31;--rojo-tinte:#F5E2DE;--sobre-rojo:#FFFFFF;--ambar:#D6A243;--ambar-texto:#77541A;--ambar-tinte:#F4EAD5;--sobre-ambar:#2A1D06;--verde:#579577;--verde-texto:#2E6A4F;--verde-tinte:#E0ECE4;--verde-borde:#C3D9CB;--noche:#FBFAF7;--noche-2:#F4F1EB;--noche-linea:#E2DCD2;--noche-borde:#E2DCD2;--noche-texto:#1C1A17;--noche-texto-2:#6B655C;--mapa-fondo:#ECE7DF;--mapa-sin:#1F3A31;--mapa-sin-ley:#2F5546;--nav-fondo:rgba(244,241,235,.94);--r:14px;--salida:cubic-bezier(.16,1,.3,1);--sombra:0 24px 60px -18px rgba(28,26,23,.32),0 2px 6px rgba(28,26,23,.06);--sombra-boton:0 1px 2px rgba(28,26,23,.14),0 4px 12px -4px rgba(28,26,23,.18)} .ds-figura{font-family:Archivo,system-ui,sans-serif;margin:0;max-width:380px;background:var(--noche);color:var(--noche-texto);border-radius:var(--r);padding:18px;box-shadow:var(--sombra);border:1px solid var(--noche-borde)} .ds-esq{display:flex;justify-content:space-between;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12.5px;color:var(--noche-texto-2);margin-bottom:12px} .ds-horas{display:grid;grid-template-columns:repeat(5,1fr);padding:3px;border-radius:999px;background:var(--mapa-fondo);box-shadow:inset 0 0 0 1px var(--noche-linea);margin-bottom:12px} .ds-horas button{font-family:Archivo,system-ui,sans-serif;border:0;background:none;min-height:42px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--noche-texto-2);font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .2s,color .2s} .ds-horas button[aria-pressed=true]{background:var(--noche-texto);color:var(--noche)} .ds-horas button:focus-visible{outline:3px solid var(--accion);outline-offset:2px} .ds-lienzo{display:grid;grid-template-columns:repeat(4,1fr);border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--noche-linea)} .ds-lienzo{background:var(--mapa-fondo)} .ds-lienzo i{aspect-ratio:1;background:var(--mapa-sin)} .ds-lienzo i.a{background:var(--ambar)} .ds-lienzo i.r{background:var(--rojo)} .ds-ley{display:grid;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--noche-linea);font-size:13.5px;color:var(--noche-texto-2)} .ds-ley span{display:flex;align-items:center;gap:8px} .ds-ley b{width:10px;height:10px;border-radius:3px;background:var(--mapa-sin-ley)} .ds-ley b.a{background:var(--ambar)} .ds-ley b.r{background:var(--rojo)}"
+    },
+    {
+      "name": "Veredicto de Mi zona",
+      "kind": "card",
+      "refersTo": "nivel-rojo",
+      "description": "La respuesta al agricultor: palabra de riesgo, franja horaria grande y la alternativa.",
+      "html": "<div class=\"ds-veredicto\"><div class=\"ds-palabra\">TARDE PELIGROSA</div><div class=\"ds-franja\">1 a 4 p. m.</div><p>Un fuego se escapa fácil. Termina tu quema antes de las 10 a. m.</p></div>",
+      "css": ":host{--fondo:#F4F1EB;--fondo-2:#ECE7DF;--superficie:#FBFAF7;--linea:#E2DCD2;--linea-2:#D2CABD;--tinta:#1C1A17;--tinta-2:#4D4842;--tinta-3:#6B655C;--sobre-tinta:#F7F4EE;--accion:#C9102E;--accion-hover:#AE0D27;--accion-hondo:#A50D26;--sobre-accion:#FFFFFF;--rojo:#C04F47;--rojo-texto:#A13A31;--rojo-tinte:#F5E2DE;--sobre-rojo:#FFFFFF;--ambar:#D6A243;--ambar-texto:#77541A;--ambar-tinte:#F4EAD5;--sobre-ambar:#2A1D06;--verde:#579577;--verde-texto:#2E6A4F;--verde-tinte:#E0ECE4;--verde-borde:#C3D9CB;--noche:#FBFAF7;--noche-2:#F4F1EB;--noche-linea:#E2DCD2;--noche-borde:#E2DCD2;--noche-texto:#1C1A17;--noche-texto-2:#6B655C;--mapa-fondo:#ECE7DF;--mapa-sin:#1F3A31;--mapa-sin-ley:#2F5546;--nav-fondo:rgba(244,241,235,.94);--r:14px;--salida:cubic-bezier(.16,1,.3,1);--sombra:0 24px 60px -18px rgba(28,26,23,.32),0 2px 6px rgba(28,26,23,.06);--sombra-boton:0 1px 2px rgba(28,26,23,.14),0 4px 12px -4px rgba(28,26,23,.18)} .ds-veredicto{font-family:Archivo,system-ui,sans-serif;max-width:420px;border-radius:20px;padding:22px 22px 20px;background:var(--rojo-tinte)} .ds-palabra{font-weight:780;font-size:26px;line-height:1.05;letter-spacing:-.02em;color:var(--rojo-texto)} .ds-franja{font-weight:780;font-size:58px;line-height:1;margin-top:10px;letter-spacing:-.035em;color:var(--tinta);font-variant-numeric:tabular-nums} .ds-veredicto p{font-size:18px;margin:6px 0 0;color:var(--tinta)}"
+    }
   ],
   "narrative": {
-    "northStar": "El almanaque rural",
-    "overview": "Cada día, distrito o zona es una casilla rayada del almanaque con su número en rojo. Papel claro y tinta de alto contraste para el sol de la sierra.",
-    "keyCharacteristics": ["Casillas rayadas", "Numerales Zilla Slab en rojo", "Marcas llenas y huecas para el estado", "Sin sombras ni esquinas redondeadas"],
-    "rules": [{"name": "Color con palabra y marca", "body": "Un estado nunca va solo en color.", "section": "colors"}],
-    "dos": ["Indicar siempre el origen de los datos", "Lenguaje de riesgo con una acción"],
-    "donts": ["Etiquetas pequeñas sobre los títulos", "Sombras, degradados y esquinas redondeadas", "Emoji como íconos"]
+    "northStar": "La ventana sobre la quebrada",
+    "overview": "**Creative North Star: \"La ventana sobre la quebrada\"**\n\nNina Willay se ve como un producto moderno de su categoría jugado sin disfraz: sofisticado, inmersivo y de colores no fuertes. Cada página tiene una sola ventana de mapa donde vive la salida real del modelo; todo lo que se lee está en la página, todo lo que se mide y se dibuja sobre el territorio está en la ventana. El mismo mundo, «Ficha NW-1» con la paleta «Quebrada», gobierna las cuatro páginas de `prototipo/`: la portada del pitch (`index.html`, persuadir) y las tres vistas de trabajo (`agricultor.html` «Mi zona», teléfono primero; `municipalidad.html` «Parte del día»; `mapa.html` «Mapa vivo»), que sirven para operar.\n\nLas cuatro páginas usan la versión clara de la paleta: piedra cálida, porque el agricultor lee Mi zona en el teléfono y al sol, la municipalidad lee el Parte del día en la laptop de la oficina, y el jurado, el COER y la prensa ven el Mapa vivo en una laptop o un proyector. La ventana del mapa también es clara; lo único oscuro es el mapa mismo y lo que se dibuja encima. El color se gana. El rojo de la marca, el carmesí del logo, solo empuja a la acción; el coral, el ocre y la salvia solo dicen peligro, y nunca aparecen sin su palabra. Los números de la página se escriben en Archivo con cifras tabulares; la letra monoespaciada queda encerrada en la ventana (fechas y horas) y en las rutas de código. Los datos son salidas reales de validación de 2024 (`prototipo/datos/semaforo.js`), siempre con su procedencia a la vista. El lenguaje es de riesgo, nunca de permiso.\n\nLa densidad cambia según la tarea sin cambiar de mundo: la portada respira con secciones de 112 px y titulares grandes; las vistas de trabajo son compactas, con tablas de filetes, celdas de nivel y una columna de mapa fija. Se rechazan la portada tipo hoja de datos y cualquier disfraz folclórico.",
+    "keyCharacteristics": [
+      "Paleta «Quebrada» en su versión clara en las cuatro páginas: piedra cálida y filetes de 1 px.",
+      "Una sola ventana de mapa por página, clara como la página; lo único oscuro es el mapa y sus rótulos.",
+      "Rojo de la marca (#C9102E) solo en acciones, foco, selección y vista activa; coral (#C04F47), ocre y salvia solo para niveles, siempre con su palabra.",
+      "Archivo para todo el texto; JetBrains Mono solo dentro de la ventana y en rutas de código.",
+      "Pastillas redondas para acciones y niveles; esquinas de 14 px para la ventana y los paneles.",
+      "Procedencia de los datos visible en cada vista."
+    ],
+    "rules": [
+      {
+        "name": "The Rojo De Marca Que Empuja Rule",
+        "body": "El rojo carmesí de la marca (#C9102E, el del logo) se usa solo en acciones, en el foco, en la selección y en el subrayado de la vista activa, siempre con texto blanco cuando rellena. Nunca colorea un dato, un nivel ni un titular. No se confunde con el coral apagado del peligro (#C04F47): el carmesí dice «pulsa aquí»; el coral dice «peligro» y siempre lleva su palabra.",
+        "section": "colors"
+      },
+      {
+        "name": "The Color Con Palabra Rule",
+        "body": "Coral, ocre y salvia solo existen para los niveles de peligro y para las cifras medidas de NW-1. Cada color de nivel lleva siempre su palabra, en la página y en la ventana: «Sin / Ámbar / Rojo» en las celdas, «Tarde peligrosa / Sin peligro» en el veredicto, la palabra junto al cuadro en leyendas y etiquetas del mapa.",
+        "section": "colors"
+      },
+      {
+        "name": "The Gratis en Gris Rule",
+        "body": "El pronóstico gratis se dibuja en gris y tinta (rieles linea-2, cifras en tinta); solo NW-1 lleva coral en sus cifras. La comparación se lee sin leyenda.",
+        "section": "colors"
+      },
+      {
+        "name": "The Piedra En Todas Rule",
+        "body": "Las cuatro páginas usan la versión clara de la paleta; no hay tema oscuro de página. La pantalla se lee al sol en el teléfono (Mi zona), en la laptop de la oficina (Parte del día) y en la laptop o el proyector del jurado, el COER y la prensa (Mapa vivo): en los tres casos un fondo claro se lee mejor. La ventana del mapa también es clara: los tokens noche son valores de piedra, superficie y tinta. Lo único oscuro de cualquier página es el lienzo del mapa y lo que flota sobre él (regla Una Sola Noche).",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Encerrado Rule",
+        "body": "JetBrains Mono solo vive dentro de la ventana del mapa (fecha de la barra, esquina «Norte arriba · 29 jul 2024 · 13 h», horas de la tira) y en las rutas de código en línea (`experiments/logs/p2_zonas_piloto.txt`). En la página, los números se escriben en Archivo con cifras tabulares.",
+        "section": "typography"
+      },
+      {
+        "name": "The Cifra Tabular Rule",
+        "body": "Toda cifra que se compara o se alinea (horas, porcentajes, días de la semana, tablas) usa `tabular-nums lining-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Una Sola Noche Rule",
+        "body": "Cada página tiene exactamente una ventana de mapa, y es clara: superficie, barra de piedra, filete y texto en tinta (tokens noche), con el pozo del lienzo en piedra 2 (mapa-fondo). La única zona oscura de la página es el mapa mismo (el lienzo pixelado con su verde hondo) y lo que flota sobre él: rótulos y etiquetas sobre velo, pines, línea y manija en sobre-mapa. Ningún panel, banda ni maqueta usa el velo ni los tokens sobre-mapa fuera del lienzo. Dentro de la ventana no hay tarjetas: solo el lienzo, controles segmentados, etiquetas de zona, leyenda y una zona de lectura plana separada por un filete. La excepción es la ventana de la portada, que muestra la maqueta clara del aviso del agricultor.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Sin Brillo Rule",
+        "body": "No hay sombras de resplandor ni sombras duras desplazadas; una sombra existe para despegar la ventana, el botón principal, una maqueta o un diálogo.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar el rojo de la marca (#C9102E) solo en botones de acción, enlaces de acción (accion-hondo), el subrayado de la vista activa, el foco y la selección; y el coral (#C04F47) solo para el nivel de peligro, con su palabra.",
+      "Do usar la versión clara de la paleta en todas las páginas, también en la ventana del mapa; lo oscuro (velo, tokens sobre-mapa) solo sobre el lienzo.",
+      "Do acompañar cada color de nivel con su palabra: «Sin / Ámbar / Rojo», «Tarde peligrosa / Sin peligro», o la palabra junto al cuadro en leyendas y etiquetas.",
+      "Do poner exactamente una ventana de mapa por página.",
+      "Do escribir los números de la página en Archivo con cifras tabulares, y reservar JetBrains Mono para fechas y horas dentro de la ventana y para rutas de código.",
+      "Do dibujar el pronóstico gratis en gris y tinta, y las cifras medidas de NW-1 en coral texto.",
+      "Do mostrar la procedencia en cada vista y citar la ruta del archivo junto a cada cifra (`prototipo/datos/semaforo.js`, `experiments/logs/p2_zonas_piloto.txt`).",
+      "Do hablar de riesgo y ofrecer una alternativa («Termina tu quema antes de las 10 a. m.»).",
+      "Do mantener objetivos táctiles de 44 px o más y, bajo 640 px, apilar las tablas sin perder el nivel ni la confianza."
+    ],
+    "donts": [
+      "Don't usar lenguaje de permiso («puedes quemar») en ningún texto.",
+      "Don't usar coral, ocre o salvia para decorar, para acciones o para titulares que no hablen de peligro.",
+      "Don't poner tarjetas dentro de la ventana del mapa ni abrir una segunda ventana de mapa en la misma página.",
+      "Don't usar letra monoespaciada en la página fuera del código en línea.",
+      "Don't poner antetítulos (eyebrows o kickers) sobre los titulares.",
+      "Don't usar franjas laterales de color como acento de tarjetas o avisos.",
+      "Don't usar sombras de resplandor ni sombras duras desplazadas.",
+      "Don't numerar rótulos («Tabla N.», «Figura N.») salvo que otro rótulo remita a ellos, como en Parte del día: Figura 1 → Tabla 1.",
+      "Don't inventar cifras: toda pantalla muestra salidas reales de validación de 2024 con su origen."
+    ]
   }
 }
