@@ -163,3 +163,55 @@ a.d:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1.5px currentColor}
   .d b{font-size:17px}
   .q-lienzo{max-width:280px}
 }
+
+/* ---------- Dentro del aparato: la app con su propia barra ---------- */
+.app-cab{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;background:var(--nav-fondo);backdrop-filter:blur(10px);border-bottom:1px solid var(--linea)}
+.app-cab img{width:30px;height:19px}
+.app-cab b{font-size:17px;font-weight:750;letter-spacing:-.01em}
+.app-cab span{margin-left:auto;font-size:14px;font-weight:600;color:var(--tinta-3)}
+.marco-laptop .app-cab{padding:0 max(28px,calc((100% - 1120px) / 2 + 28px))}
+.en-marco .mz-barra{margin-top:20px}
+.en-marco .elegir{padding-top:24px}
+
+/* ---------- El escenario: Mi zona dentro de un teléfono o de una laptop ---------- */
+.escenario{max-width:1240px;margin:0 auto;padding:30px 28px 56px}
+.esc-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:32px}
+.esc-cab h1{font-size:clamp(30px,3vw,42px);font-weight:780;line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+.esc-cab h1 em{font-style:normal;color:var(--rojo-texto)}
+.esc-cab p{margin-top:8px;font-size:17px;color:var(--tinta-2);max-width:62ch}
+.aparato{flex:none;display:flex;padding:4px;border-radius:999px;background:var(--fondo-2);box-shadow:inset 0 0 0 1px var(--linea)}
+.aparato button{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 22px;border-radius:999px;font-size:16px;font-weight:650;color:var(--tinta-2);transition:background-color .25s var(--salida),color .25s var(--salida)}
+.aparato button:hover{color:var(--tinta)}
+.aparato button svg{width:21px;height:21px}
+.aparato button[aria-pressed="true"]{background:var(--tinta);color:var(--sobre-tinta)}
+.esc-escena{position:relative;margin-top:28px;padding-bottom:26px}
+.esc-escena::after{content:"";position:absolute;left:50%;bottom:0;width:min(70%,760px);height:46px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(28,26,23,.16),transparent);pointer-events:none}
+.caja{position:relative;margin:0 auto}
+.disp{position:absolute;top:0;left:0;transform-origin:0 0}
+.disp iframe{display:block;border:0;background:var(--fondo)}
+.esc-pie{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 18px;margin-top:22px;font-size:15px;color:var(--tinta-3)}
+.esc-pie .enlace{font-size:16px}
+
+/* Teléfono: cuerpo completo, isla, botones laterales e indicador de inicio */
+.tel{width:416px;height:870px;padding:13px;border-radius:66px;background:#1C2125;box-shadow:inset 0 0 0 1.5px #3B444A,inset 0 0 0 4px #15191C,0 0 0 1px #0D1012,0 44px 80px -34px rgba(28,26,23,.5),0 6px 14px rgba(28,26,23,.12)}
+.tel-botones::before,.tel-botones::after{content:"";position:absolute;width:4px;border-radius:2px;background:#2A3237}
+.tel-botones::before{left:-3px;top:190px;height:62px;box-shadow:0 80px 0 #2A3237}
+.tel-botones::after{right:-3px;top:236px;height:98px}
+.tel-pantalla{position:relative;width:390px;height:844px;border-radius:53px;overflow:hidden;background:var(--fondo)}
+.tel-estado{position:relative;height:50px;background:var(--nav-fondo)}
+.isla{position:absolute;top:11px;left:50%;width:124px;height:35px;margin-left:-62px;border-radius:20px;background:#0B0D0E}
+.tel iframe{width:390px;height:794px}
+.tel-inicio{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:rgba(28,26,23,.5);pointer-events:none}
+
+/* Laptop: tapa con bisel fino y muesca, base de aluminio con su ranura */
+.lap{width:1382px;height:806px}
+.lap-tapa{position:relative;width:1212px;margin:0 auto;padding:14px 16px 16px;border-radius:26px 26px 6px 6px;background:#0F1316;box-shadow:0 0 0 2px #BEC3C8,0 0 0 3px #8E949A,0 40px 70px -40px rgba(28,26,23,.45)}
+.muesca{position:absolute;top:14px;left:50%;width:176px;height:24px;margin-left:-88px;border-radius:0 0 12px 12px;background:#0F1316}
+.lap-pantalla{width:1180px;height:750px;overflow:hidden;border-radius:9px 9px 2px 2px;background:var(--fondo)}
+.lap-barra{height:30px;background:var(--fondo-2);border-bottom:1px solid var(--linea)}
+.lap iframe{width:1180px;height:720px}
+.lap-base{position:relative;width:1382px;height:24px;margin-top:-1px;border-radius:3px 3px 26px 26px / 3px 3px 16px 16px;background:linear-gradient(#F3F4F5,#D6D9DC 40%,#A9AEB3);box-shadow:0 1px 0 #8E949A,0 34px 50px -26px rgba(28,26,23,.55)}
+.ranura{position:absolute;top:0;left:50%;width:236px;height:9px;margin-left:-118px;border-radius:0 0 12px 12px;background:linear-gradient(#A3A8AD,#C9CDD1)}
+
+@media (prefers-reduced-motion:reduce){.aparato button{transition:none}}
+@media (max-width:1100px){.esc-cab{flex-direction:column;align-items:flex-start}}
