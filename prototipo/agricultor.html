@@ -218,7 +218,7 @@ NW.listo(function () {
     $("elegir").hidden = hayZona; $("aviso").hidden = !hayZona;
     history.replaceState(null, "", hayZona ? `?zona=${encodeURIComponent(zona)}&fecha=${fecha}` : `?elegir&fecha=${fecha}`);
     $("estado-datos").innerHTML = hayZona ? "" : NW.avisosDeEstado(fecha);
-    $("nota-pie").textContent = NW.origen(fecha).texto + " Lecturas cada 3 horas. Umbrales del aviso por calibrar. Texto del nivel bajo por validar con usuarios.";
+    $("nota-pie").textContent = NW.origen(fecha).llano + " Lecturas cada 3 horas. Los límites del aviso todavía se están ajustando, y el texto de un día sin señal está por validar con agricultores.";
     if (hayZona) pintarAviso(); else { document.title = "¿Dónde está tu chacra? · Nina Willay"; pintarLista(); }
   }
 

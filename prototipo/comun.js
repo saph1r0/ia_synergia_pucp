@@ -135,8 +135,8 @@
   /* Origen y estado de los datos de una fecha, para mostrarlos siempre (plan §4, E2, E14, A6) */
   function origen(fecha) {
     const m = API.meta[fecha];
-    if (m) return { tipo: "producto", corto: "Salida del modelo (app/producto.py)", texto: `${m.fuente}. ${m.modelo}.`, meta: m };
-    return { tipo: "archivo", corto: "Archivo de validación 2024", texto: "Salida histórica del modelo (miembro t3c) para julio y agosto de 2024, generada por experiments/p2_zonas_piloto.py. No es un pronóstico en vivo." };
+    if (m) return { tipo: "producto", corto: "Salida del modelo (app/producto.py)", texto: `${m.fuente}. ${m.modelo}.`, llano: `Pronóstico gratuito (${m.fuente}) llevado a cuadros de 3 km por el modelo NW-1.`, meta: m };
+    return { tipo: "archivo", corto: "Archivo de validación 2024", texto: "Salida histórica del modelo (miembro t3c) para julio y agosto de 2024, generada por experiments/p2_zonas_piloto.py. No es un pronóstico en vivo.", llano: "Cálculo del modelo NW-1 para julio y agosto de 2024, guardado para esta demostración. No es un pronóstico en vivo." };
   }
   function fueraDeTemporada(fecha) {
     const m = API.meta[fecha];
