@@ -1,0 +1,4 @@
+Capturas del 7-dic-2026 · rama feat/angelo-prototipo · API local (uvicorn app.api:app, puerto 8000), día 29-jul-2024 (salida del modelo).
+Método de Sophia (docs/producto/acceptance.md §5, «Captura: 1440 px y 390 px de cada vista, para E15 y Q4»).
+*_390.jpg: viewport emulado de 390×844. *_1440.jpg: viewport de 1440×900, reducido al ancho del panel del navegador (por eso la franja vacía abajo).
+Son la parte visible de la pantalla, no la página entera. Mediciones de toda la página en experiments/logs/front_pruebas_navegador.txt.
