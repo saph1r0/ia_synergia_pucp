@@ -180,9 +180,11 @@
         <table class="dato"><thead><tr><th scope="col">Qué medimos</th><th scope="col">Valor</th><th scope="col">En palabras</th></tr></thead><tbody>
           <tr><td>Humedad del aire</td><td class="num">${p.rh} %</td><td>${NW.palabrasRH(p.rh)}</td></tr>
           <tr><td>Viento</td><td class="num">${p.v} km/h</td><td>${NW.palabrasViento(p.v)}</td></tr>
-          <tr><td>Temperatura</td><td class="num">${p.t} °C</td><td>—</td></tr>
+          <tr><td>Temperatura</td><td class="num">${Number(p.t).toFixed(1)} °C</td><td>—</td></tr>
         </tbody></table>
-        <p class="leyenda" style="margin-top:8px">Aire seco + viento = el fuego avanza rápido. Valores del centro de tu distrito, en cuadros de 3 km.</p>`;
+        <p class="leyenda" style="margin-top:8px">Aire seco + viento = el fuego avanza rápido. Valores del centro de tu distrito, en cuadros de 3 km.</p>
+        <p class="leyenda" style="margin-top:8px"><b>Si sopla fuerte en tu chacra, el fuego se escapa más fácil aunque el aviso no lo marque:</b> el modelo se queda corto con el viento fuerte.</p>
+        <p class="leyenda" style="margin-top:6px">Cómo se calcula: el pronóstico gratis se baja a cuadros de 3 km con IA, como propone el estudio de la PUCP (2025) que dio origen a este reto.</p>`;
     }
 
     /* 7 días seguidos del calendario alrededor del día elegido; los días sin lectura del modelo se muestran como «sin datos» */

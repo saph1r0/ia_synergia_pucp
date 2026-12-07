@@ -327,3 +327,8 @@ dialog .acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;m
   .segmentado .boton{padding:0 12px;font-size:14px}
   .p-t{min-height:0}
 }
+
+/* Parte del día · nota de alta montaña (paper base) */
+.nota-paper{margin-top:12px;padding:10px 14px;border-left:3px solid var(--ambar);background:var(--ambar-tinte);border-radius:0 8px 8px 0;color:var(--tinta-2);max-width:90ch}
+.nota-paper b{color:var(--tinta)}
+.nota-paper a{color:var(--accion-hondo);font-weight:600}
