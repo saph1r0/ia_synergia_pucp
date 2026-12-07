@@ -1,0 +1,5 @@
+semilla 0: horas=264 · máx |Δ| = 0.000114441 · media |Δ| = 2.85085e-06 · OK
+semilla 1: horas=264 · máx |Δ| = 9.91821e-05 · media |Δ| = 2.84264e-06 · OK
+semilla 2: horas=264 · máx |Δ| = 0.000106812 · media |Δ| = 2.78551e-06 · OK
+semilla 3: horas=264 · máx |Δ| = 0.0001297 · media |Δ| = 2.67308e-06 · OK
+semilla 4: horas=264 · máx |Δ| = 9.53674e-05 · media |Δ| = 2.88695e-06 · OK

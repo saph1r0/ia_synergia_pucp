@@ -1,0 +1,46 @@
+{
+  "fuente": "GFS histórico de Open-Meteo, 2024-07-14 a 2024-07-16",
+  "fecha_lima": "2024-07-15",
+  "fuera_de_temporada": false,
+  "latencia_s": {
+    "gfs": 26.12,
+    "nucleo": 0.84,
+    "horas": 72
+  },
+  "aviso": {
+    "Marcará": {
+      "texto": "Señal elevada en la lectura de 16 h",
+      "horas_señal": [
+        "2024-07-15 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-15 10:00",
+        "2024-07-15 13:00",
+        "2024-07-15 16:00"
+      ]
+    },
+    "Carhuaz": {
+      "texto": "Señal elevada en la lectura de 16 h",
+      "horas_señal": [
+        "2024-07-15 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-15 10:00",
+        "2024-07-15 13:00",
+        "2024-07-15 16:00"
+      ]
+    },
+    "Yungay": {
+      "texto": "Señal elevada en la lectura de 16 h",
+      "horas_señal": [
+        "2024-07-15 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-15 10:00",
+        "2024-07-15 13:00",
+        "2024-07-15 16:00"
+      ]
+    }
+  },
+  "ruta": "/home/yizens/Documents/TRABAJOS_TEAM/ia_synergia_pucp/app/salidas/aviso_2024-07-15.json"
+}

@@ -107,12 +107,16 @@ def test_forma_y_rangos_de_la_salida_del_nucleo():
 
 # --------------------------------------------------------------------- API: reglas en el servidor (A2, A3, E9)
 @pytest.fixture(scope="module")
-def cliente():
+def cliente(tmp_path_factory):
     if not SALIDA.exists():
         pytest.skip("Falta el aviso de 2024-07-15")
     from fastapi.testclient import TestClient
+    import app.almacen as almacen
     import app.api as api
-    return TestClient(api.app)
+    # Las pruebas escriben en una base temporal: el historial de la demo (app/salidas/nina.sqlite) no se toca.
+    viejo, almacen.BD = almacen.BD, tmp_path_factory.mktemp("bd") / "nina.sqlite"
+    yield TestClient(api.app)
+    almacen.BD = viejo
 
 
 def test_A3_el_servidor_rechaza_texto_que_permite_quemar(cliente):

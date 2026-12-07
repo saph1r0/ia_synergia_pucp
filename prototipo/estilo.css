@@ -119,6 +119,7 @@ main.telefono{max-width:540px;margin:0 auto;padding:0 20px}
 /* ===== Parte del día ===== */
 .mesa{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:40px;margin-top:32px;align-items:start}
 .mesa > figure{position:sticky;top:92px}
+.mesa > *{min-width:0}
 .hoja{display:grid;gap:36px;align-content:start}
 .pico{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;border-radius:var(--r);padding:20px 22px;background:var(--rojo-tinte)}
 .pico.n1{background:var(--ambar-tinte)}
@@ -239,6 +240,14 @@ dialog .acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;m
   .dato.parte td:nth-child(3),.dato.parte td:nth-child(4){grid-column:1/-1}
   .dato.parte td:nth-child(4){font-size:14.5px;color:var(--tinta-2)}
   .dato.parte td small{font-size:12.5px}
+  .dato.historial thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .dato.historial tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:14px 0;border-bottom:1px solid var(--linea)}
+  .dato.historial td{border:0;padding:0}
+  .dato.historial td:nth-child(3),.dato.historial td:nth-child(5){grid-column:1/-1}
+  .dato.historial td:nth-child(2)::before{content:"Día: ";color:var(--tinta-3)}
+  .dato.historial td:nth-child(3)::before{content:"Distritos: ";color:var(--tinta-3)}
+  .dato.historial td:nth-child(5)::before{content:"Texto: ";color:var(--tinta-3)}
+  .dato.historial td[colspan]::before{content:none}
   .et-movil{display:inline;font-weight:600;color:var(--tinta-3)}
   .dia-cab .pal{display:none}
   .horas{gap:6px}
@@ -318,7 +327,7 @@ dialog .acciones{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;m
 .limites li:before{content:"";position:absolute;left:0;top:.62em;width:8px;height:2px;background:var(--tinta-3)}
 .limites b{color:var(--tinta);font-weight:650}
 @media (max-width:980px){
-  .paper-cab,.graficos,.paneles-fig{grid-template-columns:1fr}
+  .paper-cab,.graficos,.paneles-fig{grid-template-columns:minmax(0,1fr)}
   .aportes{grid-template-columns:1fr}
 }
 @media (max-width:640px){
@@ -379,3 +388,8 @@ td.num small{display:block;font-size:12.5px;color:var(--tinta-3);font-weight:500
 .revisar .texto-rev{white-space:pre-wrap;background:var(--fondo);border-radius:10px;padding:10px 12px;box-shadow:inset 0 0 0 1px var(--linea)}
 .error-envio{border:1px solid var(--rojo-tinte-2);background:var(--rojo-tinte);border-radius:10px;padding:10px 12px;color:var(--tinta)}
 @media (max-width:640px){.revisar{grid-template-columns:1fr;gap:2px}.revisar dd{margin-bottom:8px}}
+/* Mapa vivo · la tabla de cifras del paper cabe en 390 px (las cifras pueden partirse en dos líneas) */
+@media (max-width:640px){
+  #pp-cifras td.num{white-space:normal}
+  #pp-cifras th,#pp-cifras td{padding-right:8px;font-size:15px}
+}
