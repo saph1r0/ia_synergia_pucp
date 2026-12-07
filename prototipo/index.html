@@ -89,6 +89,46 @@
     </div>
   </section>
 
+  <section class="seccion corte" id="corte" aria-labelledby="t-corte">
+    <div class="envoltura">
+      <div class="cab">
+        <p class="antetitulo">El corte del paper base del reto</p>
+        <h2 id="t-corte">De la costa a la cordillera, el pronóstico gratis ve una montaña que no existe.</h2>
+        <p>El artículo de la PUCP que dio origen al reto estudia este mismo corte de Áncash, de la costa a la vertiente oriental, y encuentra que la IA falla más en la cordillera. Ese corte pasa por Marcará.</p>
+      </div>
+      <figure class="perfil-fig">
+        <div class="perfil-ley" aria-hidden="true">
+          <span><i class="real"></i>Relieve real, cuadros de 3 km (lo que ve NW-1)</span>
+          <span><i class="gfs"></i>Relieve que ve el pronóstico gratis, cuadros de 27 km</span>
+          <span class="solo-angosto"><i class="r2"></i>R1 costa · R2 cordillera, donde el paper falla más · R3 vertiente oriental</span>
+        </div>
+        <div class="perfil-lienzo" id="perfil"></div>
+        <figcaption class="perfil-cifras" id="perfil-cifras"></figcaption>
+        <details class="ver-tabla"><summary>Ver el perfil en tabla</summary><div id="perfil-tabla"></div></details>
+      </figure>
+      <p class="fuente">Relieve del DEM del reto y del GFS a lo largo del corte A→B: <code>experiments/p7_contraste_paper.py</code> → <code>experiments/logs/p7_contraste_paper.txt</code>. Los extremos A y B y los límites entre R1, R2 y R3 se leyeron a ojo de la figura 1 del paper [SUPUESTO].</p>
+
+      <ol class="camino" aria-label="De la investigación al aviso">
+        <li>
+          <p class="c-et">1 · La investigación</p>
+          <h3>Paper PUCP, 2025</h3>
+          <p id="camino-paper"></p>
+        </li>
+        <li class="nw">
+          <p class="c-et">2 · Nuestro modelo</p>
+          <h3>NW-1 en una computadora común</h3>
+          <p id="camino-nw"></p>
+        </li>
+        <li>
+          <p class="c-et">3 · La decisión</p>
+          <h3>El aviso de la víspera</h3>
+          <p>Con eso, Marcará, Carhuaz y Yungay reciben a las 6&nbsp;p.&nbsp;m. la hora en que el fuego se escapa fácil al día siguiente.</p>
+        </li>
+      </ol>
+      <a class="enlace" href="mapa.html#paper">Ver el contraste completo con el paper<span data-icono="flecha"></span></a>
+    </div>
+  </section>
+
   <section class="seccion gris" aria-labelledby="t-funciona">
     <div class="envoltura">
       <div class="cab">
@@ -192,7 +232,9 @@
 </footer>
 
 <script src="datos/semaforo.js"></script>
+<script src="datos/paper.js" defer></script>
 <script src="comun.js"></script>
+<script src="perfil.js" defer></script>
 <script>
 (function () {
   const { ICON, D } = NW;
