@@ -216,7 +216,8 @@ class UNet(nn.Module):
 
 
 RESNET_URL = {18: "https://download.pytorch.org/models/resnet18-f37072fd.pth",     # pesos públicos de torchvision
-              34: "https://download.pytorch.org/models/resnet34-b627a593.pth"}     # (ImageNet-1k)
+              34: "https://download.pytorch.org/models/resnet34-b627a593.pth",     # (ImageNet-1k)
+              50: "https://download.pytorch.org/models/resnet50-0676ba61.pth"}     # it. 229: ResNet-50 V1
 
 
 class _BloqueRes(nn.Module):
@@ -233,6 +234,23 @@ class _BloqueRes(nn.Module):
         return F.relu(y + (x if self.downsample is None else self.downsample(x)))
 
 
+class _BloqueBot(nn.Module):
+    """It. 229 · Bottleneck de torchvision (ResNet-50; stride en la 3×3, mismos nombres de pesos) con GroupNorm(32)."""
+    def __init__(self, cin, c, stride):
+        super().__init__()
+        co = 4 * c
+        self.conv1 = nn.Conv2d(cin, c, 1, bias=False); self.bn1 = nn.GroupNorm(32, c)
+        self.conv2 = nn.Conv2d(c, c, 3, stride, 1, bias=False); self.bn2 = nn.GroupNorm(32, c)
+        self.conv3 = nn.Conv2d(c, co, 1, bias=False); self.bn3 = nn.GroupNorm(32, co)
+        self.downsample = (nn.Sequential(nn.Conv2d(cin, co, 1, stride, bias=False), nn.GroupNorm(32, co))
+                           if (stride != 1 or cin != co) else None)
+
+    def forward(self, x):
+        y = F.relu(self.bn1(self.conv1(x)))
+        y = self.bn3(self.conv3(F.relu(self.bn2(self.conv2(y)))))
+        return F.relu(y + (x if self.downsample is None else self.downsample(x)))
+
+
 class UNetResNet(nn.Module):
     """It. 217: U-Net con codificador ResNet-18/34 preentrenado en ImageNet (pesos públicos de torchvision, descargados
     con torch.hub; la organización autorizó partir de modelos públicos el 7-12; el ajuste usa solo la data oficial).
@@ -245,7 +263,8 @@ class UNetResNet(nn.Module):
     def __init__(self, cin, prof=34, preentrenado=True, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, n_aux=0,
                  dann=False, lc=0, **_):
         super().__init__()
-        capas = {18: (2, 2, 2, 2), 34: (3, 4, 6, 3)}[prof]
+        capas = {18: (2, 2, 2, 2), 34: (3, 4, 6, 3), 50: (3, 4, 6, 3)}[prof]
+        e, B = (4, _BloqueBot) if prof >= 50 else (1, _BloqueRes)                  # expansión de canales (ResNet-50)
         self.lc = CabezaLocal(lc, c_gfs17) if lc else None
         self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
         cin = cin + n_static
@@ -256,15 +275,15 @@ class UNetResNet(nn.Module):
             self.register_buffer("M17", torch.from_numpy(matriz_interp()))
             cin = cin + n_gfs17
         self.conv1 = nn.Conv2d(cin, 64, 7, 2, 3, bias=False); self.bn1 = nn.GroupNorm(32, 64)
-        hacer = lambda ci, c, n, s: nn.Sequential(_BloqueRes(ci, c, s), *[_BloqueRes(c, c, 1) for _ in range(n - 1)])
-        self.layer1, self.layer2 = hacer(64, 64, capas[0], 1), hacer(64, 128, capas[1], 2)
-        self.layer3, self.layer4 = hacer(128, 256, capas[2], 2), hacer(256, 512, capas[3], 2)
+        hacer = lambda ci, c, n, s: nn.Sequential(B(ci, c, s), *[B(c * e, c, 1) for _ in range(n - 1)])
+        self.layer1, self.layer2 = hacer(64, 64, capas[0], 1), hacer(64 * e, 128, capas[1], 2)
+        self.layer3, self.layer4 = hacer(128 * e, 256, capas[2], 2), hacer(256 * e, 512, capas[3], 2)
         self.drop = nn.Dropout2d(drop)
-        self.dom = nn.Sequential(nn.LayerNorm(512), nn.Linear(512, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
+        self.dom = nn.Sequential(nn.LayerNorm(512 * e), nn.Linear(512 * e, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
         dec = lambda ci, co: nn.Sequential(nn.Conv2d(ci, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU(),
                                            nn.Conv2d(co, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU())
-        self.d4, self.d3 = dec(512 + 256, 256), dec(256 + 128, 128)
-        self.d2, self.d1, self.d0 = dec(128 + 64, 64), dec(64 + 64, 64), dec(64 + cin, 64)
+        self.d4, self.d3 = dec(512 * e + 256 * e, 256), dec(256 + 128 * e, 128)
+        self.d2, self.d1, self.d0 = dec(128 + 64 * e, 64), dec(64 + 64, 64), dec(64 + cin, 64)
         self.sal = nn.Conv2d(64, 4 + n_aux, 1)
         nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
         self.enc_nombres = ("conv1.", "bn1.", "layer1.", "layer2.", "layer3.", "layer4.")
@@ -1100,7 +1119,7 @@ def parser():
     ap.add_argument("--sam", type=float, default=0.0, help="J3: radio ρ de Sharpness-Aware Minimization (Foret et al. 2021); 0 = sin SAM")
     ap.add_argument("--dann", type=float, default=0.0,
                     help="papers_2026 D.1: λ máximo de la inversión de gradiente (DANN, Ganin et al. 2016); 0 = sin DANN")
-    ap.add_argument("--resnet", type=int, default=0, choices=[0, 18, 34],
+    ap.add_argument("--resnet", type=int, default=0, choices=[0, 18, 34, 50],
                     help="it. 217: U-Net con codificador ResNet-18/34 preentrenado en ImageNet (0 = U-Net propia)")
     ap.add_argument("--sin-preentreno", action="store_true", help="it. 217 (control): la misma ResNet con pesos al azar")
     ap.add_argument("--lr-enc", type=float, default=1.0, help="it. 217: tasa del codificador = lr-enc · lr")
