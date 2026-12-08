@@ -1,7 +1,7 @@
 # Reporte del producto · SynergIA (Nina Willay)
 
 **Integrantes:** [POR COMPLETAR: nombres de los integrantes del equipo]
-**Producto:** [POR COMPLETAR: enlace al Space] · también se ejecuta en local (ver README.md)
+**Producto:** se ejecuta en local, con Python o con Docker (ver README.md, «Ejecutar en local»). No hay despliegue público (ver §6).
 **Video pitch:** [POR COMPLETAR: enlace]
 
 ---
@@ -64,4 +64,4 @@ No usamos LLM. El texto se escribe con plantillas, para que ninguna cifra la cam
 - **Arequipa fuera de cobertura**: el dominio es Áncash / Cordillera Blanca.
 - **Base de datos:** las firmas van a SQLite. En un host gratuito, el disco se borra al reiniciar y el historial se pierde; para uso real hace falta una base persistente (el esquema de Supabase está listo y probado en local: `experiments/logs/p6_operador_supabase.txt`).
 - **Escala:** el cálculo no crece con la población. El modelo corre una vez por región en segundos y entrega todo el dominio de 3 km, así que sumar distritos dentro del dominio cuesta casi cero. Lo que crece es el reparto, y por eso se priorizan canales de uno a muchos (un mensaje por grupo o canal de distrito, perifoneo y radio). Llevarlo a otra región exige un WRF de entrenamiento de esa zona.
-- **Despliegue**: **[POR COMPLETAR]** tras elegir el host.
+- **Despliegue:** Sin despliegue público (decisión del equipo, 8-dic): Hugging Face respondió «402 Payment Required» al crear el Space, porque los Spaces con Docker en CPU gratuita ahora exigen la suscripción PRO. Las bases permiten entregar el producto con un README para ejecutarlo en local; el despliegue es opcional. La imagen Docker está probada y `deploy/construir_space.sh` arma la carpeta del Space, por si se contrata un host. Sin servidor público, el enlace de los mensajes (`NINA_ENLACE`) solo abre en la red donde corre la app.

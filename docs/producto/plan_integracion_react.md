@@ -67,8 +67,8 @@ Regla del equipo: pasar a SMS o WhatsApp **solo si es gratis**; si no, quedarse 
 ### P1 · 8-dic: despliegue y entregables
 
 5. ~~**Token de Telegram.**~~ Hecho (H13). Falta cargarlo en los secretos del Space junto con `NINA_ENLACE` = la dirección del Space, y cambiar el token después del hackathon (`/revoke` en @BotFather), porque se vio en una captura.
-6. **`docker build`** en una máquina con Docker (la laptop de Angelo lo tiene: `/usr/bin/docker`). Probar `/`, `/v1/`, `/api/salud` y `POST /api/generar?fecha=2024-07-30`, y anotarlo en `experiments/logs/docker_imagen_prueba.txt`.
-7. **Hugging Face Space** (ver §6). Falta la cuenta, el token y el nombre. **Se confirma con el equipo antes de subir.** Lo primero es crear el Space vacío y comprobar que la cuenta puede usar el hardware gratuito: hay reportes de 2026 de cuentas nuevas sin cuota gratuita. Si no la tiene, se usa el plan B de §6.
+6. ~~**`docker build`**~~ Hecho el 8-dic en la laptop de Angelo (`experiments/logs/docker_imagen_prueba.txt`). ~~En una máquina con Docker (la laptop de Angelo lo tiene: `/usr/bin/docker`). Probar `/`, `/v1/`, `/api/salud` y `POST /api/generar?fecha=2024-07-30`, y anotarlo en `experiments/logs/docker_imagen_prueba.txt`.~~
+7. ~~**Hugging Face Space** (ver §6).~~ **Descartado el 8-dic:** con la cuenta `Yizens`, crear el Space respondió «402 Payment Required» (los Spaces con Docker en CPU gratuita exigen PRO). El equipo eligió entregar el producto en local (README y Docker), como permiten las bases. ~~ Falta la cuenta, el token y el nombre. **Se confirma con el equipo antes de subir.** Lo primero es crear el Space vacío y comprobar que la cuenta puede usar el hardware gratuito: hay reportes de 2026 de cuentas nuevas sin cuota gratuita. Si no la tiene, se usa el plan B de §6.~~
 8. **Guion del video y reporte.** `docs/producto/guion_video.md` (escenas 4 y 5) y `REPORTE_PRODUCTO.md` (puntos 5 y 6) describen `prototipo/` (`municipalidad.html`, `agricultor.html`). Esas direcciones siguen funcionando, pero ahora se ve React. El `REPORTE_PRODUCTO.md` se cambia solo con el visto bueno del equipo.
 
 ### P2 · Después del 8-dic, para la final del 12-dic

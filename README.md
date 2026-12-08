@@ -1,7 +1,7 @@
 # Nina Willay · aviso del fuego por quema agrícola
 
 **Equipo SynergIA · Hackathon IA PUCP 2026**
-Video pitch: **[POR COMPLETAR]** · Producto desplegado: **[POR COMPLETAR]** · Integrantes: **[POR COMPLETAR]**
+Video pitch: **[POR COMPLETAR]** · Producto: **en local** ([Ejecutar en local](#ejecutar-en-local) o con Docker; sin despliegue público) · Integrantes: **[POR COMPLETAR]**
 
 Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. El servidor **calcula solo** el pronóstico al arrancar y cada día a las 5 p. m. de Lima, con el GFS real de Open-Meteo. Prepara el aviso para que la municipalidad lo revise y lo firme. Al firmar, el aviso **sale por Telegram** si hay un bot configurado, y queda listo para que la oficina lo mande **por WhatsApp o SMS desde su propio teléfono** con un toque. Sin token de bot no se envía ningún mensaje.
 
@@ -140,6 +140,6 @@ Ninguna clave va en el código; todo va en `.env` (no se sube) o en los secretos
 | Supabase local | Migración aplicada, RLS activa, operador probado de punta a punta (`experiments/logs/p6_operador_supabase.txt`) |
 | Supabase remoto | **Pendiente**: requiere `npx supabase login` y el *project ref* |
 | Generar aviso en vivo (`POST /api/generar`) | Hecho en local; el candado evita dos descargas a la vez (también con el cálculo automático) |
-| Despliegue público | **Pendiente** (Hugging Face Spaces, requiere cuenta) |
+| Despliegue público | **No se hace** (8-dic): Hugging Face exige PRO para Spaces con Docker (respuesta 402 al crearlo). El producto se entrega para ejecutarse en local o con Docker (`experiments/logs/docker_imagen_prueba.txt`); `deploy/construir_space.sh` queda listo por si el equipo contrata un host |
 | Quechua | Mecanismo listo (plantillas, botón en Mi zona, enlace `&idioma=qu`, «Reglas del quechua» en el Parte). **Faltan las frases del hablante** y los audios |
 | Notebook reproducible de entrenamiento (`train/`) | Pendiente |
