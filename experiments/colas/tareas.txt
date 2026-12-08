@@ -1,9 +1,4 @@
-EPOCAS=30 bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_edsr30_s2
-EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_le3_s0
-EXTRA="--drop 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_d1_s1
-EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_le3_s1
-EXTRA="--drop 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_d1_s2
-EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le3_s2
+EPOCAS=30 bash experiments/colas/cola_enc.sh "--sr edsr" final 4 sr_edsr30_fin_s4
 bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 5 sr_edsr_s5
 bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 6 sr_edsr_s6
 bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 7 sr_edsr_s7
