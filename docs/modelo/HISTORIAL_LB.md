@@ -53,6 +53,8 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 
 | 42 | **#41 + EDSR con 30 épocas** (it. 283; red residual a resolución completa, 5 semillas; `experiments/colas/armar_42.sh`). Juez 46 días +0.000599 sobre el #41, mejora F1, F2 y F3. En la mezcla final cambia T, U y V | **0.52402** | **+0.00027 sobre el #37: nuevo mejor** |
 
+| 43 | **#42 + EDSR con el cuerpo a 0.3 × lr y 30 épocas** (it. 288; 5 semillas; `experiments/colas/armar_mas.sh`). Juez 46 días +0.000523 sobre el #42, mejora F1, F2 y F3. Cambia T, U y V | **0.52437** | **+0.00035 sobre el #42 (+0.00062 sobre el #37): nuevo mejor** |
+
 ## Dónde está el detalle
 
 - `docs/modelo/registor.md`: registro cronológico de cada experimento y submission, con la regla de aceptación escrita antes de correr.
