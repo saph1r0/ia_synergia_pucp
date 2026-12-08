@@ -1,0 +1,50 @@
+Nina Willay · integración del backend (app/) con el front en React (front/), P0 1 a 4 de docs/producto/plan_integracion_react.md
+Fecha: 8-dic-2026, de 00:45 a 01:10 (Lima). Linux, Chrome sin ventana (CDP), servidor local uvicorn app.api:app.
+
+== Pruebas automáticas
+.venv/bin/python -m pytest -q tests/
+22 passed, 2 skipped  (antes de esta integración: 16 passed, 2 skipped)
+  SKIPPED tests/test_aceptacion.py:95  faltan las referencias experiments/oof/f_t3c_s*.npz en esta máquina
+  SKIPPED tests/test_aceptacion.py:148 ese día todos los distritos tienen señal
+Pruebas nuevas:
+  test_A3_el_servidor_rechaza_un_sms_o_guion_que_permite_quemar
+  test_la_firma_completa_queda_en_el_historial_del_servidor
+  test_una_base_anterior_al_8_dic_recibe_las_columnas_nuevas
+  test_generar_reutiliza_un_aviso_de_menos_de_1_h
+  test_generar_no_reutiliza_un_aviso_viejo_y_no_corre_dos_a_la_vez
+  test_F4_la_api_envia_por_telegram_una_sola_vez
+
+== P0-1 · Datos que se recargan (front/src/lib/nw.js recargar(), front/src/lib/useDatos.js)
+Prueba: se sacó app/salidas/aviso_2026-12-07.json, se abrió la Ficha, se devolvió el archivo y se pidió recargar
+(BroadcastChannel «nina-willay-datos», el mismo aviso que usan las otras pestañas y el aparato).
+  antes:   «Salida del producto · lunes 29 de julio de 2024»
+  después: «Salida del producto · lunes 7 de diciembre de 2026 · Fuera de temporada…»   (sin recargar la página)
+
+== P0-3 · La firma completa llega al servidor (POST /api/avisos con canales, sms y perifoneo; A3 en los tres textos)
+Parte del 29-jul-2024 firmado en el navegador → /api/historial[0]:
+  canales: App Nina Willay, SMS, WhatsApp, Grupo de brigadas (WhatsApp)
+  sms: «Nina Willay: Marcara, Carhuaz y Yungay, el lunes 29, 1 y 4 p. m.: el fuego se escapa facil. …»
+SQLite: la base de la demo (creada el 6-dic) recibió las columnas canales, sms y perifoneo al abrirse.
+La fila de prueba se borró al restaurar app/salidas/nina.sqlite desde una copia.
+
+== P0-2 · Calcular con el GFS real desde el Parte del día (POST /api/generar)
+  «Calcular este día con el GFS real», 30-jul-2024: descarga del GFS 25.35 s, modelo 0.94 s (72 h, 5 semillas).
+     El parte pasó de «Archivo 2024» a «Modelo». Señal: Marcará 10, 13 y 16 h; Carhuaz 16 h; Yungay 16 h.
+  «Pedir el pronóstico en vivo»: aviso del martes 8-dic-2026, GFS 9.4 s, modelo 0.5 s; se ve «Fuera de temporada» (A6).
+  Error 429 y 502 simulados en el navegador: el mensaje aparece junto al botón, con ícono, y el parte no cambia.
+  Un aviso de menos de 1 h se reutiliza (respuesta reutilizado = true): prueba automática, no se repitió la descarga.
+Los avisos generados quedan en app/salidas/ (aviso_2024-07-30.json, aviso_2026-12-08.json), que no se sube.
+
+== P0-4 · Telegram como canal real (POST /api/avisos/{id}/enviar)
+Servidor de prueba con base temporal y la llamada a Telegram reemplazada (no salió nada a internet):
+  sin token: la firma dice «Telegram · sin configurar» y no sale nada; el sello dice «simulado · no enviado».
+  con token: sale un mensaje, con enlaces http://<este sitio>/mi-zona?zona=…&fecha=2024-07-30;
+             el sello dice «enviado por Telegram»; un segundo envío responde «ya_enviado» (E10).
+Falta probarlo con el bot real: el token lo crea el equipo con @BotFather (P1-5).
+
+== Arreglos vistos en el camino
+  SMS del 30-jul-2024: 161 caracteres (2 SMS por persona) por «10 a. m., 1 p. m. y 4 p. m.». Con las horas agrupadas
+  («10 a. m., 1 y 4 p. m.») queda en 155; 29-jul: 144; 8-dic: 140. Peor caso calculado («miercoles 30», 3 distritos, 3 lecturas): 158.
+  La semana del Parte mezclaba julio de 2024 con diciembre de 2026 (agrupaba de 7 en 7 fechas): ahora es la semana
+  de calendario, con el mes y el año al lado.
+  La barra de la app dentro del aparato (.app-cab) tenía el nombre en tinta oscura sobre carbón: ahora es clara (ficha 06).

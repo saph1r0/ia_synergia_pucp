@@ -40,6 +40,11 @@ Regla del equipo: pasar a SMS o WhatsApp **solo si es gratis**; si no, quedarse 
 | H7 | Avisos de base en el repo | `app/salidas/aviso_2024-07-{15,29}.json` | `/api/salud` → las 2 fechas; React muestra «GFS histórico de Open-Meteo…» y no el archivo 2024 |
 | H8 | Documentación de rutas y canal | `README.md` (rutas y pasos de compilación), `CLAUDE.md` §2, `docs/producto/plan.md` F4, `docs/producto/acceptance.md` §7.5 | — |
 
+| H9 | **P0-1 hecho.** `recargar()` borra la caché y vuelve a pedir los avisos; `useDatos()` redibuja las vistas. Las otras pestañas y el aparato se enteran por un `BroadcastChannel` | `front/src/lib/nw.js`, `front/src/lib/useDatos.js`, `MiZona.jsx`, `Parte.jsx`, `Ficha.jsx`, `EstadoDatos.jsx` | `experiments/logs/integracion_back_react.txt` |
+| H10 | **P0-3 hecho.** `POST /api/avisos` guarda `canales`, `sms` y `perifoneo` y aplica A3 a los tres textos. SQLite agrega las columnas a una base vieja. Supabase no las recibe (su migración no las tiene) | `app/api.py`, `app/avisos.py`, `app/reglas.py`, `app/almacen.py`, `app/esquema_sqlite.sql`, `Parte.jsx` | 3 pruebas nuevas en `tests/test_aceptacion.py` |
+| H11 | **P0-2 hecho.** En el Parte del día: «Calcular este día con el GFS real» (si el día viene del archivo 2024) y «Pedir el pronóstico en vivo», con los segundos reales, error 429 y 502 junto al botón, y salto al día nuevo. El servidor reutiliza un aviso de menos de 1 h | `Parte.jsx` (`Pronostico`), `app/api.py` (`_reciente`) | 30-jul-2024: GFS 25.4 s y modelo 0.9 s; en vivo: 8-dic-2026, «Fuera de temporada». 2 pruebas nuevas |
+| H12 | **P0-4 hecho.** `POST /api/avisos/{id}/enviar` manda por Telegram lo que se acaba de firmar; `/api/salud` dice si hay token y `/api/historial` marca lo enviado. En la firma, Telegram muestra su estado real («envío real», «sin configurar», «enviado», «no salió» con «Volver a intentar»); app, SMS y WhatsApp siguen «simulado» | `app/api.py`, `app/canal_telegram.py`, `Parte.jsx` | Con un Telegram falso: un solo mensaje y «ya_enviado» al repetir. 1 prueba nueva. **Falta el bot real** (P1-5) |
+
 **No probado:** la imagen Docker completa con las rutas nuevas, porque esta máquina no tiene Docker. Tampoco se probaron los clics ni las transiciones en el navegador después del cambio de base.
 
 ## 4. Lo que falta

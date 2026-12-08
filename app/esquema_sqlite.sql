@@ -9,8 +9,12 @@ create table if not exists avisos (
     texto         text not null,
     estado        text not null check (estado in ('aprobado_simulado')),
     canal         text not null default 'simulado',        -- no hay envío real en esta versión
-    fuente_aviso  text not null                            -- archivo de app/salidas que lo respalda
+    fuente_aviso  text not null,                           -- archivo de app/salidas que lo respalda
+    canales       text not null default '[]',              -- JSON: canales elegidos al firmar (8-dic)
+    sms           text,                                    -- texto corto del SMS (8-dic)
+    perifoneo     text                                     -- guion de perifoneo, si se eligió (8-dic)
 );
+-- Una base creada antes del 8-dic no tiene las tres últimas columnas: app/almacen.py las agrega al abrirla.
 
 create table if not exists cache_gfs (
     id            integer primary key autoincrement,

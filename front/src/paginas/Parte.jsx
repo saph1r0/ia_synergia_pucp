@@ -7,6 +7,7 @@
 import { ViewTransition, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import * as NW from "../lib/nw.js";
+import { useDatos } from "../lib/useDatos.js";
 import { Icono, Marca } from "../lib/iconos.jsx";
 import { BASE, recurso, marcoActual } from "../lib/rutas.js";
 import { COLOR, M } from "../lib/lienzo.js";
@@ -27,6 +28,11 @@ const DIGITALES = [
   { id: "wa", nombre: "WhatsApp", icono: "chat", que: "El mensaje completo, al número del suscriptor" },
 ];
 const EXTRAS = [["Grupo de brigadas (WhatsApp)", "Brigadas"], [PER, "Perifoneo"]];
+/* Telegram es el canal real de la demo (8-dic, docs/producto/plan_integracion_react.md §2): sale de verdad si el servidor
+   tiene el token del bot. Solo para partes del modelo registrados en el servidor; los del archivo 2024 no salen. */
+const TELEGRAM = "Telegram";
+const ESTADO_TG = { enviado: "enviado", ya_enviado: "ya enviado", sin_configurar: "sin configurar", fallo: "no salió", sin_aprobacion: "no salió" };
+const estadoTg = x => typeof x?.telegram === "string" ? x.telegram : x?.telegram?.estado;
 const NO_QUEMAR = /puedes?\s+quemar|puede\s+quemar|quema\s+permitida/i;
 const iso = f => `${f.slice(0, 4)}-${f.slice(4, 6)}-${f.slice(6, 8)}`;
 const nombresDe = filas => NW.yLista(filas.map(f => f.zona));
@@ -45,10 +51,14 @@ export function medirSms(t) {
   return { n, gsm, partes: n <= uno ? 1 : Math.ceil(n / parte), uno };
 }
 const sinTildes = t => t.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[–—]/g, "-").replace(/[áíóú]/g, c => ({ á: "a", í: "i", ó: "o", ú: "u" })[c]).replace(/[ÁÍÓÚ]/g, c => ({ Á: "A", Í: "I", Ó: "O", Ú: "U" })[c]);
+/* En el SMS las horas se agrupan por mañana y tarde («10 a. m., 1 y 4 p. m.»): con «1 p. m. y 4 p. m.» el peor caso
+   pasaba de 160 caracteres y costaba 2 SMS por persona (30-jul-2024: 161) */
+const relojSms = hs => [hs.filter(h => h < 12), hs.filter(h => h >= 12).map(h => h % 12 || 12)]
+  .map((g, k) => g.length ? `${NW.yLista(g)} ${k ? "p. m." : "a. m."}` : "").filter(Boolean).join(", ");
 function textoSms(sel, fecha) {
   if (!sel.length) return "";
   const hs = horasDe(sel);
-  return sinTildes(`Nina Willay: ${nombresDe(sel)}, el ${NW.diaSemana(fecha)} ${+fecha.slice(6)}, ${NW.relojLista(hs)}: el fuego se escapa facil. No hagan fuego a esas horas; incorporen el rastrojo.`);
+  return sinTildes(`Nina Willay: ${nombresDe(sel)}, el ${NW.diaSemana(fecha)} ${+fecha.slice(6)}, ${relojSms(hs)}: el fuego se escapa facil. No hagan fuego a esas horas; incorporen el rastrojo.`);
 }
 
 /* Textos propuestos */
@@ -85,14 +95,17 @@ export default function Parte() {
 
 function App() {
   const marco = marcoActual();
-  const fechas = useMemo(() => NW.fechasDisponibles(), []);
+  const version = useDatos();   // sube cuando llega un aviso nuevo (nw.js, recargar())
+  const fechas = useMemo(() => NW.fechasDisponibles(), [version]);
   const [fecha, setFecha] = useState(() => NW.fechaInicial(fechas, new URLSearchParams(location.search).get("fecha")));
   const [borradores, setBorradores] = useState({});        // mensaje editado por fecha (E8)
   const [borradoresPer, setBorradoresPer] = useState({});  // guion editado por fecha
   const [borradoresSms, setBorradoresSms] = useState({});  // SMS editado por fecha
   const [elegidos, setElegidos] = useState({});            // distritos que reciben el aviso, por fecha
   const [extras, setExtras] = useState([EXTRAS[0][0]]);
-  const canales = [...DIGITALES.map(c => c.nombre), ...extras];
+  const o = NW.origen(fecha);
+  const conTelegram = NW.API.servidor && o.tipo === "producto";   // el parte se registra en el servidor y puede salir por Telegram
+  const canales = [...DIGITALES.map(c => c.nombre), ...(conTelegram ? [TELEGRAM] : []), ...extras];
   const [tab, setTab] = useState("msg");
   const [historial, setHistorial] = useState(leerHistorial);
   const [hist, setHist] = useState({ lista: [], donde: "en este navegador" });
@@ -109,7 +122,6 @@ function App() {
   const perifoneo = borradoresPer[fecha] ?? guion(sel, fecha);
   const sms = borradoresSms[fecha] ?? textoSms(sel, fecha);
   const medida = medirSms(sms.trim());
-  const o = NW.origen(fecha);
 
   useEffect(() => { ponerDireccion(`${prefijoMarco()}fecha=${fecha}`); }, [fecha]);
   const irA = f => startTransition(() => { setFecha(f); setRecien(false); });
@@ -122,10 +134,12 @@ function App() {
   else if (!sel.length) motivo = "Activa al menos un distrito con señal.";
   else if (txt.length < 10) motivo = "Escribe el mensaje de la app y WhatsApp (mínimo 10 caracteres).";
   else if (corto.length < 10) motivo = "Escribe el SMS (mínimo 10 caracteres).";
+  else if ([...corto].length > 320) motivo = "Acorta el SMS: el servidor acepta hasta 320 caracteres (2 SMS).";
   else if (NO_QUEMAR.test(txt) || NO_QUEMAR.test(corto) || (canales.includes(PER) && NO_QUEMAR.test(per))) motivo = "El texto no puede pedir ni permitir quemar: usa lenguaje de riesgo.";
   else if (canales.includes(PER) && per.length < 10) motivo = "Escribe el guion de perifoneo o quita ese canal.";
   else firmado = duplicado(fecha, sel.map(f => f.zona), txt);
   const calma = !conSenal.length;
+  const tgReal = canales.includes(TELEGRAM) && NW.API.telegram;
   const estado = firmado ? "firmado" : calma ? "calma" : motivo ? "bloqueado" : "listo";
 
   /* ---------- Registro (navegador + servidor si hay) ---------- */
@@ -137,7 +151,7 @@ function App() {
         try {
           const srv = await fetch("/api/historial", { cache: "no-store" }).then(r => r.ok ? r.json() : []);
           const vistos = new Set(h.map(x => x.id_servidor).filter(Boolean));
-          srv.filter(x => !vistos.has(x.id)).forEach(x => h.push({ cuando: new Date(x.creado_utc).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha: x.fecha_lima.replace(/-/g, ""), distritos: x.distritos, texto: x.texto, estado: x.estado, donde: "servidor", id_servidor: x.id }));
+          srv.filter(x => !vistos.has(x.id)).forEach(x => h.push({ cuando: new Date(x.creado_utc).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha: x.fecha_lima.replace(/-/g, ""), distritos: x.distritos, canales: x.canales || [], texto: x.texto, sms: x.sms || "", perifoneo: x.perifoneo || "", estado: x.estado, donde: "servidor", id_servidor: x.id, telegram: x.telegram || null }));
           donde = "en este navegador y en el servidor (app/salidas/nina.sqlite)";
         } catch (e) { donde = "en este navegador (el servidor no respondió)"; }
       }
@@ -164,10 +178,14 @@ function App() {
     let reg = { cuando: new Date().toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha, distritos: dist, canales, texto: txt, sms: corto, perifoneo: canales.includes(PER) ? per : "", estado: "aprobado_simulado", donde: "navegador" };
     try {
       if (NW.API.servidor && o.tipo === "producto") {
-        const r = await fetch("/api/avisos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fecha: iso(fecha), distritos: dist, texto: txt }) });
+        const r = await fetch("/api/avisos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fecha: iso(fecha), distritos: dist, texto: txt, canales, sms: corto, perifoneo: reg.perifoneo || null }) });
         const b = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "El servidor rechazó la aprobación");
+        /* 422 de las reglas (A2, A3): un texto; 422 de forma (un SMS de más de 320 caracteres…): una lista */
+        if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail
+          : Array.isArray(b.detail) && b.detail[0]?.loc?.includes("sms") ? "El SMS es demasiado largo: el servidor acepta hasta 320 caracteres (2 SMS)."
+          : "El servidor rechazó la aprobación");
         reg = { ...reg, donde: "servidor", id_servidor: b.id };
+        reg.telegram = await enviarTelegram(b.id);   // la firma ya quedó; si Telegram falla, se reintenta aparte
       }
       const h = [...leerHistorial(), reg]; localStorage.setItem(CLAVE, JSON.stringify(h));
       cerrarConf();
@@ -178,6 +196,18 @@ function App() {
       /* Fallo: el borrador queda intacto y se puede reintentar sin duplicar (E10) */
       setConf({ abierto: true, enviando: false, error: e instanceof TypeError || !e.message ? "Sin conexión con el servidor" : e.message });
     }
+  };
+
+  /* Telegram: el resultado real del servidor. Un fallo no deshace la firma: queda «no salió» con su botón para reintentar. */
+  const reintentando = useRef(false);
+  const reintentarTelegram = async x => {
+    if (reintentando.current) return;
+    reintentando.current = true;
+    const t = await enviarTelegram(x.id_servidor);
+    reintentando.current = false;
+    const h = leerHistorial().map(y => y.id_servidor === x.id_servidor ? { ...y, telegram: t } : y);
+    try { localStorage.setItem(CLAVE, JSON.stringify(h)); } catch (e) {}
+    setHistorial(h);
   };
 
   const restaurar = cual => cual === "mensaje"
@@ -193,6 +223,7 @@ function App() {
       <main className="pd">
         <div id="estado-datos"><EstadoDatos fecha={fecha} /></div>
         <SemanaPd fecha={fecha} fechas={fechas} onDia={irA} />
+        <Pronostico fecha={fecha} o={o} onListo={irA} />
 
         <ViewTransition update="vt-cambio" default="none">
           <div className="pd-grid">
@@ -279,9 +310,11 @@ function App() {
                   <div><dt>Día</dt><dd>{NW.fechaSinAnio(fecha)}</dd></div>
                 </dl>
                 {!firmado && !calma && <div className="f-canales">
-                  <p className="f-can-tit" id="t-can">Llega a los vecinos por los tres canales</p>
+                  <p className="f-can-tit" id="t-can">Llega a los vecinos por {conTelegram ? "estos canales" : "los tres canales"}</p>
                   <ul className="f-tres" aria-labelledby="t-can">
                     {DIGITALES.map(c => <li key={c.id}><span className="f-ic"><Icono n={c.icono} /></span><span><b>{c.nombre}</b><small>{c.que}</small></span></li>)}
+                    {conTelegram && <li className="f-real"><span className="f-ic"><Icono n="enviar" /></span><span><b>Telegram <em className="f-etq">{NW.API.telegram ? "envío real" : "sin configurar"}</em></b>
+                      <small>{NW.API.telegram ? "Canal de la demo: el mensaje sale de verdad al chat del equipo" : "Canal de la demo: falta el token del bot en el servidor; no saldrá nada"}</small></span></li>}
                   </ul>
                   <fieldset>
                     <legend>Además</legend>
@@ -291,15 +324,26 @@ function App() {
                 </div>}
                 {!firmado && !calma && <button className="boton principal ancho" id="aprobar" type="button" disabled={!!motivo} onClick={abrirConf}><Icono n="sello" />Firmar y enviar</button>}
                 {!firmado && <p className="f-nota">{calma ? "Ningún distrito piloto tiene señal este día: el sistema no prepara aviso (regla A2). Mira otro día en la semana de arriba."
-                  : motivo ? <b>{motivo}</b> : "Envío simulado: la firma queda registrada con sus tres canales, pero ningún mensaje sale del sistema."}</p>}
+                  : motivo ? <b>{motivo}</b> : conTelegram && NW.API.telegram ? "Al firmar, el aviso sale de verdad por Telegram. App, SMS y WhatsApp quedan registrados como simulados."
+                  : "Envío simulado: la firma queda registrada con sus canales, pero ningún mensaje sale del sistema."}</p>}
                 {firmado && <div className="f-sello">
-                  <div className={`estampa${recien ? " golpe" : ""}`} aria-hidden="true"><span>Firmado</span><b className="num">{firmado.cuando}</b><small>simulado · no enviado</small></div>
+                  <div className={`estampa${recien ? " golpe" : ""}`} aria-hidden="true"><span>Firmado</span><b className="num">{firmado.cuando}</b><small>{estadoTg(firmado) === "enviado" || estadoTg(firmado) === "ya_enviado" ? "enviado por Telegram" : "simulado · no enviado"}</small></div>
                   <ul className="f-salida" aria-label="Envío por canal">
                     {DIGITALES.map((c, k) => <motion.li key={c.id} initial={recien ? { opacity: 0, x: -8 } : false} animate={{ opacity: 1, x: 0 }} transition={{ delay: recien ? .35 + k * .12 : 0, duration: .3 }}>
                       <span className="f-ic"><Icono n={c.icono} /></span><b>{c.nombre}</b><span className="f-est">{c.id === "sms" ? `${medirSms(firmado.sms || "").partes} SMS c/u · ` : ""}simulado</span></motion.li>)}
+                    {firmado.id_servidor && (firmado.canales || []).includes(TELEGRAM) && (() => {
+                      const e = estadoTg(firmado) || "fallo", bien = e === "enviado" || e === "ya_enviado";
+                      return <motion.li key="tg" className={`f-tg ${bien ? "ok" : e}`} initial={recien ? { opacity: 0, x: -8 } : false} animate={{ opacity: 1, x: 0 }} transition={{ delay: recien ? .35 + DIGITALES.length * .12 : 0, duration: .3 }}>
+                        <span className="f-ic"><Icono n="enviar" /></span><b>Telegram</b>
+                        <span className="f-est">{bien ? <Icono n="bien" className="f-est-ic" /> : e === "fallo" ? <Icono n="alerta" className="f-est-ic" /> : null}{ESTADO_TG[e] || e}</span>
+                        {e === "fallo" && <span className="f-tg-det">{firmado.telegram?.detalle} <button type="button" className="enlace" onClick={() => reintentarTelegram(firmado)}>Volver a intentar</button></span>}
+                      </motion.li>;
+                    })()}
                     {(firmado.canales || []).filter(x => EXTRAS.some(([v]) => v === x)).map(x => <li key={x}><span className="f-ic"><Icono n={x === PER ? "parlante" : "chat"} /></span><b>{EXTRAS.find(([v]) => v === x)[1]}</b><span className="f-est">simulado</span></li>)}
                   </ul>
-                  <p>Registrado {firmado.donde === "servidor" ? "en el servidor" : "en este navegador"}. Ningún mensaje salió del sistema: falta conectar un proveedor de SMS y una cuenta de WhatsApp Business. Si cambias el texto o los distritos, puedes firmar otra versión.</p>
+                  <p>Registrado {firmado.donde === "servidor" ? "en el servidor" : "en este navegador"}. {["enviado", "ya_enviado"].includes(estadoTg(firmado))
+                    ? "El aviso salió por Telegram al chat de la demo. App, SMS y WhatsApp siguen simulados: falta un proveedor de SMS y una cuenta de WhatsApp Business."
+                    : "Ningún mensaje salió del sistema: falta conectar un proveedor de SMS y una cuenta de WhatsApp Business."} Si cambias el texto o los distritos, puedes firmar otra versión.</p>
                   <a className="boton principal ancho" href={`${BASE}mi-zona?zona=${encodeURIComponent(sel[0].zona)}&fecha=${fecha}`} target="_top"><Icono n="ubicacion" />Ver cómo le llega a Don Teodoro</a>
                   <button className="enlace" type="button" onClick={() => print()}><Icono n="imprimir" />Imprimir el parte</button>
                 </div>}
@@ -318,7 +362,7 @@ function App() {
                 <AnimatePresence initial={false}>
                   {hist.lista.length ? hist.lista.slice().reverse().map((x, k) => (
                     <motion.li key={x.id_servidor || x.cuando + x.fecha + k} layout initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .36, ease: [0.16, 1, 0.3, 1] }}>
-                      <div className="r-cab"><b>Parte del {NW.fechaSinAnio(x.fecha)}</b><span className="sello mini">Aprobado · simulado</span></div>
+                      <div className="r-cab"><b>Parte del {NW.fechaSinAnio(x.fecha)}</b><span className="sello mini">{["enviado", "ya_enviado"].includes(estadoTg(x)) ? "Aprobado · Telegram enviado" : "Aprobado · simulado"}</span></div>
                       <p className="r-meta num">Firmado {x.cuando} · {(x.distritos || []).join(", ")} · {x.canales?.length ? (x.canales || []).map(c => EXTRAS.find(([v]) => v === c)?.[1] || c.replace("App Nina Willay", "App")).join(", ") + " · " : ""}{x.donde === "servidor" ? "servidor" : "navegador"}</p>
                       <p className="r-texto">{x.texto.slice(0, 150)}{x.texto.length > 150 ? "…" : ""}</p>
                     </motion.li>))
@@ -340,17 +384,20 @@ function App() {
         {conf.abierto && <dl className="revisar">
           <dt>Día del aviso</dt><dd>{NW.fechaLarga(fecha)}</dd>
           <dt>Distritos</dt><dd>{sel.map(f => `${f.zona} (${NW.lecturasReloj(f.r.senal)})`).join(", ")}</dd>
-          <dt>Canales</dt><dd>{canales.map(c => EXTRAS.find(([v]) => v === c)?.[1] || c).join(" · ")} <span className="leyenda">· simulado</span></dd>
+          <dt>Canales</dt><dd>{canales.filter(c => c !== TELEGRAM).map(c => EXTRAS.find(([v]) => v === c)?.[1] || c).join(" · ")} <span className="leyenda">· simulado</span>
+            {canales.includes(TELEGRAM) && <><br />Telegram <span className="leyenda">· {NW.API.telegram ? "envío real al chat de la demo" : "sin configurar: no saldrá nada"}</span></>}</dd>
           <dt>Datos</dt><dd>{o.corto}</dd>
           <dt>App y WhatsApp</dt><dd className="texto-rev">{mensaje}</dd>
           <dt>SMS</dt><dd className="texto-rev">{sms}<span className="leyenda num"> · {medida.n} caracteres, {medida.partes === 1 ? "1 SMS" : `${medida.partes} SMS`} por persona</span></dd>
           {canales.includes(PER) && <><dt>Perifoneo</dt><dd className="texto-rev">{perifoneo}</dd></>}
         </dl>}
-        <p className="leyenda"><b>Simulación:</b> al firmar, el parte queda registrado como «aprobado, simulado» para la app, SMS y WhatsApp. No se envía ningún mensaje.</p>
+        <p className="leyenda">{tgReal
+          ? <><b>Envío real por Telegram.</b> Al firmar, el aviso sale al chat de la demo. Para la app, SMS y WhatsApp queda registrado como «aprobado, simulado».</>
+          : <><b>Simulación:</b> al firmar, el parte queda registrado como «aprobado, simulado» para la app, SMS y WhatsApp. No se envía ningún mensaje.</>}</p>
         {conf.error && <p className="leyenda error-envio" role="alert"><b>No se registró.</b> {conf.error}. Tu texto sigue aquí; puedes reintentar o volver a editar.</p>}
         <div className="acciones">
           <button className="boton" type="button" onClick={cerrarConf}>Volver a editar</button>
-          <button className="boton rojo" type="button" disabled={conf.enviando} onClick={firmar}>{conf.enviando ? "Registrando…" : conf.error ? "Reintentar" : "Firmar y enviar (simulado)"}</button>
+          <button className="boton rojo" type="button" disabled={conf.enviando} onClick={firmar}>{conf.enviando ? "Registrando…" : conf.error ? "Reintentar" : tgReal ? "Firmar y enviar" : "Firmar y enviar (simulado)"}</button>
         </div>
       </dialog>
     </>
@@ -358,8 +405,13 @@ function App() {
 }
 
 /* La semana: un día por ficha; tres cuadritos, uno por distrito, con su color. El día elegido lleva una píldora que se desliza. */
+/* Lunes de la semana de calendario de una fecha AAAAMMDD: las semanas no mezclan julio de 2024 con diciembre de 2026 (ficha 01) */
+const lunesDe = f => { const d = new Date(Date.UTC(+f.slice(0, 4), +f.slice(4, 6) - 1, +f.slice(6, 8))); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 function SemanaPd({ fecha, fechas, onDia }) {
-  const i = Math.max(0, fechas.indexOf(fecha)), ini = Math.floor(i / 7) * 7, ven = fechas.slice(ini, ini + 7);
+  const lun = lunesDe(fecha), ven = fechas.filter(f => lunesDe(f) === lun);
+  const ini = fechas.indexOf(ven[0]), fin = fechas.indexOf(ven[ven.length - 1]);
+  const meses = [...new Set(ven.map(NW.mesAnio))];
+  const rotulo = meses.length > 1 ? `${meses[0].split(" ")[0]} y ${meses[1]}` : meses[0];
   let conAviso = 0;
   const dias = ven.map(f => {
     const rs = ZONAS.map(([z]) => NW.resumenDia(z, f)), n = rs.filter(r => r && r.senal.length).length;
@@ -370,7 +422,7 @@ function SemanaPd({ fecha, fechas, onDia }) {
   return (
     <>
       <nav className="semana-pd" aria-label="Día del parte">
-        <button className="sem-flecha atras" type="button" aria-label="Semana anterior" disabled={ini === 0} onClick={() => onDia(fechas[Math.max(0, ini - 7)])}><Icono n="flecha" /></button>
+        <button className="sem-flecha atras" type="button" aria-label="Semana anterior" disabled={ini <= 0} onClick={() => onDia(fechas[ini - 1])}><Icono n="flecha" /></button>
         <ol className="sem-dias">{dias.map(({ f, rs, n }) => (
           <li key={f}><button type="button" className={`ds${n ? " p" : ""} con-pildora`} aria-label={`${NW.fechaLarga(f)}: ${n ? `aviso en ${n} de ${ZONAS.length} distritos` : "sin aviso"}`}
             aria-current={f === fecha ? "date" : undefined} onClick={() => onDia(f)}>
@@ -378,10 +430,85 @@ function SemanaPd({ fecha, fechas, onDia }) {
             <span className="ds-dia">{NW.diaSemana(f).slice(0, 3)}</span><b className="num">{+f.slice(6)}</b>
             <span className="ds-mk" aria-hidden="true">{rs.map((r, k) => <i key={k} className={`mk ${r ? "n" + r.max : "falta"}`} />)}</span>
           </button></li>))}</ol>
-        <button className="sem-flecha" type="button" aria-label="Semana siguiente" disabled={ini + 7 >= fechas.length} onClick={() => onDia(fechas[Math.min(fechas.length - 1, ini + 7)])}><Icono n="flecha" /></button>
+        <button className="sem-flecha" type="button" aria-label="Semana siguiente" disabled={fin < 0 || fin >= fechas.length - 1} onClick={() => onDia(fechas[fin + 1])}><Icono n="flecha" /></button>
+        <span className="sem-mes">{rotulo}</span>
       </nav>
       {muchos && <p className="calibra">Esta semana el parte pide avisar <b>{conAviso} de {ven.length} días</b>. Los umbrales del aviso todavía se calibran: un aviso diario deja de creerse.</p>}
     </>
+  );
+}
+
+async function enviarTelegram(id) {
+  try {
+    const r = await fetch(`/api/avisos/${id}/enviar`, { method: "POST" });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok) return { estado: "fallo", detalle: typeof b.detail === "string" ? b.detail : "El servidor no pudo enviarlo." };
+    return { estado: b.estado, detalle: b.detalle };
+  } catch (e) { return { estado: "fallo", detalle: "Sin conexión con el servidor." }; }
+}
+
+/* Pedir el aviso al servidor (POST /api/generar): GFS real de Open-Meteo → núcleo t3c → semáforo por distrito.
+   Tarda de 26 a 39 s (medido; casi todo es la descarga del GFS). Reglas de docs/producto/reglas-diseno:
+   - 07: es una acción secundaria; la dominante de la pantalla sigue siendo firmar el parte.
+   - 05: el estado y el error aparecen junto al botón; el error lleva su ícono y no usa el rojo de los niveles.
+   - 08: verbos concretos; el avance muestra los segundos reales (no una barra inventada) y al terminar salta al día nuevo.
+   Al terminar, recargar() trae el aviso nuevo a esta vista, a Mi zona dentro del aparato y a las otras pestañas. */
+const hace = s => s < 90 ? `${s} s` : `${Math.round(s / 60)} min`;
+const segs = x => x < 10 ? x.toFixed(1) : Math.round(x);   // 0.94 s del modelo no es «1 s»
+function Pronostico({ fecha, o, onListo }) {
+  const [st, setSt] = useState({ fase: "quieto" });   // quieto | pidiendo | listo | error
+  const [seg, setSeg] = useState(0);
+  useEffect(() => {
+    if (st.fase !== "pidiendo") return;
+    const t0 = Date.now(), id = setInterval(() => setSeg(Math.round((Date.now() - t0) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [st.fase]);
+  /* Al cambiar de día el mensaje anterior se va solo (ficha 08: los modos vuelven al estado normal); lo que corre sigue */
+  useEffect(() => { setSt(s => s.fase === "pidiendo" || (s.fase === "listo" && s.f === fecha) ? s : { fase: "quieto" }); }, [fecha]);
+  if (!NW.API.servidor) return null;
+
+  const pedir = async cual => {
+    setSeg(0); setSt({ fase: "pidiendo", cual });
+    const ctrl = new AbortController(), corte = setTimeout(() => ctrl.abort(), 180e3);
+    try {
+      const r = await fetch("/api/generar" + (cual === "dia" ? "?fecha=" + iso(fecha) : ""), { method: "POST", signal: ctrl.signal });
+      const b = await r.json().catch(() => ({}));
+      if (r.status === 429) throw new Error("Ya hay un aviso calculándose en el servidor. Espera un minuto y vuelve a intentar.");
+      if (r.status === 502) throw new Error(`El servidor no pudo descargar el pronóstico o correr el modelo${typeof b.detail === "string" && b.detail.includes(": ") ? ` (${b.detail.split(": ").pop()})` : ""}.`);
+      if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "El servidor no pudo calcular el aviso.");
+      await NW.recargar();
+      const f = b.fecha_lima.replace(/-/g, "");
+      setSt({ fase: "listo", b, f });
+      onListo(f);
+    } catch (e) {
+      setSt({ fase: "error", cual, msg: e.name === "AbortError" ? "El servidor tardó más de 3 minutos en responder." : e instanceof TypeError ? "Sin conexión con el servidor." : e.message });
+    } finally { clearTimeout(corte); }
+  };
+
+  const pidiendo = st.fase === "pidiendo", b = st.b, lat = b?.latencia_s || {};
+  return (
+    <section className="pron" aria-labelledby="t-pron">
+      <p className="pron-de" id="t-pron">{o.tipo === "producto"
+        ? <>El parte de este día lo calculó el modelo con el <b>{o.meta.fuente}</b>.</>
+        : <>El parte de este día viene del <b>archivo de validación de 2024</b>, no de un cálculo en vivo.</>}</p>
+      <div className="pron-acc">
+        {o.tipo !== "producto" && <button type="button" className="boton secundario" disabled={pidiendo} onClick={() => pedir("dia")}>
+          <Icono n="actualizar" />Calcular este día con el GFS real</button>}
+        <button type="button" className="boton secundario" disabled={pidiendo} onClick={() => pedir("vivo")}>
+          <Icono n="tarde" />Pedir el pronóstico en vivo</button>
+      </div>
+      <div className="pron-estado" aria-live="polite">
+        {pidiendo && <p className="pron-msg"><span className="pron-gira" aria-hidden="true" />
+          <span>{st.cual === "dia" ? `Calculando el ${NW.fechaSinAnio(fecha)}` : "Calculando el pronóstico en vivo"}: descarga del GFS de Open-Meteo y luego el modelo. <b className="num">{seg} s</b> · suele tardar de 30 a 40 s.</span></p>}
+        {st.fase === "listo" && <p className="pron-msg ok"><Icono n="bien" />
+          <span>{b.reutilizado
+            ? <>Este aviso ya se había calculado hace {hace(b.hace_s)}: se muestra el mismo para no repetir la descarga.</>
+            : <>Aviso del <b>{NW.fechaLarga(st.f)}</b> calculado: descarga del GFS {segs(lat.gfs)} s, modelo {segs(lat.nucleo)} s.</>}</span></p>}
+        {st.fase === "error" && <p className="pron-msg error" role="alert"><Icono n="alerta" className="ic-error" />
+          <span><b>No se calculó el aviso.</b> {st.msg} El parte que ves no cambió.</span>
+          <button type="button" className="enlace" onClick={() => pedir(st.cual)}>Volver a intentar</button></p>}
+      </div>
+    </section>
   );
 }
 

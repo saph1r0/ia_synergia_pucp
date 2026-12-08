@@ -33,24 +33,31 @@ ENLACE_DEFECTO = "http://127.0.0.1:8000"
 API_TELEGRAM = "https://api.telegram.org"
 
 
-def cargar_env(ruta: Path = RAIZ / ".env") -> None:
-    """Lee .env (CLAVE=valor) sin pisar variables ya definidas. Sin dependencias nuevas."""
+VARIABLES = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "NINA_ENLACE")
+
+
+def cargar_env(ruta: Path = RAIZ / ".env", solo: tuple[str, ...] | None = None) -> None:
+    """Lee .env (CLAVE=valor) sin pisar variables ya definidas. Sin dependencias nuevas.
+    solo: las claves que se cargan (la API carga solo las de Telegram: así un SUPABASE_URL del .env no cambia el almacén)."""
     if not ruta.exists():
         return
     for linea in ruta.read_text(encoding="utf-8").splitlines():
         linea = linea.strip()
         if linea and not linea.startswith("#") and "=" in linea:
             k, v = linea.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+            if solo is None or k.strip() in solo:
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
 def configurado() -> bool:
     return bool(os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID"))
 
 
-def aprobado_de(fecha: str) -> dict | None:
-    """El último aviso aprobado para la fecha, o None. El historial viene ordenado del más nuevo al más viejo."""
-    return next((h for h in almacen.historial() if h["fecha_lima"] == fecha), None)
+def aprobado_de(fecha: str, aviso_id=None) -> dict | None:
+    """El último aviso aprobado para la fecha, o None. El historial viene ordenado del más nuevo al más viejo.
+    Con aviso_id, esa aprobación en particular (la que se acaba de firmar en el Parte del día)."""
+    return next((h for h in almacen.historial() if h["fecha_lima"] == fecha
+                 and (aviso_id is None or str(h["id"]) == str(aviso_id))), None)
 
 
 def mensaje(aprobado: dict, enlace_base: str = ENLACE_DEFECTO) -> str:
@@ -60,6 +67,11 @@ def mensaje(aprobado: dict, enlace_base: str = ENLACE_DEFECTO) -> str:
     enlaces = "\n".join(f"• {d}: {enlace_base.rstrip('/')}/mi-zona?zona={quote(d)}&fecha={f}"
                         for d in aprobado["distritos"])
     return f"{aprobado['texto']}\n\nAviso del {f}. Mira tu zona:\n{enlaces}"
+
+
+def enviados() -> set:
+    """(fecha_lima, aviso_id) de los avisos que ya salieron por Telegram."""
+    return _enviados()
 
 
 def _enviados() -> set:
@@ -75,9 +87,9 @@ def _anotar(fila: dict) -> None:
         fh.write(json.dumps(fila, ensure_ascii=False) + "\n")
 
 
-def preparar(fecha: str, enlace_base: str = ENLACE_DEFECTO) -> dict:
+def preparar(fecha: str, enlace_base: str = ENLACE_DEFECTO, aviso_id=None) -> dict:
     """Decide qué se enviaría, sin enviar. estado: sin_aprobacion | ya_enviado | listo."""
-    aprobado = aprobado_de(fecha)
+    aprobado = aprobado_de(fecha, aviso_id)
     if not aprobado:
         return {"estado": "sin_aprobacion", "fecha_lima": fecha,
                 "detalle": "Nadie aprobó un aviso para esta fecha: no se envía nada."}
@@ -90,9 +102,9 @@ def preparar(fecha: str, enlace_base: str = ENLACE_DEFECTO) -> dict:
             "texto": mensaje(aprobado, enlace_base)}
 
 
-def enviar(fecha: str, enlace_base: str = ENLACE_DEFECTO) -> dict:
+def enviar(fecha: str, enlace_base: str = ENLACE_DEFECTO, aviso_id=None) -> dict:
     """Envía el aviso aprobado de la fecha al chat configurado. Solo envía si preparar() dice «listo»."""
-    p = preparar(fecha, enlace_base)
+    p = preparar(fecha, enlace_base, aviso_id)
     if p["estado"] != "listo":
         return p
     if not configurado():

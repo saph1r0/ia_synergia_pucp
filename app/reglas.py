@@ -21,10 +21,15 @@ def texto_prohibido(texto: str) -> bool:
     return bool(PROHIBIDO.search(texto))
 
 
-def validar_aprobacion(aviso_por_distrito: dict, distritos: list[str], texto: str) -> None:
-    """aviso_por_distrito = aviso['aviso'] de un día (distrito -> {'horas_señal': [...]}). Lanza RechazoAprobacion."""
+def validar_aprobacion(aviso_por_distrito: dict, distritos: list[str], texto: str,
+                       otros_textos: dict[str, str] | None = None) -> None:
+    """aviso_por_distrito = aviso['aviso'] de un día (distrito -> {'horas_señal': [...]}). Lanza RechazoAprobacion.
+    otros_textos: los demás textos que salen con el aviso ({'SMS': ..., 'guion de perifoneo': ...}); A3 vale para todos."""
     if texto_prohibido(texto):
         raise RechazoAprobacion("El texto no puede pedir ni permitir quemar; usar lenguaje de riesgo")
+    for nombre, otro in (otros_textos or {}).items():
+        if otro and texto_prohibido(otro):
+            raise RechazoAprobacion(f"El {nombre} no puede pedir ni permitir quemar; usar lenguaje de riesgo")
     fuera = [d for d in distritos if d not in PILOTO]
     if fuera:
         raise RechazoAprobacion(f"Distritos fuera del piloto: {fuera}")

@@ -8,6 +8,7 @@ import { ViewTransition, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { animate, motion, useInView, useMotionValue, useMotionValueEvent } from "motion/react";
 import * as NW from "../lib/nw.js";
+import { useDatos } from "../lib/useDatos.js";
 import { Icono } from "../lib/iconos.jsx";
 import { recurso } from "../lib/rutas.js";
 import { COLOR, M, FILAS, COLS, pintarDominio, posZona } from "../lib/lienzo.js";
@@ -413,6 +414,7 @@ function Revelacion({ enPeligro, globalPeligro }) {
 
 /* Hoy, con el pronóstico real: lo que dice el backend (app/api.py), sin inventar nada si no responde */
 function EnVivo() {
+  useDatos();   // si se genera un aviso en otra pestaña o en el Parte del día, aparece aquí
   const vivas = Object.keys(NW.API.meta).sort();
   if (!vivas.length) return (
     <div className="vivo-caja" aria-live="polite">

@@ -4,6 +4,7 @@
    Movimiento: elegir la chacra o cambiar de día corre dentro de una transición: el contenido se cruza en lugar de saltar. */
 import { ViewTransition, startTransition, useEffect, useMemo, useRef, useState } from "react";
 import * as NW from "../lib/nw.js";
+import { useDatos } from "../lib/useDatos.js";
 import { Icono, Marca } from "../lib/iconos.jsx";
 import { recurso } from "../lib/rutas.js";
 import { M, pintarRecorte } from "../lib/lienzo.js";
@@ -42,7 +43,8 @@ export default function MiZona() {
 }
 
 function App() {
-  const fechas = useMemo(() => NW.fechasDisponibles(), []);
+  const version = useDatos();   // sube cuando llega un aviso nuevo (nw.js, recargar())
+  const fechas = useMemo(() => NW.fechasDisponibles(), [version]);
   const params = new URLSearchParams(location.search);
   const [fecha, setFecha] = useState(() => NW.fechaInicial(fechas, params.get("fecha")));
   const [zona, setZona] = useState(() => {

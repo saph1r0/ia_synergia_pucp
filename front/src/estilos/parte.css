@@ -8,6 +8,7 @@
 
 /* ---------- La semana ---------- */
 .semana-pd{display:flex;align-items:center;gap:8px}
+.sem-mes{margin-left:8px;font-size:15px;font-weight:600;color:var(--tinta-2);white-space:nowrap}
 .sem-dias{list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:64px;gap:6px}
 .ds{display:grid;justify-items:center;align-content:center;gap:2px;width:100%;height:76px;border-radius:14px;background:var(--superficie);box-shadow:inset 0 0 0 1px var(--linea);transition:background-color .2s var(--salida),box-shadow .2s var(--salida)}
 .ds:hover{background:var(--fondo-2)}
@@ -26,6 +27,25 @@
 .sem-flecha.atras svg{transform:rotate(180deg)}
 .calibra{display:inline-block;margin-top:14px;padding:9px 14px;border-radius:10px;background:var(--ambar-tinte);color:var(--sobre-ambar-2);font-size:15px;line-height:1.4}
 .calibra b{color:var(--sobre-ambar)}
+/* Pedir el aviso al servidor: acción secundaria, con su estado al lado (fichas 05, 07 y 08) */
+.pron{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:16px;padding:14px 16px;border:1px solid var(--linea);border-radius:14px;background:var(--superficie)}
+.pron-de{flex:1 1 300px;margin:0;font-size:15px;line-height:1.45;color:var(--tinta-2)}
+.pron-de b{color:var(--tinta);font-weight:600}
+.pron-acc{display:flex;flex-wrap:wrap;gap:8px}
+.pron-acc .boton{min-height:44px;font-size:15px;padding:0 16px;white-space:normal;text-align:left}
+.pron-estado{flex-basis:100%}
+.pron-estado:empty{display:none}
+.pron-msg{display:flex;align-items:flex-start;gap:10px;margin:0;font-size:15px;line-height:1.45;color:var(--tinta-2)}
+.pron-msg > svg{width:20px;height:20px;flex:none;margin-top:1px}
+.pron-msg b{color:var(--tinta)}
+.pron-msg.ok > svg{color:var(--verde-texto)}
+.pron-msg.error{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:10px 12px;border-radius:10px;background:var(--fondo-2);border-left:3px solid var(--tinta)}
+.pron-msg.error > svg{align-self:start;margin-top:2px}
+.pron-msg.error .enlace{min-height:40px}
+@media (max-width:560px){.pron-msg.error{grid-template-columns:20px minmax(0,1fr)}.pron-msg.error .enlace{grid-column:2;justify-self:start;padding:0}}
+.pron-gira{width:18px;height:18px;flex:none;margin-top:2px;border-radius:50%;border:2.2px solid var(--linea-2);border-top-color:var(--tinta);animation:pron-gira .9s linear infinite}
+@keyframes pron-gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pron-gira{animation:none;border-top-color:var(--linea-2);border-right-color:var(--tinta)}}
 
 /* ---------- Rejilla: el trabajo a la izquierda, la firma a la derecha ---------- */
 .pd-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:56px;margin-top:34px;align-items:start}
@@ -210,7 +230,8 @@ html.bloqueado,html.bloqueado body{overflow:hidden}
 }
 @media (max-width:720px){
   .pd{padding:20px 18px 0}
-  .semana-pd{gap:2px}
+  .semana-pd{gap:2px;flex-wrap:wrap}
+  .sem-mes{order:-1;flex-basis:100%;margin:0 0 6px 4px}
   .sem-dias{flex:1;grid-auto-flow:row;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-columns:auto;gap:4px}
   .ds{height:68px;border-radius:12px}
   .ds b{font-size:18px}
@@ -235,7 +256,7 @@ html.bloqueado,html.bloqueado body{overflow:hidden}
 /* ---------- Al imprimir: una hoja con la decisión, los distritos y el texto ---------- */
 @media print{
   html,body{background:#fff}
-  .nav,.app-cab,.semana-pd,.calibra,#estado-datos,.f-canales,#aprobar,.f-nota,.f-sello .boton,.f-sello .enlace,.pestanas,.pd-panel,.ojo,.recibe,.registro,.escenario,.bloqueo,.mapa-pd figcaption{display:none!important}
+  .nav,.app-cab,.semana-pd,.calibra,.pron,#estado-datos,.f-canales,#aprobar,.f-nota,.f-sello .boton,.f-sello .enlace,.pestanas,.pd-panel,.ojo,.recibe,.registro,.escenario,.bloqueo,.mapa-pd figcaption{display:none!important}
   .pd{padding:0;max-width:none}
   .pd-grid{display:block;margin-top:0}
   .pd-lado{position:static;margin-top:18px}
@@ -260,6 +281,14 @@ html.bloqueado,html.bloqueado body{overflow:hidden}
 .f-salida li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;font-size:15px}
 .f-salida b{font-weight:660}
 .f-est{font-size:13px;font-weight:600;color:var(--tinta-3);white-space:nowrap}
+/* Telegram: el único canal real; su estado lo dice el servidor (palabra + ícono, no solo color: ficha 04) */
+.f-etq{margin-left:6px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:11.5px;font-weight:700;vertical-align:1px;background:var(--superficie);box-shadow:inset 0 0 0 1px var(--linea-2);color:var(--tinta-2)}
+.f-est{display:inline-flex;align-items:center;gap:5px}
+.f-est-ic{width:15px;height:15px}
+.f-tg.ok .f-est{color:var(--verde-texto)}
+.f-tg.fallo .f-est{color:var(--tinta)}
+.f-tg-det{grid-column:2 / -1;font-size:13.5px;line-height:1.4;color:var(--tinta-2)}
+.f-tg-det .enlace{min-height:36px;font-size:14px;padding:0}
 .burbuja.sms{border-radius:18px 18px 18px 6px}
 .burbuja.sms textarea{font-size:17px;line-height:1.5}
 .sms-cuenta{margin-top:10px;padding-top:10px;border-top:1px solid var(--linea);font-size:13.5px;color:var(--tinta-3)}

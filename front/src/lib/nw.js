@@ -31,10 +31,14 @@ function diaSemana(f) { return DIAS[fechaObj(f).getUTCDay()]; }
 function mesAnio(f) { const d = fechaObj(f); return `${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
 
 /* ---------- Origen «producto»: avisos de app/api.py ---------- */
-const API = { servidor: false, dias: {}, meta: {}, cache: null, error: null };
+const API = { servidor: false, telegram: false, dias: {}, meta: {}, cache: null, error: null };   // telegram: el servidor tiene el token del bot
 const NIV = { verde: 0, ambar: 1, rojo: 2 };
 const CLAVE_CACHE = "nina-willay-api-cache";
 function cargarAvisos(avisos) {
+  /* Reemplaza todo lo del producto de una vez: lo que se lee entre dos recargas nunca queda a medias */
+  for (const k in API.dias) delete API.dias[k];
+  for (const k in API.meta) delete API.meta[k];
+  for (const k in cache) delete cache[k];
   avisos.forEach(a => {
     const f = a.fecha_lima.replace(/-/g, "");
     API.meta[f] = { fuente: a.fuente, modelo: a.modelo, fuera_de_temporada: !!a.fuera_de_temporada, latencia: a.latencia_s, pendientes: a.pendientes || [], textos: {}, senal: {} };
@@ -45,28 +49,54 @@ function cargarAvisos(avisos) {
     });
   });
 }
-export const preparado = (async () => {
-  if (!location.protocol.startsWith("http")) return;
+/* Pide la lista de fechas y cada aviso. Primero se descarga todo y solo al final se reemplaza lo que ya había,
+   así que una recarga que falla deja los datos anteriores en pantalla (E14). Devuelve true si el servidor respondió. */
+async function cargar() {
+  if (!location.protocol.startsWith("http")) return false;
   let r;
   try { r = await fetch("/api/salud", { cache: "no-store" }); }
   catch (e) { r = null; }
-  if (r && r.status === 404) return;                     // servidor estático sin API: solo archivo 2024
+  if (r && r.status === 404) return false;               // servidor estático sin API: solo archivo 2024
   try {
     if (!r || !r.ok) throw new Error("API sin respuesta");
-    const s = await r.json(); API.servidor = true;
+    const s = await r.json();
     const avisos = (await Promise.all((s.avisos_disponibles || []).map(f =>
       fetch("/api/aviso?fecha=" + f, { cache: "no-store" }).then(x => x.ok ? x.json() : null).catch(() => null)))).filter(Boolean);
     cargarAvisos(avisos);
+    API.servidor = true; API.telegram = !!s.telegram; API.error = null; API.cache = null;
     try { localStorage.setItem(CLAVE_CACHE, JSON.stringify({ cuando: new Date().toISOString(), avisos })); } catch (e) {}
+    return true;
   } catch (e) {
     API.error = "No hay conexión con el servidor de Nina Willay.";
+    if (API.servidor) return false;                      // ya había datos frescos: se quedan, y la vista lo dice
     try {
       const c = JSON.parse(localStorage.getItem(CLAVE_CACHE));
       if (c && c.avisos) { cargarAvisos(c.avisos); API.cache = c.cuando; }
     } catch (e2) {}
+    return false;
   }
-})();
+}
+export const preparado = cargar();
 function listo(fn) { preparado.then(fn, fn); }
+
+/* ---------- Recarga: un aviso nuevo aparece sin recargar la página ----------
+   Las vistas se suscriben con useDatos() (lib/useDatos.js): cada recarga sube la versión y React vuelve a dibujar.
+   Las demás pestañas y el aparato (un iframe es otra página) se enteran por un BroadcastChannel y recargan solas. */
+let version = 0, enCurso = null;
+const oyentes = new Set();
+export const versionDatos = () => version;
+export function suscribir(fn) { oyentes.add(fn); return () => oyentes.delete(fn); }
+const canalDatos = typeof BroadcastChannel === "function" ? new BroadcastChannel("nina-willay-datos") : null;
+export function recargar({ avisarOtras = true } = {}) {
+  if (enCurso) return enCurso;                           // dos pedidos seguidos comparten la misma descarga
+  enCurso = cargar().then(ok => {
+    version++; oyentes.forEach(f => f());
+    if (ok && avisarOtras && canalDatos) canalDatos.postMessage("recargar");
+    return ok;
+  }).finally(() => { enCurso = null; });
+  return enCurso;
+}
+if (canalDatos) canalDatos.onmessage = e => { if (e.data === "recargar") recargar({ avisarOtras: false }); };
 
 /* Por zona y día de Lima: { fecha: { hora: {gfs, modelo, rh, t, v} } }. origen "archivo" = solo datos/semaforo.js */
 const cache = {};

@@ -8,6 +8,7 @@ Las pruebas que requieren juicio humano (E1, E12, E13, Q4 en dispositivo) no est
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -159,6 +160,93 @@ def test_E9_aprobacion_queda_simulada_y_en_historial(cliente):
     assert h and h[0]["estado"] == "aprobado_simulado" and "Marcará" in h[0]["distritos"]
 
 
+def test_A3_el_servidor_rechaza_un_sms_o_guion_que_permite_quemar(cliente):
+    """8-dic: la firma completa (canales, SMS y perifoneo) llega al servidor y A3 vale para los tres textos."""
+    base = {"fecha": "2024-07-15", "distritos": ["Marcará"], "texto": "Vecinos de Marcará: tarde peligrosa. Eviten el fuego."}
+    r = cliente.post("/api/avisos", json={**base, "sms": "Nina Willay: Marcara, ya puedes quemar en la tarde."})
+    assert r.status_code == 422 and "SMS" in r.json()["detail"]
+    r = cliente.post("/api/avisos", json={**base, "sms": "Nina Willay: Marcara, el fuego se escapa facil.",
+                                          "perifoneo": "Atención, vecinos. Hoy se puede quemar sin problema."})
+    assert r.status_code == 422 and "perifoneo" in r.json()["detail"]
+
+
+def test_la_firma_completa_queda_en_el_historial_del_servidor(cliente):
+    canales = ["App Nina Willay", "SMS", "WhatsApp", "Guion de perifoneo"]
+    r = cliente.post("/api/avisos", json={
+        "fecha": "2024-07-15", "distritos": ["Marcará"], "canales": canales,
+        "texto": "Vecinos de Marcará: el fuego se escapa fácil esta tarde. Eviten el fuego.",
+        "sms": "Nina Willay: Marcara, el fuego se escapa facil. No hagan fuego.",
+        "perifoneo": "Atención, vecinos de Marcará. El fuego se escapa fácil esta tarde."})
+    assert r.status_code == 201 and r.json()["canales"] == canales and r.json()["estado"] == "aprobado_simulado"
+    h = cliente.get("/api/historial").json()[0]
+    assert h["canales"] == canales and h["sms"].startswith("Nina Willay") and h["perifoneo"].startswith("Atención")
+
+
+@pytest.fixture
+def sin_generar(monkeypatch, tmp_path):
+    """Sustituye app.producto: si la API intentara generar, responde 502 «SeIntentoGenerar» sin descargar el GFS."""
+    import types
+    import app
+    import app.avisos as avisos
+    falso = types.ModuleType("app.producto")
+    class SeIntentoGenerar(Exception):
+        pass
+    def ejecutar(fecha):
+        raise SeIntentoGenerar()
+    falso.ejecutar = ejecutar
+    monkeypatch.setitem(sys.modules, "app.producto", falso)
+    monkeypatch.setattr(app, "producto", falso, raising=False)
+    monkeypatch.setattr(avisos, "SALIDAS", tmp_path)
+    return tmp_path
+
+
+def test_generar_reutiliza_un_aviso_de_menos_de_1_h(cliente, sin_generar):
+    """P0-2 del plan de integración: un clic no gasta ~221 llamadas a Open-Meteo si el aviso es reciente."""
+    a = json.loads(SALIDA.read_text(encoding="utf-8"))
+    (sin_generar / SALIDA.name).write_text(json.dumps(a, ensure_ascii=False), encoding="utf-8")
+    r = cliente.post("/api/generar?fecha=2024-07-15")
+    assert r.status_code == 200 and r.json()["reutilizado"] is True and r.json()["hace_s"] < 60
+    # Sin fecha (pronóstico vivo) solo reutiliza un aviso en vivo, no uno histórico
+    assert "SeIntentoGenerar" in cliente.post("/api/generar").json()["detail"]
+    a["fuente"], a["fecha_lima"] = "GFS en vivo de Open-Meteo (pronóstico)", "2026-12-09"
+    (sin_generar / "aviso_2026-12-09.json").write_text(json.dumps(a, ensure_ascii=False), encoding="utf-8")
+    r = cliente.post("/api/generar")
+    assert r.json()["reutilizado"] is True and r.json()["fecha_lima"] == "2026-12-09"
+
+
+def test_generar_no_reutiliza_un_aviso_viejo_y_no_corre_dos_a_la_vez(cliente, sin_generar):
+    import os
+    import app.api as api
+    ruta = sin_generar / SALIDA.name
+    ruta.write_text(SALIDA.read_text(encoding="utf-8"), encoding="utf-8")
+    viejo = time.time() - api.REUTILIZAR_S - 5
+    os.utime(ruta, (viejo, viejo))
+    r = cliente.post("/api/generar?fecha=2024-07-15")   # más de 1 h: intenta generar de nuevo
+    assert r.status_code == 502 and "SeIntentoGenerar" in r.json()["detail"]
+    assert api._CANDADO_GENERAR.acquire(blocking=False)
+    try:
+        assert cliente.post("/api/generar?fecha=2024-07-15").status_code == 429
+    finally:
+        api._CANDADO_GENERAR.release()
+
+
+def test_una_base_anterior_al_8_dic_recibe_las_columnas_nuevas(tmp_path, monkeypatch):
+    """Una nina.sqlite creada con el esquema del 6-dic (sin canales, sms ni perifoneo) sigue sirviendo."""
+    import sqlite3
+    import app.almacen as almacen
+    bd = tmp_path / "vieja.sqlite"
+    with sqlite3.connect(bd) as con:
+        con.execute("create table avisos (id integer primary key autoincrement, creado_utc text not null, "
+                    "fecha_lima text not null, distritos text not null, texto text not null, estado text not null, "
+                    "canal text not null default 'simulado', fuente_aviso text not null)")
+        con.execute("insert into avisos (creado_utc, fecha_lima, distritos, texto, estado, fuente_aviso) values "
+                    "('2026-12-06T00:00:00+00:00', '2024-07-15', '[\"Marcará\"]', 'Texto de antes', 'aprobado_simulado', 'x')")
+    monkeypatch.setattr(almacen, "BD", bd)
+    almacen.guardar_aprobacion("2024-07-15", ["Marcará"], "Texto nuevo de riesgo", "x", None, canales=["SMS"], sms="Un SMS de riesgo")
+    h = almacen.historial()
+    assert [x["canales"] for x in h] == [["SMS"], []] and h[1]["sms"] is None
+
+
 def test_fecha_sin_aviso_responde_404(cliente):
     assert cliente.get("/api/aviso?fecha=2024-07-01").status_code == 404
 
@@ -234,6 +322,24 @@ def test_F4_envia_el_texto_aprobado_una_sola_vez(canal, monkeypatch):
     assert llamadas[0][1]["json"]["text"] == p["texto"]
     assert ct.enviar("2024-07-15")["estado"] == "ya_enviado" and len(llamadas) == 1   # no duplica (E10)
     assert "token-de-prueba" not in ct.REGISTRO.read_text(encoding="utf-8")
+
+
+def test_F4_la_api_envia_por_telegram_una_sola_vez(cliente, canal, monkeypatch):
+    """P0-4: el Parte del día manda por Telegram lo que se acaba de firmar. Sin token no sale nada; con token, un mensaje."""
+    ct, almacen, llamadas = canal
+    r = cliente.post("/api/avisos", json={"fecha": "2024-07-15", "distritos": ["Marcará"],
+                                          "texto": "Vecinos de Marcará: el fuego se escapa fácil. Eviten el fuego."})
+    i = r.json()["id"]
+    assert cliente.get("/api/salud").json()["telegram"] is False
+    r = cliente.post(f"/api/avisos/{i}/enviar")
+    assert r.status_code == 200 and r.json()["estado"] == "sin_configurar" and not llamadas
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token-de-prueba")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "123")
+    assert cliente.post(f"/api/avisos/{i}/enviar").json()["estado"] == "enviado" and len(llamadas) == 1
+    assert "http://testserver/mi-zona?zona=Marcar%C3%A1&fecha=2024-07-15" in llamadas[0][1]["json"]["text"]
+    assert cliente.post(f"/api/avisos/{i}/enviar").json()["estado"] == "ya_enviado" and len(llamadas) == 1
+    assert cliente.get("/api/historial").json()[0]["telegram"] == "enviado"
+    assert cliente.post("/api/avisos/99999/enviar").status_code == 404
 
 
 def test_F4_el_canal_revalida_las_reglas(canal):

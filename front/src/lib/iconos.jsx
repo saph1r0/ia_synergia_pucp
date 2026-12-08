@@ -41,6 +41,9 @@ const IC_EXTRA = {
   sms: `<svg viewBox="0 0 24 24" aria-hidden="true" ${P}><path d="M4 5.5h16v11H9.5L5 20v-3.5H4z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>`,
   chat: `<svg viewBox="0 0 24 24" aria-hidden="true" ${P}><path d="M12 3.5a8.5 8.5 0 00-7.4 12.7L3.5 20.5l4.4-1.1A8.5 8.5 0 1012 3.5z"/><path d="M9 9.2c0 3 2.6 5.6 5.8 5.8l1-1.3-1.9-1-.9.9a4 4 0 01-2.5-2.5l.9-.9-1-1.9z"/></svg>`,
   app: `<svg viewBox="0 0 24 24" aria-hidden="true" ${P}><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10 18.5h4"/><path d="M12 13.5c1.6 0 2.7-1.1 2.7-2.6 0-1.4-.9-2.2-1.4-3.3-.3.8-.6 1.2-1.1 1.3-.2-1.2-.6-2.1-1.6-3 .1 1.4-.6 2.1-1.2 2.8-.4.6-.5 1.2-.5 2.2 0 1.5 1.1 2.6 3.1 2.6z"/></svg>`,
+  enviar: `<svg viewBox="0 0 24 24" aria-hidden="true" ${P}><path d="M21 3.5L3 10.8l7 2.7 2.7 7z"/><path d="M21 3.5l-11 10"/></svg>`,
+  alerta: `<svg viewBox="0 0 24 24" aria-hidden="true" ${P}><path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.4h.01"/></svg>`,
+  actualizar: `<svg viewBox="0 0 24 24" aria-hidden="true" ${P}><path d="M20 12a8 8 0 01-14.3 4.9M4 12a8 8 0 0114.3-4.9"/><path d="M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/></svg>`,
   laptop: `<svg viewBox="0 0 24 24" aria-hidden="true" ${P}><rect x="4.5" y="5" width="15" height="10.5" rx="1.4"/><path d="M2 18.5h20"/></svg>`,
 };
 Object.assign(ICON, IC_EXTRA);

@@ -64,11 +64,14 @@ def resumen_aviso(a: dict) -> dict:
     }
 
 
-def aprobar(fecha: str, distritos: list[str], texto: str, operador_id: str | None) -> dict:
-    """Aprueba (en modo simulado) un aviso del día. Lanza SinAviso o RechazoAprobacion."""
+def aprobar(fecha: str, distritos: list[str], texto: str, operador_id: str | None,
+            canales: list[str] | None = None, sms: str | None = None, perifoneo: str | None = None) -> dict:
+    """Aprueba (en modo simulado) un aviso del día. Lanza SinAviso o RechazoAprobacion.
+    canales, sms y perifoneo son opcionales: prototipo/ solo manda el texto; el front en React manda la firma completa."""
     a = cargar_aviso(fecha)
-    reglas.validar_aprobacion(a["aviso"], distritos, texto)
-    return almacen.guardar_aprobacion(fecha, distritos, texto, f"app/salidas/aviso_{fecha}.json", operador_id)
+    reglas.validar_aprobacion(a["aviso"], distritos, texto, {"SMS": sms or "", "guion de perifoneo": perifoneo or ""})
+    return almacen.guardar_aprobacion(fecha, distritos, texto, f"app/salidas/aviso_{fecha}.json", operador_id,
+                                      canales=canales or [], sms=sms or None, perifoneo=perifoneo or None)
 
 
 def historial() -> list[dict]:

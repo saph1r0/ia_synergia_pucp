@@ -20,6 +20,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 SALIDAS = RAIZ / "app" / "salidas"
 BD = SALIDAS / "nina.sqlite"
 ESQUEMA = RAIZ / "app" / "esquema_sqlite.sql"
+COLUMNAS_8_DIC = (("canales", "text not null default '[]'"), ("sms", "text"), ("perifoneo", "text"))
 
 
 def _url() -> str | None:
@@ -64,16 +65,22 @@ def _sqlite() -> sqlite3.Connection:
     con = sqlite3.connect(BD)
     con.row_factory = sqlite3.Row
     con.executescript(ESQUEMA.read_text(encoding="utf-8"))
+    # «create table if not exists» no agrega columnas a una base que ya existe: se agregan las que falten (8-dic)
+    hay = {f["name"] for f in con.execute("pragma table_info(avisos)")}
+    for col, tipo in COLUMNAS_8_DIC:
+        if col not in hay:
+            con.execute(f"alter table avisos add column {col} {tipo}")
     return con
 
 
 def _guardar_sqlite(fila: dict) -> int:
     with _sqlite() as con:
         cur = con.execute(
-            "insert into avisos (creado_utc, fecha_lima, distritos, texto, estado, canal, fuente_aviso) "
-            "values (?,?,?,?,?,?,?)",
+            "insert into avisos (creado_utc, fecha_lima, distritos, texto, estado, canal, fuente_aviso, canales, sms, perifoneo) "
+            "values (?,?,?,?,?,?,?,?,?,?)",
             (fila["creado_utc"], fila["fecha_lima"], json.dumps(fila["distritos"], ensure_ascii=False),
-             fila["texto"], fila["estado"], fila["canal"], fila["fuente_aviso"]))
+             fila["texto"], fila["estado"], fila["canal"], fila["fuente_aviso"],
+             json.dumps(fila["canales"], ensure_ascii=False), fila["sms"], fila["perifoneo"]))
         con.commit()
         return cur.lastrowid
 
@@ -81,12 +88,14 @@ def _guardar_sqlite(fila: dict) -> int:
 def _historial_sqlite() -> list[dict]:
     with _sqlite() as con:
         filas = con.execute("select * from avisos order by id desc").fetchall()
-    return [{**dict(f), "distritos": json.loads(f["distritos"])} for f in filas]
+    return [{**dict(f), "distritos": json.loads(f["distritos"]), "canales": json.loads(f["canales"] or "[]")} for f in filas]
 
 
 # ------------------------------------------------------------------ Supabase
 def _guardar_supabase(fila: dict, operador_id: str) -> int:
-    cuerpo = {**fila, "distritos": fila["distritos"], "operador": operador_id}
+    # La migración de Supabase (6-dic) no tiene canales, sms ni perifoneo: el 8-dic se decidió desplegar sin Supabase.
+    # Si se retoma, hace falta una migración con esas columnas; mientras tanto no se mandan (PostgREST las rechazaría).
+    cuerpo = {**{k: v for k, v in fila.items() if k not in ("canales", "sms", "perifoneo")}, "operador": operador_id}
     r = httpx.post(f"{_url()}/rest/v1/avisos", headers={**_cabeceras_servicio(), "Prefer": "return=representation"},
                    json=cuerpo, timeout=15)
     r.raise_for_status()
@@ -101,10 +110,12 @@ def _historial_supabase() -> list[dict]:
 
 # ------------------------------------------------------------------ interfaz pública del módulo
 def guardar_aprobacion(fecha_lima: str, distritos: list[str], texto: str, fuente_aviso: str,
-                       operador_id: str | None) -> dict:
+                       operador_id: str | None, canales: list[str] | None = None, sms: str | None = None,
+                       perifoneo: str | None = None) -> dict:
     fila = {"creado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "fecha_lima": fecha_lima,
             "distritos": distritos, "texto": texto, "estado": "aprobado_simulado",
-            "canal": "simulado", "fuente_aviso": fuente_aviso}
+            "canal": "simulado", "fuente_aviso": fuente_aviso,
+            "canales": list(canales or []), "sms": sms, "perifoneo": perifoneo}
     if supabase_activo():
         if not operador_id:
             raise PermissionError("Falta el token del operador")

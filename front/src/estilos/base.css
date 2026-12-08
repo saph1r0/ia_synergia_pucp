@@ -108,6 +108,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .aviso-estado.temporada{border-color:#E3CF9E;background:var(--ambar-tinte)}
 .aviso-estado.error{border-color:var(--rojo-tinte-2);background:var(--rojo-tinte)}
 .aviso-estado code{font-family:var(--mono);font-size:.85em}
+/* Error con su propio ícono (triángulo), no solo con el tinte del nivel rojo: R2 de docs/producto/reglas-diseno */
+.ic-error{width:19px;height:19px;flex:none;color:var(--tinta);vertical-align:-4px;margin-right:8px}
 .en-vivo{font-weight:700;color:var(--verde-texto)}
 input,textarea{caret-color:var(--accion)}
 /* Movimiento reducido en todas las vistas (Q10) */
