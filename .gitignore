@@ -32,3 +32,8 @@ experiments/oof/
 
 # PDFs de docs/referencias/papers (pesados / con licencia)
 docs/referencias/papers/*.pdf
+
+# Pesos de los miembros del ensamble (~1.4 GB): no van al repo (CLAUDE.md §4: > 100 MB → Release o dataset de Kaggle).
+# Los pesos ya versionados (f_t3c, f_rht, f_vesp, t3a_final) y models/README.md siguen en git.
+models/*.pt
+models/*.txt
