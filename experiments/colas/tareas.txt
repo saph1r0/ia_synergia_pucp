@@ -1,6 +1,12 @@
-EPOCAS=40 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le340_s2
-EPOCAS=30 EXTRA="--lr-enc 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le130_s2
-EXTRA="--sin-preentreno --sr-canales 96" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_a96_s2
+EPOCAS=40 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 3 sr_le340_s3
+EPOCAS=40 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 4 sr_le340_s4
+EPOCAS=40 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" final 0 sr_le340_fin_s0
+EPOCAS=40 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" final 1 sr_le340_fin_s1
+EPOCAS=40 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" final 2 sr_le340_fin_s2
+EPOCAS=40 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" final 3 sr_le340_fin_s3
+EPOCAS=40 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" final 4 sr_le340_fin_s4
+EPOCAS=30 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr4" F1,F2,F3 2 sr_le330x4_s2
+EPOCAS=30 EXTRA="--lr-enc 0.3 --drop 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le330d1_s2
 EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 0 rn18rec_s0
 EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 1 rn18rec_s1
 EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 2 rn18rec_s2
