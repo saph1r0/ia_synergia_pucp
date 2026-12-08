@@ -261,8 +261,9 @@ class UNetResNet(nn.Module):
     - Decodificador U-Net con GroupNorm y GELU; una última etapa a resolución nativa con la entrada sin procesar.
       Salida lineal iniciada en cero (al empezar copia la base, como la U-Net de t3c)."""
     def __init__(self, cin, prof=34, preentrenado=True, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, n_aux=0,
-                 dann=False, lc=0, **_):
+                 dann=False, lc=0, escala=2, **_):
         super().__init__()
+        self.escala = escala                       # it. 234: 2 = entrada duplicada (1.ª capa a 3 km); 1 = sin duplicar (6 km)
         capas = {18: (2, 2, 2, 2), 34: (3, 4, 6, 3), 50: (3, 4, 6, 3)}[prof]
         e, B = (4, _BloqueBot) if prof >= 50 else (1, _BloqueRes)                  # expansión de canales (ResNet-50)
         self.lc = CabezaLocal(lc, c_gfs17) if lc else None
@@ -309,7 +310,8 @@ class UNetResNet(nn.Module):
         if self.static is not None:
             x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
         x0 = F.pad(x, (0, 5, 0, 2), mode="replicate")                               # 72 × 40
-        s1 = F.relu(self.bn1(self.conv1(F.interpolate(x0, scale_factor=2, mode="bilinear", align_corners=False))))
+        xe = x0 if self.escala == 1 else F.interpolate(x0, scale_factor=self.escala, mode="bilinear", align_corners=False)
+        s1 = F.relu(self.bn1(self.conv1(xe)))
         s2 = self.layer1(F.max_pool2d(s1, 3, 2, 1))                                 # 36 × 20
         s3 = self.layer2(s2)                                                         # 18 × 10
         s4 = self.layer3(s3)                                                         # 9 × 5
@@ -322,6 +324,7 @@ class UNetResNet(nn.Module):
         d = self.d3(torch.cat([up(d, s3), s3], 1))
         d = self.d2(torch.cat([up(d, s2), s2], 1))
         d = self.d1(torch.cat([up(d, s1), s1], 1))
+        d = d if d.shape[-2:] == x0.shape[-2:] else up(d, x0)                     # escala 1: s1 queda a 36 × 20
         o = self.sal(self.d0(torch.cat([d, x0], 1)))[..., :70, :35]
         if self.lc is not None:
             o = torch.cat([o[:, :4] + self.lc(g), o[:, 4:]], 1)
@@ -806,6 +809,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
         net = UNetResNet(Xa.shape[1], prof=args.resnet, preentrenado=not args.sin_preentreno, drop=args.drop,
                          n_static=args.static, n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                          dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0),
+                         escala=getattr(args, "rn_escala", 2),
                          **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
     elif fno:
         net = FNO2d(Xa.shape[1], ancho=fno[0], m1=fno[1], m2=fno[2], capas=fno[3], drop=args.drop, n_static=args.static,
@@ -1119,6 +1123,8 @@ def parser():
     ap.add_argument("--sam", type=float, default=0.0, help="J3: radio ρ de Sharpness-Aware Minimization (Foret et al. 2021); 0 = sin SAM")
     ap.add_argument("--dann", type=float, default=0.0,
                     help="papers_2026 D.1: λ máximo de la inversión de gradiente (DANN, Ganin et al. 2016); 0 = sin DANN")
+    ap.add_argument("--rn-escala", type=int, default=2, choices=[1, 2],
+                    help="it. 234: escala de la entrada de la ResNet (2 = duplicada, la de 217/225; 1 = sin duplicar)")
     ap.add_argument("--resnet", type=int, default=0, choices=[0, 18, 34, 50],
                     help="it. 217: U-Net con codificador ResNet-18/34 preentrenado en ImageNet (0 = U-Net propia)")
     ap.add_argument("--sin-preentreno", action="store_true", help="it. 217 (control): la misma ResNet con pesos al azar")

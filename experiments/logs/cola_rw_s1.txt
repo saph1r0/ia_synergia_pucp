@@ -1,0 +1,4 @@
+19:41 inicia rw_lc4_sn_s1
+Read from remote host 100.75.150.42: Connection reset by peer
+client_loop: send disconnect: Connection reset by peer
+20:05 COLA_RW_s1_TERMINADA (vigilada por archivo tras el corte del SSH)

@@ -23,7 +23,7 @@
 ## 2. Estado real (verificado el 6-dic)
 | Pieza | Estado | Dónde |
 |---|---|---|
-| Modelo (Kaggle) | Mejor (7-dic): **#31, LB público 0.52250** (7.º): #24 + miembros sin relieve ni lugar (`t3sn` de 10 semillas, `nhw_lc4_sn`) + viento estirado con sondas. #25, #26 y #32 mejoraron la validación pero no el LB. El producto usa solo el miembro **t3c** (5 semillas), no el ensamble completo | `docs/modelo/HISTORIAL_LB.md`, `experiments/colas/armar_31.sh` |
+| Modelo (Kaggle) | Mejor (7-dic, 22:00): **#37, LB público 0.52375** = #31 + dos U-Net con codificador **ResNet-34 y ResNet-18 preentrenados** (ImageNet, torchvision; autorizado por la organización), sin relieve ni lugar (it. 217 y 225: #36 0.52362, #37 0.52375). Quinta tanda (215–234) cerrada; 0.53 no se alcanzó. El producto usa solo el miembro **t3c** (5 semillas), no el ensamble completo | `docs/modelo/HISTORIAL_LB.md`, `docs/modelo/registor.md` (215–234), `experiments/colas/armar_37.sh` |
 | Núcleo sin `data/` | **Hecho.** `predecir()` con contexto congelado; reproduce las predicciones de referencia (máx |Δ| 1.1·10⁻⁴). Latencia en CPU: 6.3 s para 72 h y 5 semillas, en una Mac | `app/nucleo.py`, `models/t3c_contexto.npz`, `experiments/logs/nucleo_verificar_congelado_refactor.txt`, `experiments/logs/p3_latencia.txt` |
 | Producto (punta a punta) | **Hecho en local.** GFS → núcleo → semáforo por zona → aviso. Generación en vivo con `POST /api/generar` | `app/producto.py`, `app/semaforo.py`, `app/reglas.py`, `app/avisos.py`, `app/api.py` |
 | Interfaz | «Mi zona» (agricultor, teléfono) verificada en 375 y 1440 px. Vista institucional con aprobación | `output/diseno/v2/mi-zona.html`, `output/diseno/v2/exploracion-ihc.html`, `experiments/logs/p4_mi_zona_check.txt` |

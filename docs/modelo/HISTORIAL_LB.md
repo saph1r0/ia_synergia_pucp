@@ -44,6 +44,8 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 | 33 | Final B candidata: configuración de la it. 197 (α por hora a las 03, 09, 12, 18 y 21 UTC con α común, como el #26) con los miembros del #31 + viento estirado (`sub_f197`, `experiments/colas/armar_f197.sh`, 7-12). b7 46 días +0.008874 vs +0.008265 del #31 | 0.52209 | ❌ (−0.00041 frente al #31): cuarta vez que el α por hora de 09–21 UTC baja el público (#25, #26, #33); no sirve como final B |
 | 34 / 35 | Sondas de amplitud de T y RH (it. 221): #31 con T estirado λ = −0.04 (34) o RH estirado λ = −0.02 (35), `p1_estirar_viento.py sonda` | 0.52210 / 0.52200 | ❌ ambas bajan (−0.00040 / −0.00050): T ya está calibrada (λ* ≈ −0.001); RH pide acercarse a la climatología (λ* ≈ +0.03), sobre todo por un sesgo propio del público. No se aplica nada |
 | 36 | **#31 + ResNet-34 preentrenada sin relieve ni lugar** como miembro global (it. 217; pesos de ImageNet de torchvision; validación s5–9, final s0–4; `experiments/colas/armar_36.sh`) | **0.52362** | ✅ **+0.00112** (juez +0.000559: se trasladó al ~200 %). Peso en la mezcla RH 0.10, T 0.29, U 0.22, V 0.24 |
+| 37 | **#36 + ResNet-18 preentrenada sin relieve ni lugar** (it. 225; 5 semillas, PC; `experiments/colas/armar_37.sh`) | **0.52375** | ✅ **+0.00013** (juez +0.000269: ~50 %). Pesos rn34 / rn18: RH 0 / 0.23, T 0.28 / 0.01, U 0.20 / 0.04, V 0.08 / 0.27 |
+| 38 / 39 | Sondas del viento sobre el #37 (it. 233): U o V estirados λ = −0.04 más, `p1_estirar_viento.py sonda` | 0.52373 / 0.52371 | ❌ las dos bajan apenas (−0.00002 / −0.00004): el estiramiento vigente (U −0.037, V −0.034) ya está cerca del óptimo; no se toca |
 
 ## Dónde está el detalle
 

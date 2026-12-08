@@ -1,0 +1,3 @@
+20:09 inicia t3sn_sinh_s2
+20:30 fin t3sn_sinh_s2: F2: base (gfs) -0.1232 -> + U-Net 0.4640 | por semilla [0.464] | RMSE [9.178, 0.982, 1.644, 1.445] | curva [(5, 0.1004), (10, 0.3157), (15, 0.4315), (20, 0.4703), (25, 0.464)] | 606s F3: base (gfs) -0.1325 -> + U-Net 0.4648 | por semilla [0.4648] | RMSE [9.216, 0.93, 1.604, 1.52] | curva [(5, 0.1275), (10, 0.3366), (15, 0.434), (20, 0.4634), (25, 0.4648)] | 693s CV base -0.1279 -> + U-Net 0.4644 ± 0.0005 | por fold [0.464, 0.4648] Guardado oof/t3sn_sinh_s2.npz 
+20:30 COLA_SINH_s2_TERMINADA
