@@ -35,7 +35,7 @@ from starlette.exceptions import HTTPException as ErrorHTTP
 
 import httpx
 
-from app import almacen, avisos, canal_telegram, reglas, runasimi
+from app import almacen, avisos, canal_manual, canal_telegram, reglas, runasimi
 
 RAIZ = Path(__file__).resolve().parent.parent
 INTERFAZ = RAIZ / "prototipo"   # versión en HTML de las cuatro vistas, servida en /v1/ (en / hasta el 7-dic)
@@ -48,6 +48,8 @@ canal_telegram.cargar_env(solo=canal_telegram.VARIABLES + ("NINA_AUTO", "NINA_AU
 
 # ---------- Cálculo automático: al arrancar y cada tarde ----------
 REFRESCO_S = 6 * 3600   # CLAUDE.md §4: refrescar el GFS cada 1 a 6 h
+REINTENTO_S = 600       # si Open-Meteo falla (8-dic: ReadTimeout en una instalación limpia), se reintenta a los 10 min,
+                        # luego a los 20 y a los 40… sin pasar de la próxima tarde: no se agota el plan gratuito
 LIMA = timezone(timedelta(hours=-5))   # hora de Lima = UTC − 5, sin horario de verano
 _AUTO = {"activo": False, "calculando": False, "hora_lima": None, "ultimo_utc": None, "ultima_fecha": None,
          "proximo_utc": None, "error": None}
@@ -64,45 +66,96 @@ def proxima_tarde(ahora: datetime, hora: int) -> datetime:
     return objetivo if objetivo > local else objetivo + timedelta(days=1)
 
 
-def calcular_vivo(motivo: str) -> bool:
-    """Calcula el pronóstico en vivo (GFS de Open-Meteo → núcleo t3c → aviso). Si ya hay un cálculo en curso
-    (un clic en «Pedir el pronóstico en vivo»), no se repite. Un error queda en _AUTO y en el log, sin romper el servidor."""
+REUTILIZAR_S = 3600   # CLAUDE.md §4: refrescar el GFS cada 1 a 6 h; un aviso de menos de 1 h se reutiliza
+
+
+def _reciente(fecha: str | None, max_s: float = REUTILIZAR_S) -> dict | None:
+    """El aviso de esa fecha (sin fecha: el último pronóstico en vivo) si se generó hace menos de max_s.
+    Así un sitio público no gasta ~221 llamadas a Open-Meteo en cada clic."""
+    ahora = time.time()
+    if fecha:
+        rutas = [avisos.SALIDAS / f"aviso_{fecha}.json"]
+    else:
+        rutas = sorted(avisos.SALIDAS.glob("aviso_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for p in rutas:
+        if not p.exists() or ahora - p.stat().st_mtime >= max_s:
+            return None   # ordenadas de la más nueva a la más vieja: las que siguen tampoco sirven
+        a = json.loads(p.read_text(encoding="utf-8"))
+        if fecha or a["fuente"].startswith("GFS en vivo"):
+            return {**a, "_hace_s": round(ahora - p.stat().st_mtime)}
+    return None
+
+
+class Ocupado(Exception):
+    """Ya hay un cálculo en curso (un clic o el cálculo automático): no se lanza otro."""
+
+
+def _calcular(fecha: str | None, max_s: float) -> tuple[dict, bool]:
+    """El único camino que descarga el GFS y corre el modelo, para /api/generar y para el cálculo automático.
+    Si ya hay un aviso de menos de max_s, lo devuelve sin descargar. Devuelve (aviso, reutilizado).
+    Un solo cálculo a la vez: cada descarga cuesta ~221 llamadas al plan gratuito de Open-Meteo."""
+    previo = _reciente(fecha, max_s)
+    if previo:
+        return previo, True
     if not _CANDADO_GENERAR.acquire(blocking=False):
-        return False
-    _AUTO["calculando"] = True
+        raise Ocupado
+    _AUTO["calculando"] = fecha is None
     try:
-        from app import producto  # carga lenta del núcleo
-        r = producto.ejecutar(None)
-        _AUTO.update(ultimo_utc=_iso(datetime.now(timezone.utc)), ultima_fecha=r["fecha_lima"], error=None)
-        print(f"[auto] {motivo}: aviso del {r['fecha_lima']} (GFS {r['latencia_s']['gfs']} s, "
-              f"modelo {r['latencia_s']['nucleo']} s)", flush=True)
-        return True
-    except Exception as e:  # sin red, Open-Meteo caído…: se reintenta en la próxima tarde
-        _AUTO["error"] = type(e).__name__
-        print(f"[auto] {motivo}: no se pudo calcular ({type(e).__name__}: {e})", flush=True)
-        return False
+        from app import producto  # carga lenta del núcleo: solo al calcular
+        r = producto.ejecutar(fecha)
+        if fecha is None:
+            _AUTO.update(ultimo_utc=_iso(datetime.now(timezone.utc)), ultima_fecha=r["fecha_lima"], error=None)
+        return r, False
     finally:
         _AUTO["calculando"] = False
         _CANDADO_GENERAR.release()
 
 
-def _bucle_automatico(hora: int) -> None:
-    if _reciente(None, REFRESCO_S) is None:
-        calcular_vivo("al arrancar")
+def calcular_vivo(motivo: str, max_s: float = REUTILIZAR_S) -> bool:
+    """El cálculo automático. Un error (sin red, Open-Meteo caído…) queda en _AUTO y en el log, sin romper el servidor."""
+    try:
+        r, reutilizado = _calcular(None, max_s)
+    except Ocupado:
+        return False
+    except Exception as e:
+        _AUTO["error"] = type(e).__name__
+        print(f"[auto] {motivo}: no se pudo calcular ({type(e).__name__}: {e})", flush=True)
+        return False
+    if reutilizado:
+        print(f"[auto] {motivo}: ya hay un pronóstico en vivo reciente ({r['fecha_lima']}); no se descarga otro", flush=True)
     else:
-        print("[auto] al arrancar: ya hay un pronóstico en vivo de menos de 6 h; no se descarga otro", flush=True)
+        print(f"[auto] {motivo}: aviso del {r['fecha_lima']} (GFS {r['latencia_s']['gfs']} s, "
+              f"modelo {r['latencia_s']['nucleo']} s)", flush=True)
+    return True
+
+
+def _bucle_automatico(hora: int) -> None:
+    motivo, max_s, fallos = "al arrancar", REFRESCO_S, 0   # al arrancar no descarga si hay uno de menos de 6 h
     while True:
-        objetivo = proxima_tarde(datetime.now(timezone.utc), hora)
-        _AUTO["proximo_utc"] = _iso(objetivo)
-        while datetime.now(timezone.utc) < objetivo:   # en tramos cortos: sigue bien si la laptop se suspende
-            time.sleep(min(60.0, max(1.0, (objetivo - datetime.now(timezone.utc)).total_seconds())))
-        calcular_vivo(f"tarde de las {hora}:00")
+        try:
+            fallos = 0 if calcular_vivo(motivo, max_s) else fallos + 1
+            ahora = datetime.now(timezone.utc)
+            objetivo = proxima_tarde(ahora, hora)
+            if fallos:   # se reintenta antes de la próxima tarde, cada vez más espaciado
+                objetivo = min(objetivo, ahora + timedelta(seconds=REINTENTO_S * 2 ** min(fallos - 1, 4)))
+            _AUTO["proximo_utc"] = _iso(objetivo)
+            while datetime.now(timezone.utc) < objetivo:   # en tramos cortos: sigue bien si la laptop se suspende
+                time.sleep(min(60.0, max(1.0, (objetivo - datetime.now(timezone.utc)).total_seconds())))
+            motivo, max_s = ("reintento" if fallos else f"tarde de las {hora}:00"), REUTILIZAR_S
+        except Exception as e:   # el hilo no muere en silencio: sigue vivo y /api/salud lo dice
+            _AUTO["error"], fallos, motivo = type(e).__name__, fallos + 1, "reintento"
+            print(f"[auto] error en el ciclo ({type(e).__name__}: {e}); se reintenta", flush=True)
+            time.sleep(REINTENTO_S)
 
 
 @asynccontextmanager
 async def _ciclo_de_vida(_app):
     if os.environ.get("NINA_AUTO", "1") != "0":
-        hora = int(os.environ.get("NINA_AUTO_HORA", "17"))
+        crudo = os.environ.get("NINA_AUTO_HORA", "17").strip()
+        hora = int(crudo) if crudo.isdigit() and int(crudo) <= 23 else None
+        if hora is None:   # «17:00» o «24» no deben impedir que la app arranque
+            print(f"[auto] NINA_AUTO_HORA={crudo!r} no es una hora de 0 a 23; se usa 17", flush=True)
+            hora = 17
         _AUTO.update(activo=True, hora_lima=hora)
         threading.Thread(target=_bucle_automatico, args=(hora,), daemon=True, name="nina-auto").start()
     yield
@@ -127,24 +180,7 @@ def aviso(fecha: str):
         raise HTTPException(404, str(e))
 
 
-REUTILIZAR_S = 3600   # CLAUDE.md §4: refrescar el GFS cada 1 a 6 h; un aviso de menos de 1 h se reutiliza
 
-
-def _reciente(fecha: str | None, max_s: float = REUTILIZAR_S) -> dict | None:
-    """El aviso de esa fecha (sin fecha: el último pronóstico en vivo) si se generó hace menos de max_s.
-    Así un sitio público no gasta ~221 llamadas a Open-Meteo en cada clic."""
-    ahora = time.time()
-    if fecha:
-        rutas = [avisos.SALIDAS / f"aviso_{fecha}.json"]
-    else:
-        rutas = sorted(avisos.SALIDAS.glob("aviso_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
-    for p in rutas:
-        if not p.exists() or ahora - p.stat().st_mtime >= max_s:
-            return None   # ordenadas de la más nueva a la más vieja: las que siguen tampoco sirven
-        a = json.loads(p.read_text(encoding="utf-8"))
-        if fecha or a["fuente"].startswith("GFS en vivo"):
-            return {**a, "_hace_s": round(ahora - p.stat().st_mtime)}
-    return None
 
 
 @app.post("/api/generar")
@@ -154,23 +190,14 @@ def generar(fecha: str | None = None):
     Si ya hay uno de menos de 1 h, lo devuelve con reutilizado = true y hace_s = su antigüedad en segundos."""
     if fecha is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha):
         raise HTTPException(400, "fecha debe ser YYYY-MM-DD")
-    previo = _reciente(fecha)
-    if previo:
-        return {"fecha_lima": previo["fecha_lima"], "fuente": previo["fuente"],
-                "fuera_de_temporada": previo["fuera_de_temporada"], "latencia_s": previo["latencia_s"],
-                "reutilizado": True, "hace_s": previo["_hace_s"]}
-    if not _CANDADO_GENERAR.acquire(blocking=False):
-        raise HTTPException(429, "Ya hay un aviso generándose. Espera un minuto.")
     try:
-        from app import producto  # carga lenta del núcleo: solo al generar
-        r = producto.ejecutar(fecha)
-        return {"fecha_lima": r["fecha_lima"], "fuente": r["fuente"],
-                "fuera_de_temporada": r["fuera_de_temporada"], "latencia_s": r["latencia_s"],
-                "reutilizado": False, "hace_s": 0}
+        r, reutilizado = _calcular(fecha, REUTILIZAR_S)
+    except Ocupado:
+        raise HTTPException(429, "Ya hay un aviso generándose. Espera un minuto.")
     except Exception as e:  # no mostrar trazas al público; el error queda en el servidor
         raise HTTPException(502, f"No se pudo generar el aviso: {type(e).__name__}")
-    finally:
-        _CANDADO_GENERAR.release()
+    return {"fecha_lima": r["fecha_lima"], "fuente": r["fuente"], "fuera_de_temporada": r["fuera_de_temporada"],
+            "latencia_s": r["latencia_s"], "reutilizado": reutilizado, "hace_s": r.get("_hace_s", 0)}
 
 
 class Sesion(BaseModel):
@@ -229,13 +256,13 @@ def aprobar(body: Aprobacion, authorization: str | None = Header(default=None)):
 
 
 @app.post("/api/avisos/{aviso_id}/enviar")
-def enviar_telegram(aviso_id: str, request: Request):
+def enviar_telegram(aviso_id: str, request: Request, fecha: str | None = None,
+                    authorization: str | None = Header(default=None)):
     """Manda por Telegram un aviso ya firmado (F4, canal real de la demo). Revalida A2 y A3 y no duplica (E10).
     estado: enviado | ya_enviado | sin_configurar (falta el token: no sale nada) | fallo (se puede reintentar)."""
-    aprobado = next((h for h in avisos.historial() if str(h["id"]) == aviso_id), None)
-    if not aprobado:
-        raise HTTPException(404, "No hay un aviso firmado con ese número")
-    enlace = os.environ.get("NINA_ENLACE") or str(request.base_url)   # los enlaces a Mi zona apuntan a este sitio
+    _operador(authorization)
+    aprobado = _firmado(aviso_id, fecha)
+    enlace = _enlace(request)
     with _CANDADO_ENVIO:
         try:
             r = canal_telegram.enviar(aprobado["fecha_lima"], enlace, aviso_id=aprobado["id"])
@@ -248,44 +275,33 @@ def enviar_telegram(aviso_id: str, request: Request):
     return {"canal": "telegram", "estado": r["estado"], "detalle": r.get("detalle", "")}
 
 
-# ---------- WhatsApp y SMS: la app redacta, la oficina envía (plan_integracion_react.md §5, opciones A y B) ----------
-# El envío automático por WhatsApp o SMS cuesta por mensaje. Aquí el servidor arma el texto ya firmado y la persona lo
-# manda desde su teléfono con un toque (enlace wa.me o sms:). Como el servidor no ve ese envío, solo anota lo que la
-# persona confirma («Ya lo envié»): nunca dice «enviado» por su cuenta.
-REGISTRO_MANUAL = avisos.SALIDAS / "envios_manuales.jsonl"
+def _enlace(request: Request) -> str:
+    """Los enlaces a Mi zona apuntan a este sitio, o a NINA_ENLACE si está detrás de otra dirección pública."""
+    return os.environ.get("NINA_ENLACE") or str(request.base_url)
 
 
-def _firmado(aviso_id: str) -> dict:
+def _firmado(aviso_id: str, fecha: str | None = None) -> dict:
+    """El aviso firmado con ese número. Con fecha, además debe ser de ese día: si la base se borró (el disco de un
+    Space se limpia al reiniciar), los números vuelven a empezar y un navegador con una firma vieja no debe recibir
+    el texto de otro aviso (409)."""
     aprobado = next((h for h in avisos.historial() if str(h["id"]) == aviso_id), None)
     if not aprobado:
         raise HTTPException(404, "No hay un aviso firmado con ese número")
+    if fecha and aprobado["fecha_lima"] != fecha:
+        raise HTTPException(409, "Ese número de aviso ahora es de otro día: el registro del servidor se reinició. Firma de nuevo.")
     return aprobado
 
 
-def _manuales() -> dict[str, set]:
-    if not REGISTRO_MANUAL.exists():
-        return {}
-    out: dict[str, set] = {}
-    for r in map(json.loads, REGISTRO_MANUAL.read_text(encoding="utf-8").splitlines()):
-        out.setdefault(str(r["aviso_id"]), set()).add(r["canal"])
-    return out
-
-
+# ---------- WhatsApp y SMS: la app redacta, la oficina envía (app/canal_manual.py) ----------
 @app.get("/api/avisos/{aviso_id}/mensaje")
-def mensaje_manual(aviso_id: str, request: Request):
-    """Los textos listos para enviar a mano: WhatsApp (el aviso firmado y el enlace a Mi zona por distrito, igual que
-    Telegram) y SMS (el texto corto firmado). Revalida A2 y A3 con el aviso del modelo, como el canal de Telegram."""
-    aprobado = _firmado(aviso_id)
+def mensaje_manual(aviso_id: str, request: Request, fecha: str | None = None):
+    """Los textos de WhatsApp y SMS del aviso firmado, revalidados con A2 y A3."""
     try:
-        reglas.validar_aprobacion(avisos.cargar_aviso(aprobado["fecha_lima"])["aviso"], aprobado["distritos"],
-                                  aprobado["texto"])
+        return canal_manual.textos(_firmado(aviso_id, fecha), _enlace(request))
     except avisos.SinAviso as e:
         raise HTTPException(404, str(e))
     except reglas.RechazoAprobacion as e:
         raise HTTPException(422, str(e))
-    enlace = os.environ.get("NINA_ENLACE") or str(request.base_url)
-    return {"whatsapp": canal_telegram.mensaje(aprobado, enlace), "sms": aprobado.get("sms") or "",
-            "manuales": sorted(_manuales().get(aviso_id, set()))}
 
 
 class EnvioManual(BaseModel):
@@ -293,16 +309,12 @@ class EnvioManual(BaseModel):
 
 
 @app.post("/api/avisos/{aviso_id}/manual")
-def marcar_manual(aviso_id: str, body: EnvioManual):
-    """La persona confirma que mandó el aviso desde su teléfono. Se anota una vez por canal."""
-    aprobado = _firmado(aviso_id)
-    if body.canal in _manuales().get(aviso_id, set()):
-        return {"canal": body.canal, "estado": "ya_anotado"}
-    REGISTRO_MANUAL.parent.mkdir(parents=True, exist_ok=True)
-    with REGISTRO_MANUAL.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps({"marcado_utc": _iso(datetime.now(timezone.utc)), "fecha_lima": aprobado["fecha_lima"],
-                             "aviso_id": aprobado["id"], "canal": body.canal}, ensure_ascii=False) + "\n")
-    return {"canal": body.canal, "estado": "anotado"}
+def marcar_manual(aviso_id: str, body: EnvioManual, fecha: str | None = None,
+                  authorization: str | None = Header(default=None)):
+    """La persona confirma que mandó el aviso desde su teléfono. Se anota una vez por canal.
+    Con Supabase, solo un operador autenticado (igual que al firmar)."""
+    _operador(authorization)
+    return {"canal": body.canal, "estado": canal_manual.anotar(_firmado(aviso_id, fecha), body.canal)}
 
 
 # ---------- Quechua: plantillas traducidas y validadas por un hablante (app/runasimi.py) ----------
@@ -312,7 +324,7 @@ def leer_runasimi():
 
 
 class Traduccion(BaseModel):
-    frases: dict[str, Annotated[str, Field(max_length=400)] | None]
+    frases: dict[str, Annotated[str, Field(max_length=runasimi.MAX)] | None]
     validado_por: str | None = Field(default=None, max_length=120)
 
 
@@ -322,19 +334,23 @@ LOCALES = {"127.0.0.1", "::1", "localhost", "testclient"}
 @app.put("/api/runasimi")
 def guardar_runasimi(body: Traduccion, request: Request):
     """Solo desde la computadora del servidor (o con NINA_EDITAR_QUECHUA=1): en un sitio público nadie cambia el quechua."""
-    if request.client and request.client.host not in LOCALES and os.environ.get("NINA_EDITAR_QUECHUA") != "1":
+    local = request.client is not None and request.client.host in LOCALES
+    if not local and os.environ.get("NINA_EDITAR_QUECHUA") != "1":
         raise HTTPException(403, "El quechua solo se edita desde la computadora donde corre el servidor.")
     try:
-        return runasimi.guardar(body.frases, body.validado_por)
+        quien = body.validado_por if "validado_por" in body.model_fields_set else runasimi.SIN_CAMBIO
+        return runasimi.guardar(body.frases, quien)
     except runasimi.TraduccionInvalida as e:
         raise HTTPException(422, str(e))
+    except OSError:   # p. ej. la imagen del Space: app/plantillas es de solo lectura
+        raise HTTPException(503, "Este servidor no puede guardar el quechua. Llénalo en la computadora del equipo y haz commit de app/plantillas/runasimi.json.")
 
 
 @app.get("/api/historial")
 def historial():
-    enviados, manuales = canal_telegram.enviados(), _manuales()
+    enviados, manuales = canal_telegram.enviados(), canal_manual.confirmados()
     return [{**h, "telegram": "enviado" if (h["fecha_lima"], str(h["id"])) in enviados else None,
-             "manuales": sorted(manuales.get(str(h["id"]), set()))}
+             "manuales": canal_manual.confirmados_de(h, manuales)}
             for h in avisos.historial()]
 
 

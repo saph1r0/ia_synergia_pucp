@@ -3,6 +3,7 @@
    Si falta una frase o quien la validó, completo = false y la interfaz dice «pronto»: nunca quechua a medias
    ni traducción automática. El castellano es la prioridad: el quechua va debajo y solo si la persona lo pide. */
 import { useEffect, useState } from "react";
+import * as NW from "./nw.js";
 
 let datos = null, pedido = null;
 const oyentes = new Set();
@@ -22,13 +23,9 @@ export function useRunasimi() {
   return d;
 }
 
-const diaDe = f => new Date(Date.UTC(+f.slice(0, 4), +f.slice(4, 6) - 1, +f.slice(6, 8))).getUTCDay();   // f: AAAAMMDD
-const DIAS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
 const q = (d, k) => d.frases[k].qu;
 const llenar = (t, v) => t.replace(/\{(zona|dia|horas)\}/g, (_, k) => v[k]);
-function lista(d, xs) {
-  return xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${q(d, "y")} ${xs[xs.length - 1]}`;
-}
+const lista = (d, xs) => NW.yLista(xs, q(d, "y"));
 /* Horas agrupadas por mañana y tarde: «10 de la mañana, 1 y 4 de la tarde» con las palabras del hablante */
 export function horasQu(d, hs) {
   hs = hs.map(x => typeof x === "number" ? x : x.h);
@@ -38,9 +35,11 @@ export function horasQu(d, hs) {
 /* El aviso armado, o null si la plantilla no está completa. hs: horas con peligro (o las leídas, si no hay peligro). */
 export function avisoQu(d, { zonas, fecha, hs, peligro }) {
   if (!d?.completo) return null;
-  const v = { zona: lista(d, zonas), dia: q(d, DIAS[diaDe(fecha)]), horas: horasQu(d, hs) };
+  const v = { zona: lista(d, zonas), dia: q(d, NW.sinTildes(NW.diaSemana(fecha))), horas: horasQu(d, hs) };
   return peligro
     ? { nivel: q(d, "nivel_peligro"), frase: llenar(q(d, "frase_peligro"), v), evitar: q(d, "evitar"), alternativa: q(d, "alternativa"), nunca: q(d, "nunca_solo") }
     : { nivel: q(d, "nivel_sin"), frase: llenar(q(d, "frase_sin"), v), alternativa: q(d, "alternativa"), nunca: q(d, "nunca_solo") };
 }
-export const textoQu = a => a ? [a.nivel, a.frase, a.evitar, a.alternativa, a.nunca].filter(Boolean).join(" ") : "";
+/* Las partes del aviso en el orden en que se leen; la primera es el nivel. Mi zona, el Parte y el audio usan esta lista. */
+export const partesQu = a => a ? [a.nivel, a.frase, a.evitar, a.alternativa, a.nunca].filter(Boolean) : [];
+export const textoQu = a => partesQu(a).join(" ");

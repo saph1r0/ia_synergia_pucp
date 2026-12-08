@@ -216,7 +216,7 @@ function arrancar(R) {
     const corto = $("lienzo").clientWidth < 260;
     if (S.capa === "error") return corto ? { izq: "Global", der: "NW-1" } : { izq: "Error del global", der: "Error de NW-1" };
     if (S.capa !== "peligro" && S.izq === "wrf") return corto ? { izq: "WRF", der: "NW-1" } : { izq: "WRF · 3 km", der: "NW-1 · 3 km" };
-    return corto ? { izq: "Global", der: "NW-1" } : { izq: "Global · 27 km", der: "NW-1 · 3 km" };
+    return corto ? { izq: "Global", der: "NW-1" } : { izq: "Global · 27 km, interpolado", der: "NW-1 · 3 km" };
   }
   const nombreDiaJun = k => { const d = P.dias[k]; return `${+d.fecha.slice(6, 8)} jun`; };
   const tipoDia = t => t === "típico" ? "típico" : t === "ventoso" ? "ventoso" : "difícil";

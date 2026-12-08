@@ -52,7 +52,21 @@ function cargarAvisos(avisos) {
 /* Pide la lista de fechas y cada aviso. Primero se descarga todo y solo al final se reemplaza lo que ya había,
    así que una recarga que falla deja los datos anteriores en pantalla (E14). Devuelve true si el servidor respondió. */
 let esperaAuto = null;
+/* El servidor calcula solo al arrancar y cada tarde (app/api.py). Mientras calcula, se pregunta solo /api/salud cada 20 s
+   (no todos los avisos) y, cuando termina, se recarga todo una vez: el aviso nuevo aparece sin recargar la página.
+   Un fallo de red no corta la espera. */
+function esperarCalculo() {
+  if (esperaAuto || !API.auto?.calculando) return;
+  esperaAuto = setTimeout(async () => {
+    esperaAuto = null;
+    const s = await fetch("/api/salud", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (s && !s.auto?.calculando) recargar(); else esperarCalculo();
+  }, 20e3);
+}
 async function cargar() {
+  try { return await cargarDelServidor(); } finally { esperarCalculo(); }
+}
+async function cargarDelServidor() {
   if (!location.protocol.startsWith("http")) return false;
   let r;
   try { r = await fetch("/api/salud", { cache: "no-store" }); }
@@ -65,9 +79,6 @@ async function cargar() {
       fetch("/api/aviso?fecha=" + f, { cache: "no-store" }).then(x => x.ok ? x.json() : null).catch(() => null)))).filter(Boolean);
     cargarAvisos(avisos);
     API.servidor = true; API.telegram = !!s.telegram; API.error = null; API.cache = null; API.auto = s.auto || null;
-    /* El servidor calcula solo al arrancar y cada tarde (app/api.py): mientras calcula, se vuelve a preguntar cada 20 s
-       y el aviso nuevo aparece sin recargar la página */
-    if (s.auto?.calculando && !esperaAuto) esperaAuto = setTimeout(() => { esperaAuto = null; recargar(); }, 20e3);
     try { localStorage.setItem(CLAVE_CACHE, JSON.stringify({ cuando: new Date().toISOString(), avisos })); } catch (e) {}
     return true;
   } catch (e) {
@@ -160,7 +171,8 @@ function lecturasTexto(hs) {
 /* «la lectura de 16 h» o «las lecturas de 13 y 16 h»: concuerda con el número de lecturas */
 const lecturasDe = hs => (hs.length > 1 ? "las lecturas de " : "la lectura de ") + lecturasTexto(hs);
 /* Horas como las dice la gente: [13, 16] -> «1 y 4 p. m.»; [10, 13] -> «10 a. m. y 1 p. m.» */
-const yLista = a => a.length <= 1 ? a.join("") : `${a.slice(0, -1).join(", ")} y ${a[a.length - 1]}`;
+/* «a, b y c». y: la conjunción (en quechua, la que dio el hablante) */
+const yLista = (a, y = "y") => a.length <= 1 ? a.join("") : `${a.slice(0, -1).join(", ")} ${y} ${a[a.length - 1]}`;
 const sufijo = h => h < 12 ? "a.\u00a0m." : "p.\u00a0m.";
 function relojLista(hs) {
   const a = hs.map(x => typeof x === "number" ? x : x.h);

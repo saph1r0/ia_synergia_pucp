@@ -7,7 +7,7 @@ import * as NW from "../lib/nw.js";
 import { useDatos } from "../lib/useDatos.js";
 import { Icono, Marca } from "../lib/iconos.jsx";
 import { recurso } from "../lib/rutas.js";
-import { useRunasimi, avisoQu, textoQu } from "../lib/runasimi.js";
+import { useRunasimi, avisoQu, textoQu, partesQu } from "../lib/runasimi.js";
 import { M, pintarRecorte } from "../lib/lienzo.js";
 import EstadoDatos from "../componentes/EstadoDatos.jsx";
 import Escenario, { useEscenario, prefijoMarco, ponerDireccion } from "../componentes/Aparato.jsx";
@@ -19,6 +19,8 @@ const CLAVE_IDIOMA = "nina-willay-idioma";
 const NOMBRES = NW.PILOTOS.map(p => p.zona);
 const COBERTURA = <>Por ahora Nina Willay cubre <b>Marcará, Carhuaz y Yungay</b>, en el Callejón de Huaylas (Áncash). Arequipa y otras regiones todavía no tienen cobertura: el modelo solo funciona en este dominio.</>;
 const hay = r => !!(r && r.senal.length);
+/* Sin peligro: las horas que se nombran son las de quema sin señal, o todas las leídas */
+const horasSinPeligro = r => r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas;
 /* Horas como las dice la gente: 13 → «1 p. m.»; «1 y 4 p. m.» */
 const suf = h => h < 12 ? "a. m." : "p. m.";
 const reloj = h => `${h % 12 || 12} ${suf(h)}`;
@@ -163,12 +165,12 @@ function Aviso({ zona, fecha, fechas, nota, onCambiar, onDia, qu, onQu }) {
   const [hablando, setHablando] = useState(false);
   useEffect(() => { setPorque(false); setHablando(false); }, [fecha, zona]);
 
-  const aQu = r ? avisoQu(rs, { zonas: [zona], fecha, hs: hay(r) ? r.senal : (r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas), peligro: hay(r) }) : null;
+  const aQu = r ? avisoQu(rs, { zonas: [zona], fecha, hs: hay(r) ? r.senal : horasSinPeligro(r), peligro: hay(r) }) : null;
   /* Texto para escuchar y compartir: fecha absoluta, horas y alternativa; nunca un permiso */
   const texto = () => {
     if (!r) return "";
     const f = NW.fechaLarga(fecha);
-    if (!hay(r)) return `${zona}, ${f}: a las ${relojLista(r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas)} no vemos peligro. Eso no significa que no haya riesgo: nunca dejes un fuego solo.`;
+    if (!hay(r)) return `${zona}, ${f}: a las ${relojListahorasSinPeligro(r)} no vemos peligro. Eso no significa que no haya riesgo: ten agua a la mano, limpia un cortafuego y nunca dejes un fuego solo.`;
     return `${zona}, ${f}: tarde peligrosa. A las ${relojLista(r.senal)}, un fuego se escapa fácil. Evita hacer fuego en ${r.senal.length > 1 ? "esas horas" : "esa hora"}. Mejor: incorpora el rastrojo o haz un cortafuego. Nunca dejes un fuego solo.`;
   };
   const escuchar = () => {
@@ -241,7 +243,7 @@ function Carta({ zona, fecha, r, o, hablando, onEscuchar, qu, onQu, aQu, rs }) {
       <Icono n="idioma" /><span lang={listoQu ? "qu" : undefined}>{listoQu ? rs.frases.boton.qu : "Quechua"}</span></button>
   </div>;
   const bloqueQu = !qu ? null : aQu
-    ? <div className="c-qu-bloque" lang="qu"><p className="c-qu-nivel">{aQu.nivel}</p><p>{aQu.frase}</p>{aQu.evitar && <p>{aQu.evitar}</p>}<p>{aQu.alternativa}</p><p>{aQu.nunca}</p></div>
+    ? <div className="c-qu-bloque" lang="qu">{partesQu(aQu).map((t, k) => <p key={k} className={k ? undefined : "c-qu-nivel"}>{t}</p>)}</div>
     : <p className="c-qu-pronto" role="status"><b>Quechua de Áncash: pronto.</b> Un hablante lo está traduciendo y validando. No usamos traducción automática.</p>;
   if (hay(r)) return (
     <article className="carta peligro">{cab}
@@ -253,7 +255,7 @@ function Carta({ zona, fecha, r, o, hablando, onEscuchar, qu, onQu, aQu, rs }) {
   return (
     <article className="carta seguro">{cab}
       <p className="c-palabra"><Icono n="bien" />Sin señal de peligro</p>
-      <p className="c-frase">A las {relojLista(r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas)} no vemos peligro. <b>No significa que no haya riesgo:</b> el fuego siempre puede escaparse.</p>{falta}{bloqueQu}{escuchar}
+      <p className="c-frase">A las {relojListahorasSinPeligro(r)} no vemos peligro. <b>No significa que no haya riesgo:</b> el fuego siempre puede escaparse.</p>{falta}{bloqueQu}{escuchar}
     </article>
   );
 }

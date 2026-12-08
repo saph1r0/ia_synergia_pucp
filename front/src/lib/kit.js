@@ -11,7 +11,7 @@ function alSalir(el, destruir) {
   return () => setTimeout(() => { if (!el.isConnected) destruir(); }, 0);
 }
 
-/* Un momento del kit: <div data-moment="marquee-row" ref={ref} dangerouslySetInnerHTML=…> */
+/* Un momento del kit: <div data-moment="counter-rolls" ref={ref} dangerouslySetInnerHTML=…> */
 export function useMomento(ref) {
   useEffect(() => {
     const el = ref.current;

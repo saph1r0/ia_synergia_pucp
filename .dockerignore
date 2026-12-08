@@ -21,3 +21,13 @@ app/salidas/
 !models/t3c_contexto.npz
 front/node_modules/
 front/dist/
+# Secretos y archivos locales: nunca al contexto del build (8-dic)
+.env
+.env.*
+!.env.example
+.claude/
+experiments.zip
+papers/
+front/node_modules/
+front/dist/
+front/.impeccable/

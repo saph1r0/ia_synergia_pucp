@@ -371,8 +371,8 @@ def test_salud_dice_si_el_calculo_automatico_esta_activo(cliente):
 
 
 def test_whatsapp_y_sms_la_app_redacta_y_solo_anota_lo_que_la_persona_confirma(cliente, monkeypatch, tmp_path):
-    import app.api as api
-    monkeypatch.setattr(api, "REGISTRO_MANUAL", tmp_path / "envios_manuales.jsonl")
+    import app.canal_manual as canal_manual
+    monkeypatch.setattr(canal_manual, "REGISTRO", tmp_path / "envios_manuales.jsonl")
     sms = "Nina Willay: Marcara, el fuego se escapa facil. No hagan fuego."
     i = cliente.post("/api/avisos", json={"fecha": "2024-07-15", "distritos": ["Marcará"], "sms": sms,
                                           "texto": "Vecinos de Marcará: el fuego se escapa fácil. Eviten el fuego."}).json()["id"]
@@ -406,3 +406,46 @@ def test_quechua_solo_se_muestra_completo_y_validado(cliente, monkeypatch, tmp_p
     todas = {k: ("{zona} {dia} {horas} prueba" if "{" in f["es"] else "prueba") for k, f in e["frases"].items()}
     assert cliente.put("/api/runasimi", json={"frases": todas}).json()["completo"] is False
     assert cliente.put("/api/runasimi", json={"frases": todas, "validado_por": "Hablante de prueba"}).json()["completo"] is True
+
+
+def test_un_numero_de_aviso_de_otro_dia_no_entrega_su_texto(cliente, monkeypatch, tmp_path):
+    """Si la base del servidor se reinició, un navegador con una firma vieja (mismo número, otro día) recibe 409."""
+    import app.canal_manual as canal_manual
+    monkeypatch.setattr(canal_manual, "REGISTRO", tmp_path / "envios_manuales.jsonl")
+    i = cliente.post("/api/avisos", json={"fecha": "2024-07-15", "distritos": ["Marcará"],
+                                          "texto": "Vecinos de Marcará: el fuego se escapa fácil. Eviten el fuego."}).json()["id"]
+    assert cliente.get(f"/api/avisos/{i}/mensaje?fecha=2024-07-15").status_code == 200
+    assert cliente.get(f"/api/avisos/{i}/mensaje?fecha=2024-07-29").status_code == 409
+    assert cliente.post(f"/api/avisos/{i}/manual?fecha=2024-07-29", json={"canal": "sms"}).status_code == 409
+    assert cliente.post(f"/api/avisos/{i}/enviar?fecha=2024-07-29").status_code == 409
+
+
+def test_el_sms_se_revalida_antes_de_entregarse(cliente):
+    """A3 también vale para el SMS que la oficina manda a mano, aunque el almacén lo tuviera guardado."""
+    import app.almacen as almacen
+    reg = almacen.guardar_aprobacion("2024-07-15", ["Marcará"], "Vecinos de Marcará: el fuego se escapa fácil.",
+                                     "app/salidas/aviso_2024-07-15.json", None,
+                                     sms="Nina Willay: Marcara, ya puedes quemar en la tarde.")
+    assert cliente.get(f"/api/avisos/{reg['id']}/mensaje").status_code == 422
+
+
+def test_una_hora_automatica_invalida_no_impide_arrancar(monkeypatch):
+    import asyncio
+    import app.api as api
+    monkeypatch.setenv("NINA_AUTO_HORA", "17:00")
+    monkeypatch.setattr(api, "_bucle_automatico", lambda hora: None)   # sin hilo real ni descargas
+
+    async def ciclo():
+        async with api._ciclo_de_vida(api.app):
+            return api._AUTO["hora_lima"]
+    assert asyncio.run(ciclo()) == 17
+
+
+def test_corregir_una_frase_no_borra_quien_valido(cliente, monkeypatch, tmp_path):
+    import shutil
+    import app.runasimi as rs
+    copia = tmp_path / "runasimi.json"
+    shutil.copy(rs.RUTA, copia)
+    monkeypatch.setattr(rs, "RUTA", copia)
+    cliente.put("/api/runasimi", json={"frases": {"y": "prueba"}, "validado_por": "Hablante de prueba"})
+    assert cliente.put("/api/runasimi", json={"frases": {"y": "prueba 2"}}).json()["validado_por"] == "Hablante de prueba"

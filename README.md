@@ -21,6 +21,7 @@ El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global
 | `app/api.py` | Capa HTTP (FastAPI): aviso, generación en vivo, cálculo automático (al arrancar y cada tarde), inicio de sesión del operador, firma, envío por Telegram, textos de WhatsApp y SMS, e historial. Sirve la interfaz. |
 | `app/almacen.py` | Guarda avisos en SQLite (por defecto) o en Supabase (con `SUPABASE_URL` y `SUPABASE_SERVICE_KEY`). |
 | `app/canal_telegram.py` | Mensaje diario (F4): envía por Telegram el aviso ya firmado, con enlace a Mi zona. Sin token solo lo muestra. |
+| `app/canal_manual.py` | WhatsApp y SMS: arma los textos del aviso firmado (revalida A2 y A3) y anota lo que la persona confirma que envió desde su teléfono. |
 | `front/` | Interfaz del pitch en React, servida en `/`: Ficha, Mi zona (`/mi-zona`, teléfono), Parte del día (`/parte`) y Mapa vivo (`/mapa`). Lee la misma API. |
 | `prototipo/` | Las mismas cuatro vistas en HTML, servidas en `/v1/` (`index.html`, `agricultor.html`, `municipalidad.html`, `mapa.html`). |
 | `output/diseno/v2/` | Maqueta IHC: `exploracion-ihc.html` (institucional) y `mi-zona.html`. La API la sirve en `/diseno/`. |

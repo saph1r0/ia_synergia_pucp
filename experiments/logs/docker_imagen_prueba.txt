@@ -24,3 +24,14 @@ latencia_s: {'gfs': 35.53, 'nucleo': 3.74, 'horas': 72}
 ## Registro del servidor
 INFO:     172.17.0.1:56148 - "POST /api/avisos HTTP/1.1" 201 Created
 INFO:     172.17.0.1:50788 - "POST /api/generar?fecha=2024-07-30 HTTP/1.1" 200 OK
+
+==================== 8-dic-2026 · imagen con React en /, cálculo automático, canales y quechua ====================
+Máquina: laptop de Angelo (Linux, Docker 29.9.3). docker build -t nina-willay:8dic . -> OK, 1.74GB.
+.dockerignore: ahora excluye .env, .claude/, experiments.zip, papers/, front/node_modules y front/dist.
+docker run --user 1000:1000 -p 7861:7860 (usuario sin privilegios, como Hugging Face; sin .env):
+  / /mi-zona /parte /mapa /v1/ /diseno/exploracion-ihc.html /api/runasimi -> 200 ; /api/noexiste -> 404
+  PUT /api/runasimi desde fuera del contenedor -> 403 (el quechua no se edita en un sitio público)
+  [auto] al arrancar: aviso del 2026-12-09 (GFS 2.82 s, modelo 2.51 s)
+  POST /api/avisos (2026-12-09, 3 distritos) -> 201 ; /enviar -> sin_configurar (sin token: no sale nada)
+  /mensaje -> textos de WhatsApp y SMS ; /manual whatsapp -> anotado ; /api/historial -> manuales ['whatsapp']
+  app/salidas escribible por el usuario 1000 ; sin .env dentro de la imagen

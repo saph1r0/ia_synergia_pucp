@@ -32,3 +32,9 @@ experiments/oof/
 
 # PDFs de docs/referencias/papers (pesados / con licencia)
 docs/referencias/papers/*.pdf
+
+# Archivos locales que no van al repo público (8-dic)
+experiments.zip
+.claude/
+front/.impeccable/
+.DS_Store

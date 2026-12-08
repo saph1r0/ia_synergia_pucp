@@ -24,6 +24,10 @@ class TraduccionInvalida(ValueError):
     pass
 
 
+SIN_CAMBIO = object()   # guardar() sin tocar quién validó
+MAX = 400               # caracteres por frase (también lo exige el PUT de app/api.py)
+
+
 def cargar() -> dict:
     return json.loads(RUTA.read_text(encoding="utf-8"))
 
@@ -35,23 +39,24 @@ def estado(p: dict | None = None) -> dict:
     return {**p, "faltan": faltan, "completo": not faltan and bool((p.get("validado_por") or "").strip())}
 
 
-def guardar(traducciones: dict[str, str | None], validado_por: str | None) -> dict:
+def guardar(traducciones: dict[str, str | None], validado_por=SIN_CAMBIO) -> dict:
     """Guarda las frases en quechua. Rechaza claves desconocidas y traducciones que pierden un marcador."""
     p = cargar()
     for k, v in traducciones.items():
         if k not in p["frases"]:
             raise TraduccionInvalida(f"No existe la frase «{k}»")
         v = (v or "").strip() or None
-        if v and len(v) > 400:
-            raise TraduccionInvalida(f"La frase «{k}» es demasiado larga (400 caracteres como máximo)")
+        if v and len(v) > MAX:
+            raise TraduccionInvalida(f"La frase «{k}» es demasiado larga ({MAX} caracteres como máximo)")
         if v:
             pedidos = set(MARCADOR.findall(p["frases"][k]["es"]))
             if set(MARCADOR.findall(v)) != pedidos:
                 raise TraduccionInvalida(f"La frase «{k}» debe llevar " + ", ".join("{" + m + "}" for m in sorted(pedidos))
                                          + " tal cual: la app los completa")
         p["frases"][k]["qu"] = v
-    quien = (validado_por or "").strip()
-    p["validado_por"] = quien or None
-    p["fecha_validacion"] = datetime.now(timezone.utc).date().isoformat() if quien else None
+    if validado_por is not SIN_CAMBIO:
+        quien = (validado_por or "").strip()
+        p["validado_por"] = quien or None
+        p["fecha_validacion"] = datetime.now(timezone.utc).date().isoformat() if quien else None
     RUTA.write_text(json.dumps(p, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return estado(p)

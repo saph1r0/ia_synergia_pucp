@@ -1,6 +1,6 @@
 # Nina Willay · imagen para el host (Hugging Face Spaces con SDK Docker, puerto 7860).
 # Probada en local el 7-dic-2026 (Linux, CPU): ambos fronts, la API y un aviso generado con GFS real (experiments/logs/docker_imagen_prueba.txt).
-# El cambio de rutas del 8-dic (React en /, prototipo/ en /v1/) no se ha probado en Docker: la máquina donde se hizo no tiene Docker.
+# 8-dic: React en /, prototipo/ en /v1/, cálculo automático, WhatsApp/SMS y quechua; probado en Docker en la laptop de Angelo (experiments/logs/docker_imagen_prueba.txt).
 # Etapa 1: compila el front en React (front/ → front/dist), servido en / desde el 8-dic. Usa los mismos datos que prototipo/.
 FROM node:22-slim AS front
 WORKDIR /src

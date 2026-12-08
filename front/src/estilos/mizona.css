@@ -8,14 +8,9 @@ main.mz{max-width:1120px;margin:0 auto;padding:0 28px}
 .mz #nota-ubic{color:var(--tinta-2);margin-top:10px}
 .mz .elegir{max-width:560px;margin:0 auto}
 
-/* Barra: la chacra y el idioma */
+/* Barra: la chacra */
 .mz-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:28px}
 .mz .mi-chacra{margin-top:0;flex:0 1 440px}
-.idioma{display:flex;padding:3px;border-radius:999px;background:var(--fondo-2);box-shadow:inset 0 0 0 1px var(--linea)}
-.idioma button{min-height:44px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:650;color:var(--tinta-2);transition:background-color .2s var(--salida),color .2s var(--salida)}
-.idioma button:hover{color:var(--tinta)}
-.idioma button[aria-pressed="true"]{background:var(--tinta);color:var(--sobre-tinta)}
-#panel-runasimi{max-width:640px}
 
 /* Rejilla: el aviso a la izquierda, la quebrada y la semana a la derecha */
 .mz-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:56px;align-items:start;margin-top:24px}
