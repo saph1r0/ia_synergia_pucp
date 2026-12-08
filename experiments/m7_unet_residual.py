@@ -218,6 +218,9 @@ class UNet(nn.Module):
 RESNET_URL = {18: "https://download.pytorch.org/models/resnet18-f37072fd.pth",     # pesos públicos de torchvision
               34: "https://download.pytorch.org/models/resnet34-b627a593.pth",     # (ImageNet-1k)
               50: "https://download.pytorch.org/models/resnet50-0676ba61.pth"}     # it. 229: ResNet-50 V1
+RESNET_URL[121] = "https://download.pytorch.org/models/densenet121-a639ec97.pth"     # it. 253: DenseNet-121 (torchvision)
+HF = "https://huggingface.co/timm/resnet{p}.{r}/resolve/main/pytorch_model.bin"
+RESNET_OTROS = {"a1": "a1_in1k", "gluon": "gluon_in1k", "swsl": "fb_swsl_ig1b_ft_in1k"}   # it. 248: pesos públicos de timm
 
 
 class _BloqueRes(nn.Module):
@@ -251,6 +254,33 @@ class _BloqueBot(nn.Module):
         return F.relu(y + (x if self.downsample is None else self.downsample(x)))
 
 
+class _CapaDensa(nn.Module):
+    """It. 253 · _DenseLayer de torchvision (norm1, conv1 1×1, norm2, conv2 3×3; mismos nombres) con GroupNorm(32);
+    devuelve la entrada concatenada con los k mapas nuevos (así un nn.Sequential reproduce el bloque denso)."""
+    def __init__(self, cin, k=32, bn=4):
+        super().__init__()
+        self.norm1 = nn.GroupNorm(32, cin); self.conv1 = nn.Conv2d(cin, bn * k, 1, bias=False)
+        self.norm2 = nn.GroupNorm(32, bn * k); self.conv2 = nn.Conv2d(bn * k, k, 3, 1, 1, bias=False)
+
+    def forward(self, x):
+        return torch.cat([x, self.conv2(F.relu(self.norm2(self.conv1(F.relu(self.norm1(x))))))], 1)
+
+
+def _densenet121():
+    """Codificador DenseNet-121 (bloques 6/12/24/16, k = 32) con los nombres de torchvision bajo `features.`."""
+    from collections import OrderedDict
+    f, c = OrderedDict(conv0=nn.Conv2d(3, 64, 7, 2, 3, bias=False), norm0=nn.GroupNorm(32, 64)), 64
+    for i, n in enumerate((6, 12, 24, 16), 1):
+        f[f"denseblock{i}"] = nn.Sequential(OrderedDict((f"denselayer{j + 1}", _CapaDensa(c + 32 * j)) for j in range(n)))
+        c += 32 * n
+        if i < 4:
+            f[f"transition{i}"] = nn.Sequential(OrderedDict(norm=nn.GroupNorm(32, c), relu=nn.ReLU(),
+                                                            conv=nn.Conv2d(c, c // 2, 1, bias=False), pool=nn.AvgPool2d(2)))
+            c //= 2
+    f["norm5"] = nn.GroupNorm(32, c)
+    return nn.ModuleDict(f)
+
+
 class UNetResNet(nn.Module):
     """It. 217: U-Net con codificador ResNet-18/34 preentrenado en ImageNet (pesos públicos de torchvision, descargados
     con torch.hub; la organización autorizó partir de modelos públicos el 7-12; el ajuste usa solo la data oficial).
@@ -261,10 +291,10 @@ class UNetResNet(nn.Module):
     - Decodificador U-Net con GroupNorm y GELU; una última etapa a resolución nativa con la entrada sin procesar.
       Salida lineal iniciada en cero (al empezar copia la base, como la U-Net de t3c)."""
     def __init__(self, cin, prof=34, preentrenado=True, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, n_aux=0,
-                 dann=False, lc=0, escala=2, **_):
+                 dann=False, lc=0, escala=2, pesos="tv", **_):
         super().__init__()
         self.escala = escala                       # it. 234: 2 = entrada duplicada (1.ª capa a 3 km); 1 = sin duplicar (6 km)
-        capas = {18: (2, 2, 2, 2), 34: (3, 4, 6, 3), 50: (3, 4, 6, 3)}[prof]
+        capas = {18: (2, 2, 2, 2), 34: (3, 4, 6, 3), 50: (3, 4, 6, 3), 121: None}[prof]
         e, B = (4, _BloqueBot) if prof >= 50 else (1, _BloqueRes)                  # expansión de canales (ResNet-50)
         self.lc = CabezaLocal(lc, c_gfs17) if lc else None
         self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
@@ -275,21 +305,43 @@ class UNetResNet(nn.Module):
                                        nn.Conv2d(32, 32, 3, padding=1), nn.GELU(), nn.Conv2d(32, n_gfs17, 1))
             self.register_buffer("M17", torch.from_numpy(matriz_interp()))
             cin = cin + n_gfs17
-        self.conv1 = nn.Conv2d(cin, 64, 7, 2, 3, bias=False); self.bn1 = nn.GroupNorm(32, 64)
-        hacer = lambda ci, c, n, s: nn.Sequential(B(ci, c, s), *[B(c * e, c, 1) for _ in range(n - 1)])
-        self.layer1, self.layer2 = hacer(64, 64, capas[0], 1), hacer(64 * e, 128, capas[1], 2)
-        self.layer3, self.layer4 = hacer(128 * e, 256, capas[2], 2), hacer(256 * e, 512, capas[3], 2)
+        self.densa = prof == 121                  # it. 253: codificador DenseNet-121 en lugar de las capas ResNet
+        if self.densa:
+            self.features = _densenet121()
+            self.features["conv0"] = nn.Conv2d(cin, 64, 7, 2, 3, bias=False)
+            ch = (256, 512, 1024, 1024)                                               # s2, s3, s4, cuello
+            self.enc_nombres = ("features.",)
+        else:
+            self.conv1 = nn.Conv2d(cin, 64, 7, 2, 3, bias=False); self.bn1 = nn.GroupNorm(32, 64)
+            hacer = lambda ci, c, n, s: nn.Sequential(B(ci, c, s), *[B(c * e, c, 1) for _ in range(n - 1)])
+            self.layer1, self.layer2 = hacer(64, 64, capas[0], 1), hacer(64 * e, 128, capas[1], 2)
+            self.layer3, self.layer4 = hacer(128 * e, 256, capas[2], 2), hacer(256 * e, 512, capas[3], 2)
+            ch = (64 * e, 128 * e, 256 * e, 512 * e)
+            self.enc_nombres = ("conv1.", "bn1.", "layer1.", "layer2.", "layer3.", "layer4.")
         self.drop = nn.Dropout2d(drop)
-        self.dom = nn.Sequential(nn.LayerNorm(512 * e), nn.Linear(512 * e, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
+        self.dom = nn.Sequential(nn.LayerNorm(ch[3]), nn.Linear(ch[3], 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
         dec = lambda ci, co: nn.Sequential(nn.Conv2d(ci, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU(),
                                            nn.Conv2d(co, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU())
-        self.d4, self.d3 = dec(512 * e + 256 * e, 256), dec(256 + 128 * e, 128)
-        self.d2, self.d1, self.d0 = dec(128 + 64 * e, 64), dec(64 + 64, 64), dec(64 + cin, 64)
+        self.d4, self.d3 = dec(ch[3] + ch[2], 256), dec(256 + ch[1], 128)
+        self.d2, self.d1, self.d0 = dec(128 + ch[0], 64), dec(64 + 64, 64), dec(64 + cin, 64)
         self.sal = nn.Conv2d(64, 4 + n_aux, 1)
         nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
-        self.enc_nombres = ("conv1.", "bn1.", "layer1.", "layer2.", "layer3.", "layer4.")
-        if preentrenado:
-            sd = torch.hub.load_state_dict_from_url(RESNET_URL[prof], map_location="cpu", progress=False)
+        if preentrenado and self.densa:
+            import re
+            sd = torch.hub.load_state_dict_from_url(RESNET_URL[121], map_location="cpu", progress=False)
+            pat = re.compile(r"^(.*denselayer\d+\.(?:norm|relu|conv))\.((?:[12])\.(?:weight|bias|running_mean|running_var))$")
+            sd = {(pat.sub(r"\1\2", k)): v for k, v in sd.items()}                  # nombres viejos (norm.1 → norm1)
+            sd = {k: v for k, v in sd.items() if k.startswith("features.") and "running_" not in k and "num_batches" not in k}
+            w = sd["features.conv0.weight"]
+            sd["features.conv0.weight"] = w.repeat(1, int(np.ceil(cin / 3)), 1, 1)[:, :cin] * (3 / cin)
+            falta, sobra = self.load_state_dict(sd, strict=False)
+            assert not sobra and all(not k.startswith(self.enc_nombres) for k in falta), (sobra, falta)
+        elif preentrenado:
+            if pesos == "tv":
+                sd = torch.hub.load_state_dict_from_url(RESNET_URL[prof], map_location="cpu", progress=False)
+            else:                                    # it. 248: otra receta de preentreno (timm), mismos nombres de pesos
+                sd = torch.hub.load_state_dict_from_url(HF.format(p=prof, r=RESNET_OTROS[pesos]), map_location="cpu",
+                                                        progress=False, file_name=f"timm_resnet{prof}_{pesos}.bin")
             sd = {k: v for k, v in sd.items() if not (k.startswith("fc.") or "running_" in k or "num_batches" in k)}
             w = sd["conv1.weight"]                                                   # (64, 3, 7, 7)
             sd["conv1.weight"] = w.repeat(1, int(np.ceil(cin / 3)), 1, 1)[:, :cin] * (3 / cin)
@@ -311,6 +363,13 @@ class UNetResNet(nn.Module):
             x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
         x0 = F.pad(x, (0, 5, 0, 2), mode="replicate")                               # 72 × 40
         xe = x0 if self.escala == 1 else F.interpolate(x0, scale_factor=self.escala, mode="bilinear", align_corners=False)
+        if self.densa:                                                               # it. 253: DenseNet-121
+            f = self.features
+            s1 = F.relu(f["norm0"](f["conv0"](xe)))
+            s2 = f["denseblock1"](F.max_pool2d(s1, 3, 2, 1))                         # 36 × 20, 256
+            s3 = f["denseblock2"](f["transition1"](s2))                              # 18 × 10, 512
+            s4 = f["denseblock3"](f["transition2"](s3))                              # 9 × 5, 1024
+            return x0, s1, s2, s3, s4, self.drop(F.relu(f["norm5"](f["denseblock4"](f["transition3"](s4)))))
         s1 = F.relu(self.bn1(self.conv1(xe)))
         s2 = self.layer1(F.max_pool2d(s1, 3, 2, 1))                                 # 36 × 20
         s3 = self.layer2(s2)                                                         # 18 × 10
@@ -811,7 +870,7 @@ class UNetVGG(UNetConvNeXt):
     """It. 241: U-Net con codificador VGG-BN preentrenado (torchvision): convoluciones 3×3 planas, sin atajos residuales (el
     codificador de la U-Net original). BatchNorm → GroupNorm(32) con el γ, β preentrenados. Sin agrandar la entrada
     (escala 1): la 1.ª etapa queda a 3 km y las siguientes a 6, 12, 24 y 48 km (se omite el último max-pool)."""
-    def __init__(self, cin, var="16", preentrenado=True, **kw):
+    def __init__(self, cin, var="16", preentrenado=True, p_sd=0.0, **kw):
         kw["escala"] = 1
         super().__init__(cin, var="t", preentrenado=False, p_sd=0.0, **kw)
         cin = self.nativa[0].in_channels
@@ -1350,7 +1409,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
         net = UNetResNet(Xa.shape[1], prof=args.resnet, preentrenado=not args.sin_preentreno, drop=args.drop,
                          n_static=args.static, n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                          dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0),
-                         escala=getattr(args, "rn_escala", 2),
+                         escala=getattr(args, "rn_escala", 2), pesos=getattr(args, "rn_pesos", "tv"),
                          **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
     elif fno:
         net = FNO2d(Xa.shape[1], ancho=fno[0], m1=fno[1], m2=fno[2], capas=fno[3], drop=args.drop, n_static=args.static,
@@ -1672,9 +1731,11 @@ def parser():
     ap.add_argument("--vit", default="", choices=["", "s14"], help="it. 238: codificador ViT-S/14 de DINOv2 preentrenado")
     ap.add_argument("--vgg", default="", choices=["", "11", "16"], help="it. 241: U-Net con codificador VGG-BN preentrenado")
     ap.add_argument("--vit-fichas", default="18,10", help="it. 238: grilla de fichas del ViT (alto,ancho)")
-    ap.add_argument("--rn-escala", type=int, default=2, choices=[1, 2, 4],
+    ap.add_argument("--rn-escala", type=int, default=2, choices=[1, 2, 3, 4],
                     help="it. 234: escala de la entrada de la ResNet (2 = duplicada, la de 217/225; 1 = sin duplicar)")
-    ap.add_argument("--resnet", type=int, default=0, choices=[0, 18, 34, 50],
+    ap.add_argument("--rn-pesos", default="tv", choices=["tv", "a1", "gluon", "swsl"],
+                    help="it. 248: origen de los pesos preentrenados (tv = torchvision; a1/gluon/swsl = timm en Hugging Face)")
+    ap.add_argument("--resnet", type=int, default=0, choices=[0, 18, 34, 50, 121],
                     help="it. 217: U-Net con codificador ResNet-18/34 preentrenado en ImageNet (0 = U-Net propia)")
     ap.add_argument("--sin-preentreno", action="store_true", help="it. 217 (control): la misma ResNet con pesos al azar")
     ap.add_argument("--lr-enc", type=float, default=1.0, help="it. 217: tasa del codificador = lr-enc · lr")

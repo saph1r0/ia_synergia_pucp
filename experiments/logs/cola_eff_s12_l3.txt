@@ -1,0 +1,6 @@
+01:16 inicia eff_sn_s1
+01:30 fin eff_sn_s1: F2: base (gfs) -0.1232 -> + U-Net 0.4693 | por semilla [0.4693] | RMSE [9.355, 0.935, 1.641, 1.437] | curva [(5, 0.1392), (10, 0.3701), (15, 0.457), (20, 0.476), (25, 0.4693)] | 396s F3: base (gfs) -0.1325 -> + U-Net 0.4706 | por semilla [0.4706] | RMSE [9.55, 0.865, 1.59, 1.52] | curva [(5, 0.169), (10, 0.3767), (15, 0.4496), (20, 0.4708), (25, 0.4706)] | 451s CV base -0.1279 -> + U-Net 0.4699 ± 0.0009 | por fold [0.4693, 0.4706] Guardado oof/eff_sn_s1.npz 
+01:30 COLA_ENC_eff_sn_s1_TERMINADA
+01:30 inicia eff_sn_s2
+01:44 fin eff_sn_s2: F2: base (gfs) -0.1232 -> + U-Net 0.4676 | por semilla [0.4676] | RMSE [9.321, 0.942, 1.629, 1.456] | curva [(5, 0.1405), (10, 0.3583), (15, 0.4471), (20, 0.4707), (25, 0.4676)] | 396s F3: base (gfs) -0.1325 -> + U-Net 0.4706 | por semilla [0.4706] | RMSE [9.594, 0.859, 1.604, 1.512] | curva [(5, 0.1731), (10, 0.381), (15, 0.4533), (20, 0.4723), (25, 0.4706)] | 451s CV base -0.1279 -> + U-Net 0.4691 ± 0.0021 | por fold [0.4676, 0.4706] Guardado oof/eff_sn_s2.npz 
+01:44 COLA_ENC_eff_sn_s2_TERMINADA

@@ -47,6 +47,8 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 | 37 | **#36 + ResNet-18 preentrenada sin relieve ni lugar** (it. 225; 5 semillas, PC; `experiments/colas/armar_37.sh`) | **0.52375** | ✅ **+0.00013** (juez +0.000269: ~50 %). Pesos rn34 / rn18: RH 0 / 0.23, T 0.28 / 0.01, U 0.20 / 0.04, V 0.08 / 0.27 |
 | 38 / 39 | Sondas del viento sobre el #37 (it. 233): U o V estirados λ = −0.04 más, `p1_estirar_viento.py sonda` | 0.52373 / 0.52371 | ❌ las dos bajan apenas (−0.00002 / −0.00004): el estiramiento vigente (U −0.037, V −0.034) ya está cerca del óptimo; no se toca |
 
+| 40 | Sonda P6 (it. 246): #37 con rn18 → ½·rn18 + ½·ConvNeXt-T preentrenada de 20 épocas (it. 245; juez F2 +0.00063, F3 +0.00060, **F1 −0.00050**) | 0.52356 | ❌ (−0.00019): ruido; lo que ConvNeXt gana en junio no aparece en julio–agosto. El F1 (mayo) sigue vetando |
+
 ## Dónde está el detalle
 
 - `docs/modelo/registor.md`: registro cronológico de cada experimento y submission, con la regla de aceptación escrita antes de correr.

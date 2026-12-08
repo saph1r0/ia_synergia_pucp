@@ -1,0 +1,6 @@
+02:06 inicia cnx_sd3e20_s2
+02:19 fin cnx_sd3e20_s2: F2: base (gfs) -0.1232 -> + U-Net 0.4743 | por semilla [0.4743] | RMSE [9.378, 0.951, 1.602, 1.407] | curva [(5, 0.1835), (10, 0.3933), (15, 0.4666), (20, 0.4743)] | 368s F3: base (gfs) -0.1325 -> + U-Net 0.4781 | por semilla [0.4781] | RMSE [9.022, 0.865, 1.585, 1.505] | curva [(5, 0.2188), (10, 0.4154), (15, 0.4744), (20, 0.4781)] | 415s CV base -0.1279 -> + U-Net 0.4762 ± 0.0027 | por fold [0.4743, 0.4781] Guardado oof/cnx_sd3e20_s2.npz 
+02:19 COLA_ENC_cnx_sd3e20_s2_TERMINADA
+02:19 inicia cnx_sd3e20_f1_s2
+02:25 fin cnx_sd3e20_f1_s2: F1: base (gfs) -0.1023 -> + U-Net 0.4838 | por semilla [0.4838] | RMSE [9.775, 0.908, 1.548, 1.381] | curva [(5, 0.1379), (10, 0.3468), (15, 0.4523), (20, 0.4838)] | 313s CV base -0.1023 -> + U-Net 0.4838 ± 0.0000 | por fold [0.4838] Guardado oof/cnx_sd3e20_f1_s2.npz 
+02:25 COLA_ENC_cnx_sd3e20_f1_s2_TERMINADA
