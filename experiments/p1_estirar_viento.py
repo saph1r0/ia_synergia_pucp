@@ -28,6 +28,8 @@ def estirar(S, P, lam):
     Q = P.copy()
     for v, l in lam.items():
         Q[v] = P[v] + l * (S[v] - P[v])
+        if v == "RH":                                     # it. 221: recorte físico (estirar RH puede pasar de 100 %)
+            Q[v] = Q[v].clip(0, 100)
     return Q
 
 

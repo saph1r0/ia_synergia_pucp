@@ -215,6 +215,103 @@ class UNet(nn.Module):
         return self.sal(a)[..., :70, :35]
 
 
+RESNET_URL = {18: "https://download.pytorch.org/models/resnet18-f37072fd.pth",     # pesos públicos de torchvision
+              34: "https://download.pytorch.org/models/resnet34-b627a593.pth"}     # (ImageNet-1k)
+
+
+class _BloqueRes(nn.Module):
+    """BasicBlock de torchvision (mismos nombres de pesos) con GroupNorm(32) en lugar de BatchNorm."""
+    def __init__(self, cin, c, stride):
+        super().__init__()
+        self.conv1 = nn.Conv2d(cin, c, 3, stride, 1, bias=False); self.bn1 = nn.GroupNorm(32, c)
+        self.conv2 = nn.Conv2d(c, c, 3, 1, 1, bias=False); self.bn2 = nn.GroupNorm(32, c)
+        self.downsample = (nn.Sequential(nn.Conv2d(cin, c, 1, stride, bias=False), nn.GroupNorm(32, c))
+                           if (stride != 1 or cin != c) else None)
+
+    def forward(self, x):
+        y = self.bn2(self.conv2(F.relu(self.bn1(self.conv1(x)))))
+        return F.relu(y + (x if self.downsample is None else self.downsample(x)))
+
+
+class UNetResNet(nn.Module):
+    """It. 217: U-Net con codificador ResNet-18/34 preentrenado en ImageNet (pesos públicos de torchvision, descargados
+    con torch.hub; la organización autorizó partir de modelos públicos el 7-12; el ajuste usa solo la data oficial).
+    - BatchNorm → GroupNorm(32) con el γ, β preentrenados: la EMA del entrenamiento no promedia buffers y GroupNorm no
+      depende del lote.
+    - La primera convolución (3 canales RGB) se adapta a `cin` canales como timm: se repiten los pesos y se escalan 3/cin.
+    - La entrada (70×35 → 72×40) se duplica en resolución (bilineal): la primera capa (stride 2) queda a 3 km.
+    - Decodificador U-Net con GroupNorm y GELU; una última etapa a resolución nativa con la entrada sin procesar.
+      Salida lineal iniciada en cero (al empezar copia la base, como la U-Net de t3c)."""
+    def __init__(self, cin, prof=34, preentrenado=True, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, n_aux=0,
+                 dann=False, lc=0, **_):
+        super().__init__()
+        capas = {18: (2, 2, 2, 2), 34: (3, 4, 6, 3)}[prof]
+        self.lc = CabezaLocal(lc, c_gfs17) if lc else None
+        self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
+        cin = cin + n_static
+        self.enc17 = None
+        if n_gfs17:
+            self.enc17 = nn.Sequential(nn.Conv2d(c_gfs17, 32, 3, padding=1), nn.GELU(),
+                                       nn.Conv2d(32, 32, 3, padding=1), nn.GELU(), nn.Conv2d(32, n_gfs17, 1))
+            self.register_buffer("M17", torch.from_numpy(matriz_interp()))
+            cin = cin + n_gfs17
+        self.conv1 = nn.Conv2d(cin, 64, 7, 2, 3, bias=False); self.bn1 = nn.GroupNorm(32, 64)
+        hacer = lambda ci, c, n, s: nn.Sequential(_BloqueRes(ci, c, s), *[_BloqueRes(c, c, 1) for _ in range(n - 1)])
+        self.layer1, self.layer2 = hacer(64, 64, capas[0], 1), hacer(64, 128, capas[1], 2)
+        self.layer3, self.layer4 = hacer(128, 256, capas[2], 2), hacer(256, 512, capas[3], 2)
+        self.drop = nn.Dropout2d(drop)
+        self.dom = nn.Sequential(nn.LayerNorm(512), nn.Linear(512, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
+        dec = lambda ci, co: nn.Sequential(nn.Conv2d(ci, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU(),
+                                           nn.Conv2d(co, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU())
+        self.d4, self.d3 = dec(512 + 256, 256), dec(256 + 128, 128)
+        self.d2, self.d1, self.d0 = dec(128 + 64, 64), dec(64 + 64, 64), dec(64 + cin, 64)
+        self.sal = nn.Conv2d(64, 4 + n_aux, 1)
+        nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
+        self.enc_nombres = ("conv1.", "bn1.", "layer1.", "layer2.", "layer3.", "layer4.")
+        if preentrenado:
+            sd = torch.hub.load_state_dict_from_url(RESNET_URL[prof], map_location="cpu", progress=False)
+            sd = {k: v for k, v in sd.items() if not (k.startswith("fc.") or "running_" in k or "num_batches" in k)}
+            w = sd["conv1.weight"]                                                   # (64, 3, 7, 7)
+            sd["conv1.weight"] = w.repeat(1, int(np.ceil(cin / 3)), 1, 1)[:, :cin] * (3 / cin)
+            falta, sobra = self.load_state_dict(sd, strict=False)
+            assert not sobra and all(not k.startswith(self.enc_nombres) for k in falta), (sobra, falta)
+
+    def grupos_lr(self, lr, f_enc):
+        """Tasa del codificador preentrenado = f_enc · lr; el resto (decodificador, enc17, DANN) = lr."""
+        enc = [p for n, p in self.named_parameters() if n.startswith(self.enc_nombres)]
+        resto = [p for n, p in self.named_parameters() if not n.startswith(self.enc_nombres)]
+        return [{"params": enc, "lr": lr * f_enc}, {"params": resto, "lr": lr}]
+
+    def codificar(self, x, g=None):
+        if self.enc17 is not None:
+            z = self.enc17(g)
+            z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
+            x = torch.cat([x, z], 1)
+        if self.static is not None:
+            x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
+        x0 = F.pad(x, (0, 5, 0, 2), mode="replicate")                               # 72 × 40
+        s1 = F.relu(self.bn1(self.conv1(F.interpolate(x0, scale_factor=2, mode="bilinear", align_corners=False))))
+        s2 = self.layer1(F.max_pool2d(s1, 3, 2, 1))                                 # 36 × 20
+        s3 = self.layer2(s2)                                                         # 18 × 10
+        s4 = self.layer3(s3)                                                         # 9 × 5
+        return x0, s1, s2, s3, s4, self.drop(self.layer4(s4))                       # cuello 5 × 3
+
+    def forward(self, x, g=None, con_cuello=False):
+        x0, s1, s2, s3, s4, c = self.codificar(x, g)
+        up = lambda t, ref: F.interpolate(t, size=ref.shape[-2:], mode="bilinear", align_corners=False)
+        d = self.d4(torch.cat([up(c, s4), s4], 1))
+        d = self.d3(torch.cat([up(d, s3), s3], 1))
+        d = self.d2(torch.cat([up(d, s2), s2], 1))
+        d = self.d1(torch.cat([up(d, s1), s1], 1))
+        o = self.sal(self.d0(torch.cat([d, x0], 1)))[..., :70, :35]
+        if self.lc is not None:
+            o = torch.cat([o[:, :4] + self.lc(g), o[:, 4:]], 1)
+        return (o, c) if con_cuello else o
+
+    def cuello(self, x, g=None):
+        return self.codificar(x, g)[-1]
+
+
 class ParNCL(nn.Module):
     """I5 · par de U-Net entrenadas juntas con aprendizaje de correlación negativa (Liu y Yao 1999). La predicción es
     el promedio del par; `ambos` devuelve las dos salidas para la pérdida."""
@@ -686,7 +783,12 @@ def entrenar(Dt, args, semilla, evaluar=True):
     ncl = getattr(args, "ncl", 0.0)
     plana = getattr(args, "plana", 0)
     fno = [int(v) for v in getattr(args, "fno", "").split(",") if v]
-    if fno:
+    if getattr(args, "resnet", 0):                            # it. 217: codificador ResNet preentrenado (ImageNet)
+        net = UNetResNet(Xa.shape[1], prof=args.resnet, preentrenado=not args.sin_preentreno, drop=args.drop,
+                         n_static=args.static, n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
+                         dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0),
+                         **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
+    elif fno:
         net = FNO2d(Xa.shape[1], ancho=fno[0], m1=fno[1], m2=fno[2], capas=fno[3], drop=args.drop, n_static=args.static,
                     n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                     dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0)).to(DEV)
@@ -703,9 +805,11 @@ def entrenar(Dt, args, semilla, evaluar=True):
         XT = Dt["XT"].to(DEV); GT = None if Dt["GT"] is None else Dt["GT"].to(DEV)
         g_dom = torch.Generator(device="cpu").manual_seed(10_000 + semilla)   # no altera el orden de los lotes
         n_lotes = int(np.ceil(len(Xa) / args.lote))
-    opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=args.wd)
+    grupos = net.grupos_lr(args.lr, args.lr_enc) if hasattr(net, "grupos_lr") else None   # it. 217
+    opt = torch.optim.AdamW(grupos or net.parameters(), lr=args.lr, weight_decay=args.wd)
     pasos = args.epocas * int(np.ceil(len(Xa) / args.lote))
-    sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=pasos, pct_start=0.1)
+    sch = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[q["lr"] for q in grupos] if grupos else args.lr,
+                                              total_steps=pasos, pct_start=0.1)
     g = torch.Generator(device="cpu").manual_seed(semilla)
     ema = None
     if args.ema > 0:                                  # promedio exponencial de los pesos (M9)
@@ -996,6 +1100,10 @@ def parser():
     ap.add_argument("--sam", type=float, default=0.0, help="J3: radio ρ de Sharpness-Aware Minimization (Foret et al. 2021); 0 = sin SAM")
     ap.add_argument("--dann", type=float, default=0.0,
                     help="papers_2026 D.1: λ máximo de la inversión de gradiente (DANN, Ganin et al. 2016); 0 = sin DANN")
+    ap.add_argument("--resnet", type=int, default=0, choices=[0, 18, 34],
+                    help="it. 217: U-Net con codificador ResNet-18/34 preentrenado en ImageNet (0 = U-Net propia)")
+    ap.add_argument("--sin-preentreno", action="store_true", help="it. 217 (control): la misma ResNet con pesos al azar")
+    ap.add_argument("--lr-enc", type=float, default=1.0, help="it. 217: tasa del codificador = lr-enc · lr")
     ap.add_argument("--dann-objetivo", default="test", choices=["test", "val"],
                     help="dominio objetivo sin etiquetas: GFS del test (jul–ago) o el bloque val del fold (simulación)")
     ap.add_argument("--film-hora", action="store_true",
@@ -1080,6 +1188,9 @@ def main():
         assert not (a.plana or a.ncl or a.recurrente or a.cmixup or a.sam), \
             "--dann / --film-hora no se combinan con --plana, --ncl, --recurrente, --cmixup ni --sam"
         assert not (a.film_hora and a.fno), "--film-hora solo con la U-Net (DANN sí funciona con la FNO)"
+    if a.resnet:                                         # it. 217: la ResNet reemplaza a la U-Net propia
+        assert not (a.fno or a.plana or a.ncl or a.recurrente or a.film_hora or a.atencion or a.glob), \
+            "--resnet no se combina con --fno, --plana, --ncl, --recurrente, --film-hora, --atencion ni --glob"
     if a.film_hora:
         assert "hora" in feats, "--film-hora necesita el feature 'hora' en --feats"
     if a.dann:

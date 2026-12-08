@@ -16,13 +16,14 @@
 ## 1. Reglas duras del reto (bases v1.3; incumplirlas descalifica)
 - El modelo se entrena **solo con la data oficial de Kaggle**. Sin KFold aleatorio: la CV es temporal (F1/F2/F3 con 24 h de embargo).
 - El **producto usa el mismo modelo** (los mismos pesos) de Kaggle. El GFS de Open-Meteo (`app/gfs_forecast.py`) es **solo entrada**, nunca data para reentrenar. Una interfaz sobre datos de test **no es producto**.
+- **Aclaración escrita de la organización (7-dic, WhatsApp):** (1) **sí** se puede entrenar con el X de `test.npz` (adaptación de dominio, pseudo-etiquetas), siempre que se reproduzca desde el repo; (2) **sí** se puede usar el GFS de t+1 y t+2 para predecir t, pero el producto tiene que funcionar en las últimas horas del pronóstico, donde no hay t+1 (`indice_lag` en `experiments/datos.py` rellena con la hora más cercana); (3) **sí** se puede partir de los pesos de cualquier modelo público; la 7d prohíbe entrenar o ajustar con data que no sea la oficial.
 - Fechas: **8 dic 23:59 (Lima)**, cierre de Kaggle y entregables (A Kaggle · B repo público · C producto · D video ≤ 5 min). 10 dic, finalistas. 12 dic, final en la PUCP.
 - La rúbrica tiene 100 puntos: 35 modelo · **20 valor para el usuario** · **15 punta a punta** · 10 originalidad · 10 reproducibilidad · 10 video.
 
 ## 2. Estado real (verificado el 6-dic)
 | Pieza | Estado | Dónde |
 |---|---|---|
-| Modelo (Kaggle) | Mejor: ensamble #24 (U-Net, FNO y núcleos lineales), **LB público 0.52100**. #25 (0.52082) y #26 (0.52061) mejoraron la validación pero no el LB. El producto usa solo el miembro **t3c** (5 semillas), no el ensamble completo | `docs/modelo/HISTORIAL_LB.md`, `submissions/sub_24*.json` |
+| Modelo (Kaggle) | Mejor (7-dic): **#31, LB público 0.52250** (7.º): #24 + miembros sin relieve ni lugar (`t3sn` de 10 semillas, `nhw_lc4_sn`) + viento estirado con sondas. #25, #26 y #32 mejoraron la validación pero no el LB. El producto usa solo el miembro **t3c** (5 semillas), no el ensamble completo | `docs/modelo/HISTORIAL_LB.md`, `experiments/colas/armar_31.sh` |
 | Núcleo sin `data/` | **Hecho.** `predecir()` con contexto congelado; reproduce las predicciones de referencia (máx |Δ| 1.1·10⁻⁴). Latencia en CPU: 6.3 s para 72 h y 5 semillas, en una Mac | `app/nucleo.py`, `models/t3c_contexto.npz`, `experiments/logs/nucleo_verificar_congelado_refactor.txt`, `experiments/logs/p3_latencia.txt` |
 | Producto (punta a punta) | **Hecho en local.** GFS → núcleo → semáforo por zona → aviso. Generación en vivo con `POST /api/generar` | `app/producto.py`, `app/semaforo.py`, `app/reglas.py`, `app/avisos.py`, `app/api.py` |
 | Interfaz | «Mi zona» (agricultor, teléfono) verificada en 375 y 1440 px. Vista institucional con aprobación | `output/diseno/v2/mi-zona.html`, `output/diseno/v2/exploracion-ihc.html`, `experiments/logs/p4_mi_zona_check.txt` |

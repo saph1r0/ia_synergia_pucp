@@ -41,6 +41,8 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 | **30** | **#29 con `nhw_lc4` → `nhw_lc4_sn` (sin relieve ni lugar; it. 186)** (`sub_30`, `experiments/colas/armar_30.sh`, 7-12). b7 46 días +0.008032 vs +0.007615 del #29, los tres folds mejoran | **0.52232** | ✅ **mejor** (+0.00014 sobre el #29) |
 | **31** | **#30 con `t3sn` de 10 semillas (5–9 entrenadas en las laptops; it. 192)** (`sub_31`, `experiments/colas/armar_31.sh`, 7-12). b7 46 días +0.008265 vs +0.008032 del #30 (F1 y F2 mejoran, F3 igual) | **0.52250** | ✅ **mejor** (+0.00018 sobre el #30) |
 | 32 | #31 con la validación de `vesp` de 10 semillas (it. 203; el test no cambia, solo los pesos de U y V) (`sub_32`, `experiments/colas/armar_32.sh`, 7-12). b7 46 días +0.008384 vs +0.008265 del #31, los tres folds mejoran | 0.52236 | ❌ (−0.00014 frente al #31): mover solo pesos no se traslada |
+| 33 | Final B candidata: configuración de la it. 197 (α por hora a las 03, 09, 12, 18 y 21 UTC con α común, como el #26) con los miembros del #31 + viento estirado (`sub_f197`, `experiments/colas/armar_f197.sh`, 7-12). b7 46 días +0.008874 vs +0.008265 del #31 | 0.52209 | ❌ (−0.00041 frente al #31): cuarta vez que el α por hora de 09–21 UTC baja el público (#25, #26, #33); no sirve como final B |
+| 34 / 35 | Sondas de amplitud de T y RH (it. 221): #31 con T estirado λ = −0.04 (34) o RH estirado λ = −0.02 (35), `p1_estirar_viento.py sonda` | 0.52210 / 0.52200 | ❌ ambas bajan (−0.00040 / −0.00050): T ya está calibrada (λ* ≈ −0.001); RH pide acercarse a la climatología (λ* ≈ +0.03), sobre todo por un sesgo propio del público. No se aplica nada |
 
 ## Dónde está el detalle
 
