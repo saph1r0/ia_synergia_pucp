@@ -14,6 +14,7 @@ import { Icono } from "../lib/iconos.jsx";
 import { recurso } from "../lib/rutas.js";
 import { COLOR, M, FILAS, COLS, pintarDominio, posZona } from "../lib/lienzo.js";
 import { useMomento } from "../lib/kit.js";
+import Equipo from "../componentes/Equipo.jsx";
 import EstadoDatos from "../componentes/EstadoDatos.jsx";
 import Perfil from "../componentes/Perfil.jsx";
 import { usePaper } from "../lib/paper.js";
@@ -278,6 +279,9 @@ export default function Ficha() {
             </dl>
           </div>
         </section>
+
+        {/* 9 · El equipo: quiénes hicieron el producto, al final de la portada */}
+        <Equipo />
       </main>
 
       {/* 8 · La invitación y el pie, en la última pantalla, sobre un rastrojo quemado */}

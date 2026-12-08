@@ -476,6 +476,16 @@ html:has(.pg-ficha){background:#14100D;scrollbar-color:#3A2F27 #14100D}
   .seccion{min-height:calc(var(--h,1) * 100svh);display:flex;flex-direction:column;justify-content:center;padding:96px 0}
 }
 
+/* 9 · El equipo: fotos de integrantes (componentes/Equipo.jsx). Cuatro columnas, dos en el teléfono; el nombre va
+   debajo de cada foto como texto (no solo la imagen) */
+.equipo .equipo-lista{list-style:none;margin:56px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 24px}
+.equipo .equipo-item figure{margin:0}
+.equipo .equipo-foto{aspect-ratio:4/5;border-radius:var(--r);overflow:hidden;background:var(--superficie);box-shadow:0 0 0 1px var(--linea-2)}
+.equipo .equipo-foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.equipo figcaption{margin-top:14px;font-size:16px;line-height:1.35;font-weight:600;color:var(--tinta)}
+@media (max-width:980px){ .equipo .equipo-lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px} }
+@media (max-width:420px){ .equipo figcaption{font-size:15px} }
+
 /* 8 · Cierre y pie: la última pantalla */
 .f-cierre{position:relative;isolation:isolate;overflow:hidden;min-height:100svh;display:flex;border-top:0;padding:0;color:var(--tinta-2);font-size:14px}
 .f-cierre .f-cierre-envoltura{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:space-between;gap:48px;width:100%;padding-top:120px;padding-bottom:36px}

@@ -38,3 +38,9 @@ experiments.zip
 .claude/
 front/.impeccable/
 .DS_Store
+
+# Pitch de video: voces de muestra y salidas de audio/video (datos personales y binarios)
+voz_*.wav
+video_pitch/*.wav
+video_pitch/*.mp4
+video_pitch/*.openscreen
