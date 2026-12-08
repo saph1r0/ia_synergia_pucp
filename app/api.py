@@ -2,9 +2,12 @@
 Nina Willay · API (FastAPI) y servidor de la interfaz. Traduce HTTP a la lógica de app/avisos.py.
 
     python -m uvicorn app.api:app --port 8000     (desde la raíz del repositorio)
-    abrir http://127.0.0.1:8000/          (prototipo/: Ficha, Mi zona, Parte del día y Mapa vivo)
-          http://127.0.0.1:8000/diseno/   (output/diseno/v2/: maqueta IHC de Sophia, exploracion-ihc.html)
-          http://127.0.0.1:8000/v2/       (front/dist/: las mismas cuatro vistas en React; compilar con `npm run build` en front/)
+    abrir http://127.0.0.1:8000/          (front/dist/: front del pitch en React: Ficha, /mi-zona, /parte y /mapa;
+                                           compilar antes con `npm ci && npm run build` en front/)
+          http://127.0.0.1:8000/v1/       (prototipo/: la versión en HTML de las mismas cuatro vistas)
+          http://127.0.0.1:8000/diseno/exploracion-ihc.html   (output/diseno/v2/: maqueta IHC de Sophia)
+    Decisión del 8-dic (docs/producto/plan_integracion_react.md): React pasa de /v2/ a /, y prototipo/ de / a /v1/.
+    Si front/dist no está compilado, / sirve prototipo/ para que la app siga funcionando.
 
 Las reglas de docs/producto/acceptance.md (A2, A3) viven en app/reglas.py y se aplican en el servidor, no solo en la interfaz.
 """
@@ -14,7 +17,8 @@ import re
 import threading
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as ErrorHTTP
@@ -22,9 +26,9 @@ from starlette.exceptions import HTTPException as ErrorHTTP
 from app import almacen, avisos
 
 RAIZ = Path(__file__).resolve().parent.parent
-INTERFAZ = RAIZ / "prototipo"   # front del pitch (decisión del 7-dic): Ficha, Mi zona, Parte del día y Mapa vivo
+INTERFAZ = RAIZ / "prototipo"   # versión en HTML de las cuatro vistas, servida en /v1/ (en / hasta el 7-dic)
 MAQUETA = RAIZ / "output" / "diseno" / "v2"   # maqueta IHC de Sophia (6-dic), servida en /diseno/ con la misma API
-FRONT = RAIZ / "front" / "dist"   # front en React (rama feat/reestructuracion-react), servido en /v2/ con la misma API
+FRONT = RAIZ / "front" / "dist"   # front del pitch en React (decisión del 8-dic), servido en / con la misma API
 
 app = FastAPI(title="Nina Willay", version="0.3")
 _CANDADO_GENERAR = threading.Lock()
@@ -120,23 +124,45 @@ def historial():
 
 
 class _Aplicacion(StaticFiles):
-    """Archivos estáticos de una app de una sola página: una ruta que no es archivo (/v2/mi-zona) devuelve index.html."""
+    """Archivos estáticos de una app de una sola página: una ruta que no es archivo (/mi-zona) devuelve index.html."""
 
     async def get_response(self, path, scope):
         try:
             return await super().get_response(path, scope)
         except ErrorHTTP as e:
-            ultimo = path.rsplit("/", 1)[-1]
-            # Un recurso que falta sigue siendo 404; las páginas viejas (agricultor.html…) las redirige la app
-            if e.status_code != 404 or ("." in ultimo and not ultimo.endswith(".html")):
+            ruta = path.replace("\\", "/")   # en Windows, Starlette entrega la ruta con «\»
+            ultimo = ruta.rsplit("/", 1)[-1]
+            # Un recurso o una ruta de la API que falta sigue siendo 404; las páginas viejas (agricultor.html…) las redirige la app
+            if e.status_code != 404 or ruta.startswith("api/") or ("." in ultimo and not ultimo.endswith(".html")):
                 raise
             return await super().get_response("index.html", scope)
 
 
-# Las interfaces van al final para que las rutas /api tengan prioridad.
-if FRONT.exists():
-    app.mount("/v2", _Aplicacion(directory=FRONT, html=True), name="front")
+def _con_consulta(ruta: str, request: Request) -> str:
+    return ruta + (f"?{request.url.query}" if request.url.query else "")
+
+
+# Las direcciones del 7-dic (/v2/…) siguen sirviendo: llevan a la misma vista en /.
+@app.get("/v2", include_in_schema=False)
+@app.get("/v2/{resto:path}", include_in_schema=False)
+def _v2_a_raiz(request: Request, resto: str = ""):
+    # lstrip: /v2//otro-sitio.com no debe volverse «//otro-sitio.com», que el navegador abre como sitio externo
+    return RedirectResponse(_con_consulta("/" + resto.lstrip("/\\"), request), status_code=307)
+
+
+# Sin la barra final, el montaje de / se quedaría con estas rutas (y React las mandaría a la Ficha).
+@app.get("/v1", include_in_schema=False)
+@app.get("/diseno", include_in_schema=False)
+def _con_barra(request: Request):
+    return RedirectResponse(_con_consulta(request.url.path + "/", request), status_code=307)
+
+
+# Las interfaces van al final para que las rutas /api tengan prioridad; / va al último porque atrapa todo.
 if MAQUETA.exists():
     app.mount("/diseno", StaticFiles(directory=MAQUETA, html=True), name="maqueta")
 if INTERFAZ.exists():
-    app.mount("/", StaticFiles(directory=INTERFAZ, html=True), name="interfaz")
+    app.mount("/v1", StaticFiles(directory=INTERFAZ, html=True), name="prototipo")
+if FRONT.exists():
+    app.mount("/", _Aplicacion(directory=FRONT, html=True), name="front")
+elif INTERFAZ.exists():
+    app.mount("/", StaticFiles(directory=INTERFAZ, html=True), name="interfaz")   # sin compilar: prototipo/ también en /

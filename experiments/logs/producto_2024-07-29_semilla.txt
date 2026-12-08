@@ -1,0 +1,48 @@
+{
+  "fuente": "GFS histórico de Open-Meteo, 2024-07-28 a 2024-07-30",
+  "fecha_lima": "2024-07-29",
+  "fuera_de_temporada": false,
+  "latencia_s": {
+    "gfs": 26.85,
+    "nucleo": 1.3,
+    "horas": 72
+  },
+  "aviso": {
+    "Marcará": {
+      "texto": "Señal elevada en la lectura de 13 y 16 h",
+      "horas_señal": [
+        "2024-07-29 13:00",
+        "2024-07-29 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-29 10:00",
+        "2024-07-29 13:00",
+        "2024-07-29 16:00"
+      ]
+    },
+    "Carhuaz": {
+      "texto": "Señal elevada en la lectura de 13 y 16 h",
+      "horas_señal": [
+        "2024-07-29 13:00",
+        "2024-07-29 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-29 10:00",
+        "2024-07-29 13:00",
+        "2024-07-29 16:00"
+      ]
+    },
+    "Yungay": {
+      "texto": "Señal elevada en la lectura de 16 h",
+      "horas_señal": [
+        "2024-07-29 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-29 10:00",
+        "2024-07-29 13:00",
+        "2024-07-29 16:00"
+      ]
+    }
+  },
+  "ruta": "app/salidas/aviso_2024-07-29.json"
+}

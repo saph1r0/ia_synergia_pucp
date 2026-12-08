@@ -185,6 +185,8 @@ Pruebas automatizadas: `python -m pytest tests/ -v` (8 pasan; la puerta de equiv
 
 El historial de la API sigue diciendo «aprobado · simulado»: el envío por Telegram queda en `app/salidas/envios_telegram.jsonl` (sin el token), para no tocar el esquema compartido con Supabase antes de unir las ramas.
 
+**8-dic (rama `feat/reestructuracion-react`):** el enlace del mensaje pasa de `agricultor.html?zona=…` a `/mi-zona?zona=…&fecha=AAAA-MM-DD`, la vista de React que ahora se sirve en `/` (`test_F4_envia_el_texto_aprobado_una_sola_vez` lo revisa). Se corrigió además que esa fecha con guiones no se reconocía: el enlace abría la última fecha con aviso y no la del aviso (`fechaInicial` en `front/src/lib/nw.js` y `prototipo/comun.js`; `experiments/logs/front_react_raiz.txt`). El canal sigue siendo Telegram: WhatsApp y SMS no son gratis para este uso (`docs/producto/plan_integracion_react.md` §2).
+
 **Decisiones abiertas del equipo:**
 - **D1:** texto del nivel bajo; se usa «Sin señal elevada en estas lecturas».
 - **D2:** umbrales; todos los días de jul–ago tienen señal en algún distrito.

@@ -53,6 +53,7 @@ El núcleo es **el mismo modelo de Kaggle** (GFS → humedad, temperatura y vien
 - A las 18:00, **solo si** mañana hay peligro en el distrito: el texto del aviso + el enlace a «Mi zona».
 - **Demo:** bot de Telegram. **Siguiente paso:** WhatsApp Cloud API.
 - **Decisión del 7-dic (equipo):** el aviso le llega al agricultor por **tres canales a la vez: la app, SMS y WhatsApp**. Cuando la municipalidad firma el parte, sale por los tres; la brigada y el perifoneo se suman si los marca. El SMS lleva su propio texto corto (sin tildes, para caber en 160 caracteres del alfabeto GSM). En el front (`front/src/paginas/Parte.jsx`) el envío por los tres canales es **simulado**: falta un proveedor de SMS y una cuenta de WhatsApp Business (con plantilla aprobada por Meta) [POR CONTRATAR].
+- **Decisión del 8-dic:** el canal real de la demo **sigue siendo Telegram** (gratis y ya programado; falta el token). WhatsApp y SMS no son gratis para este uso: el aviso de las 18:00 sale sin que el agricultor haya escrito antes, y eso exige en WhatsApp una plantilla que Meta cobra por mensaje; ningún proveedor de SMS ofrece envío gratuito permanente a Perú, solo créditos de prueba. Detalle y fuentes en `docs/producto/plan_integracion_react.md` §2.
 
 ### Reglas que valen para todas las funciones
 - Color + palabra + ícono (nunca solo color); botones ≥ 48 px; texto ≥ 16 px.

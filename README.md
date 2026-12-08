@@ -21,7 +21,8 @@ El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global
 | `app/api.py` | Capa HTTP (FastAPI): aviso, generación en vivo, inicio de sesión del operador, aprobación e historial. Sirve la interfaz. |
 | `app/almacen.py` | Guarda avisos en SQLite (por defecto) o en Supabase (con `SUPABASE_URL` y `SUPABASE_SERVICE_KEY`). |
 | `app/canal_telegram.py` | Mensaje diario (F4): envía por Telegram el aviso ya aprobado, con enlace a Mi zona. Sin token solo lo muestra. |
-| `prototipo/` | Interfaz del pitch: Ficha (`index.html`), Mi zona (`agricultor.html`, teléfono), Parte del día (`municipalidad.html`) y Mapa vivo (`mapa.html`). |
+| `front/` | Interfaz del pitch en React, servida en `/`: Ficha, Mi zona (`/mi-zona`, teléfono), Parte del día (`/parte`) y Mapa vivo (`/mapa`). Lee la misma API. |
+| `prototipo/` | Las mismas cuatro vistas en HTML, servidas en `/v1/` (`index.html`, `agricultor.html`, `municipalidad.html`, `mapa.html`). |
 | `output/diseno/v2/` | Maqueta IHC: `exploracion-ihc.html` (institucional) y `mi-zona.html`. La API la sirve en `/diseno/`. |
 | `models/` | Pesos de las 5 semillas de t3c y el contexto congelado. |
 | `supabase/migrations/` | Esquema para Supabase (Postgres). **Aún no aplicado.** |
@@ -37,19 +38,23 @@ Requisitos: Python 3.10 y unos 2 GB de disco (torch CPU). Desde la raíz del rep
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-# 1) Generar el aviso de un día histórico (descarga el GFS de Open-Meteo, ~30 s)
-python app/producto.py --fecha 2024-07-15
+# 1) Los avisos del 15 y el 29 de julio de 2024 ya vienen en app/salidas/. Para otro día (descarga el GFS de Open-Meteo, ~30 s):
+python app/producto.py --fecha 2024-07-16
 
-# 2) Levantar la API y la interfaz
+# 2) Compilar el front en React (Node 22). Sin este paso, / muestra la versión en HTML de prototipo/
+cd front && npm ci && npm run build && cd ..
+
+# 3) Levantar la API y la interfaz
 python -m uvicorn app.api:app --port 8000
 ```
 
 Abrir en el navegador:
 
 - `http://127.0.0.1:8000/` · Ficha del producto (entrada del pitch).
-- `http://127.0.0.1:8000/agricultor.html` · Mi zona, vista del agricultor (teléfono).
-- `http://127.0.0.1:8000/municipalidad.html` · Parte del día, con el aviso y la aprobación.
-- `http://127.0.0.1:8000/mapa.html` · Mapa vivo: GFS frente al modelo.
+- `http://127.0.0.1:8000/mi-zona` · Mi zona, vista del agricultor (teléfono).
+- `http://127.0.0.1:8000/parte` · Parte del día, con el aviso y la aprobación.
+- `http://127.0.0.1:8000/mapa` · Mapa vivo: GFS frente al modelo.
+- `http://127.0.0.1:8000/v1/` · las mismas vistas en HTML (`prototipo/`). Las direcciones viejas (`/agricultor.html`, `/municipalidad.html`, `/mapa.html`, `/v2/…`) llevan a la vista nueva.
 - `http://127.0.0.1:8000/diseno/exploracion-ihc.html` · maqueta IHC (vista institucional alternativa).
 
 Verificar el núcleo y las pruebas:

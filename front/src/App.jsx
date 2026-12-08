@@ -28,6 +28,9 @@ export default function App() {
     const u = new URL(a.href, location.href);
     if (u.origin !== location.origin || !(u.pathname + "/").startsWith(BASE)) return;
     const ruta = u.pathname.slice(BASE.length - 1) || "/";
+    /* Solo las cuatro vistas (y sus direcciones viejas) navegan dentro de la app: /v1/, /diseno/, /api y archivos
+       como creditos.html los abre el navegador. Con la app en /, todo el sitio comparte el prefijo. */
+    if (!VISTAS.some(v => v.ruta === ruta || "/" + v.vieja === ruta)) return;
     if (ruta === loc.pathname && u.search === loc.search) return;   // mismo lugar (o solo un ancla): que lo maneje el navegador
     e.preventDefault();
     startTransition(() => { addTransitionType("pagina"); navegar(ruta + u.search + u.hash); });

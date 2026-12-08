@@ -163,6 +163,16 @@ def test_fecha_sin_aviso_responde_404(cliente):
     assert cliente.get("/api/aviso?fecha=2024-07-01").status_code == 404
 
 
+def test_rutas_del_front_8_dic(cliente):
+    """React en / (o prototipo/ si no está compilado), prototipo/ en /v1/; /v2/… redirige sin salir del sitio."""
+    r = cliente.get("/v2//otro-sitio.com", follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "/otro-sitio.com"
+    r = cliente.get("/v2/parte?fecha=20240729", follow_redirects=False)
+    assert r.headers["location"] == "/parte?fecha=20240729"
+    assert cliente.get("/api/noexiste").status_code == 404   # una ruta de la API que falta no devuelve la app
+    assert cliente.get("/v1/agricultor.html").status_code == 200
+
+
 def test_A2_el_servidor_rechaza_un_distrito_sin_senal(cliente, tmp_path, monkeypatch):
     """Ningún aviso real de jul-ago 2024 tiene un distrito sin señal (riesgo D2), así que se prueba la regla con una
     copia del aviso del 2024-07-15 en una carpeta temporal donde Yungay queda sin horas de señal. Dato de prueba, no del modelo."""
@@ -216,7 +226,7 @@ def test_F4_envia_el_texto_aprobado_una_sola_vez(canal, monkeypatch):
     almacen.guardar_aprobacion("2024-07-15", ["Marcará"], texto, "app/salidas/aviso_2024-07-15.json", None)
     p = ct.preparar("2024-07-15")
     assert p["estado"] == "listo" and p["texto"].startswith(texto)
-    assert "agricultor.html?zona=Marcar%C3%A1&fecha=2024-07-15" in p["texto"]
+    assert "/mi-zona?zona=Marcar%C3%A1&fecha=2024-07-15" in p["texto"]
     assert ct.enviar("2024-07-15")["estado"] == "sin_configurar" and not llamadas   # sin token no sale nada
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token-de-prueba")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "123")

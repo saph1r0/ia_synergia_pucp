@@ -5,7 +5,7 @@ export const VISTAS = [
   { ruta: "/parte", nombre: "Parte del día", clase: "pg-vista pg-parte", vieja: "municipalidad.html" },
   { ruta: "/mapa", nombre: "Mapa vivo", clase: "pg-vista pg-mapa", vieja: "mapa.html" },
 ];
-export const BASE = import.meta.env.BASE_URL;            // "/v2/"
-export const recurso = p => BASE + p.replace(/^\//, "");  // marca/simbolo.svg → /v2/marca/simbolo.svg
+export const BASE = import.meta.env.BASE_URL;            // "/" (hasta el 7-dic, "/v2/")
+export const recurso = p => BASE + p.replace(/^\//, "");  // marca/simbolo.svg → /marca/simbolo.svg
 /* Dentro del aparato (iframe): ?marco=telefono|laptop */
 export const marcoActual = () => { const m = new URLSearchParams(location.search).get("marco"); return m === "telefono" || m === "laptop" ? m : null; };

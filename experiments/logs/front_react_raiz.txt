@@ -1,0 +1,40 @@
+Nina Willay · React en / y prototipo/ en /v1/ · pruebas del 8-dic-2026 (madrugada), Windows 11, Python 3.13.7 (.venv), Node 22.19
+Rama: feat/reestructuracion-react. Plan: docs/producto/plan_integracion_react.md
+
+== Avisos de base regenerados (python app/producto.py --fecha …; logs producto_2024-07-15_semilla.txt y producto_2024-07-29_semilla.txt)
+2024-07-15  señal igual a la corrida anterior (experiments/logs/producto_2024-07-15.txt): True · latencia gfs 30.70 s, núcleo 1.24 s, 72 h
+            Marcará, Carhuaz y Yungay: lectura de 16 h
+2024-07-29  señal igual a la corrida anterior (experiments/logs/producto_2024-07-29.txt): True · latencia gfs 26.85 s, núcleo 1.30 s, 72 h
+            Marcará y Carhuaz: 13 y 16 h · Yungay: 16 h
+Se guardan en el repo con git add -f (app/salidas/ está en .gitignore): el Dockerfile y deploy/construir_space.sh los copian.
+
+== Compilación (front/: npm ci && npm run build)
+OK, base "/". Paquete principal 930 kB (200 kB gzip); paper aparte 2.2 MB (241 kB gzip). Aviso de tamaño > 900 kB: ya existía (915 kB el 7-dic).
+
+== Rutas (uvicorn app.api:app --port 8013; curl)
+200 /api/salud → {"ok":true,"avisos_disponibles":["2024-07-15","2024-07-29"]}
+200 /api/aviso?fecha=2024-07-29
+404 /api/noexiste            (antes del arreglo devolvía la app con 200: en Windows Starlette entrega la ruta con «\»)
+200 /  /mi-zona  /mi-zona?zona=Marcará&fecha=2024-07-29  /parte  /mapa  /agricultor.html?zona=Yungay   (index.html de React)
+200 /creditos.html  /marca/icono-app.svg
+404 /nada.js  /assets/no.js  (un recurso que falta sigue siendo 404)
+307 /v1 → /v1/ · 200 /v1/  /v1/agricultor.html  /v1/municipalidad.html  /v1/datos/semaforo.json
+307 /diseno → /diseno/ · 200 /diseno/exploracion-ihc.html
+307 /v2 → / · /v2/ → / · /v2/parte?fecha=20240729 → /parte?fecha=20240729
+
+== Vistas ejecutadas en Edge sin ventana (--headless=new --virtual-time-budget=12000 --dump-dom)
+/mi-zona?marco=telefono&zona=Marcará&fecha=2024-07-15   → «lunes 15 de julio de 2024»; origen: «GFS histórico de Open-Meteo, 2024-07-14 a 2024-07-16» (salida del producto, no el archivo 2024)
+/mi-zona?marco=telefono&zona=Marcará&fecha=20240729     → «lunes 29 de julio de 2024»
+/parte?marco=laptop&fecha=20240715                      → «lunes 15 de julio de 2024»; origen del producto; historial «en este navegador y en el servidor (app/salidas/nina…»
+/v1/agricultor.html?zona=Marcará&fecha=2024-07-15       → «lunes 15 de julio de 2024»
+La fecha con guiones (AAAA-MM-DD, la que pone el enlace de Telegram) abre ese día. Antes del arreglo de fechaInicial (por lectura del código, no se midió), en las dos versiones,
+caía a la última fecha con aviso del producto (29-jul).
+No se probaron aquí: transiciones, clics ni el tamaño de 390 px (siguen como en front_react_pruebas.txt del 7-dic).
+
+== Pruebas de aceptación (.venv/Scripts/python.exe -m pytest tests/ -m "not lenta" -q)
+14 passed, 1 skipped, 3 deselected (con test_rutas_del_front_8_dic: /v2//otro-sitio.com no sale del sitio). test_F4 revisa ahora el enlace /mi-zona?zona=Marcar%C3%A1&fecha=2024-07-15.
+
+== Carpeta del Space (bash deploy/construir_space.sh <scratchpad>/space_prueba)
+OK, 81 MB. front/ sin node_modules ni dist; app/salidas con los dos avisos.
+Primera etapa de la imagen repetida a mano en esa carpeta: npm ci (27 paquetes) y npm run build → OK.
+Docker no está instalado en esta máquina: la imagen completa con las rutas nuevas NO se construyó. Repetir docker build antes de subir.

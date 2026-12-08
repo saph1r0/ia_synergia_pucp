@@ -88,6 +88,7 @@
     return [...set].sort();
   }
   function fechaInicial(fechas, pedida) {
+    pedida = (pedida || "").replace(/-/g, "");   // el enlace del canal trae AAAA-MM-DD; aquí se usa AAAAMMDD
     if (fechas.includes(pedida)) return pedida;
     const vivas = fechas.filter(f => API.meta[f]);
     if (vivas.length) return vivas[vivas.length - 1];

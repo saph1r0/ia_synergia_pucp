@@ -8,6 +8,8 @@
 
 > **Actualización de front, 7-dic:** para el pitch, el front es `prototipo/` (Ficha, Mi zona, Parte del día, Mapa vivo) sobre el backend de `app/`. Lee la inferencia real por `/api/aviso` y cumple 32 de 33 casos de `docs/producto/acceptance.md` §7 (falta E1, con personas). La maqueta IHC sigue disponible en `/diseno/exploracion-ihc.html`. Ver la nota del 7-dic en `docs/producto/ESTADO_DISENO.md`.
 
+> **Actualización de front, 8-dic:** el front del pitch pasa a ser **React (`front/`) en `/`**; `prototipo/` queda en `/v1/` y las direcciones viejas (`/agricultor.html`, `/v2/…`) llevan a la vista nueva. Despliegue **sin Supabase** (SQLite). Canal real: **Telegram** (WhatsApp y SMS no son gratis para avisos que salen sin que el agricultor escriba primero). Plan y estado: `docs/producto/plan_integracion_react.md`.
+
 ## 0. Cómo trabajar (obligatorio)
 1. **Explicar en lenguaje claro.** Cada término técnico (RMSE, U-Net, GFS, WRF, FFWI…) se explica en una frase sencilla la primera vez.
 2. **Cero datos inventados.** Toda cifra del repo lleva su ruta. Toda cifra externa lleva su fuente. Lo no comprobado se marca **[SUPUESTO]** o **[POR VERIFICAR]**. Si falta un dato, se pregunta.
@@ -27,11 +29,11 @@
 | Modelo (Kaggle) | Ensamble #24 (U-Net, FNO y núcleos lineales). **LB público 0.52100**. El producto usa solo el miembro **t3c** (5 semillas), no el ensamble completo | `docs/modelo/HISTORIAL_LB.md`, `submissions/sub_24*.json` |
 | Núcleo sin `data/` | **Hecho.** `predecir()` con contexto congelado; reproduce las predicciones de referencia (máx |Δ| 1.1·10⁻⁴). Latencia en CPU: 6.3 s para 72 h y 5 semillas, en una Mac | `app/nucleo.py`, `models/t3c_contexto.npz`, `experiments/logs/nucleo_verificar_congelado_refactor.txt`, `experiments/logs/p3_latencia.txt` |
 | Producto (punta a punta) | **Hecho en local.** GFS → núcleo → semáforo por zona → aviso. Generación en vivo con `POST /api/generar` | `app/producto.py`, `app/semaforo.py`, `app/reglas.py`, `app/avisos.py`, `app/api.py` |
-| Interfaz (pitch) | `prototipo/`: Ficha, Mi zona (375 y 1440 px), Parte del día con aprobación y Mapa vivo, servidos por la API en `/` | `prototipo/`, `docs/producto/acceptance.md` §7, `experiments/logs/front_pruebas_navegador.txt` |
+| Interfaz (pitch) | **8-dic:** `front/` (React) en `/`: Ficha, `/mi-zona`, `/parte` y `/mapa`, leyendo la API. `prototipo/` (HTML, revisado en acceptance §7) en `/v1/`. Faltan en React: generar en vivo, aprobación completa y envío (plan de integración, P0–P1) | `front/`, `prototipo/`, `docs/producto/plan_integracion_react.md`, `experiments/logs/front_react_raiz.txt` |
 | Interfaz (maqueta IHC) | Vista institucional alternativa y su Mi zona, servidas en `/diseno/` | `output/diseno/v2/`, `experiments/logs/p4_mi_zona_check.txt` |
-| Canal (F4) | Bot de Telegram en modo prueba: envía solo lo aprobado, revalida A2/A3 y no duplica. **Falta el token** | `app/canal_telegram.py`, `experiments/logs/f4_telegram_prueba.txt` |
+| Canal (F4) | Bot de Telegram en modo prueba: envía solo lo aprobado, revalida A2/A3 y no duplica; el enlace abre `/mi-zona`. **Falta el token**. WhatsApp y SMS siguen simulados: no son gratis (8-dic) | `app/canal_telegram.py`, `experiments/logs/f4_telegram_prueba.txt`, `docs/producto/plan_integracion_react.md` §2 |
 | Base de datos | Supabase **local**: migración aplicada, RLS activa, prueba de operador pasa. Sin Supabase configurado usa SQLite | `supabase/migrations/20261206180500_init.sql`, `app/almacen.py`, `experiments/logs/p6_operador_supabase.txt` |
-| Despliegue | **Pendiente**: falta el token de Hugging Face y el nombre del Space. Imagen Docker construida y probada en local; el 7-dic, con `prototipo/` en `/` y la maqueta en `/diseno/` (`experiments/logs/docker_imagen_prueba.txt`) | `Dockerfile`, `deploy/construir_space.sh` |
+| Despliegue | **Pendiente**: falta el token de Hugging Face y el nombre del Space. Imagen Docker probada en local el 7-dic (`experiments/logs/docker_imagen_prueba.txt`). 8-dic: el script del Space ya copia `front/` y los avisos de base están en el repo; la imagen con las rutas nuevas **no se ha probado en Docker** | `Dockerfile`, `deploy/construir_space.sh` |
 | Supabase remoto | **Pendiente**: falta `npx supabase login` y el *project ref* | — |
 | Evidencia de decisión (incendios) | Semáforo FFWI que compara GFS, modelo y WRF en junio de 2024: dominio y zonas piloto (ver §3) | `experiments/p2_zonas_piloto.py` → `experiments/logs/p2_zonas_piloto.txt` |
 | Señal en jul–ago (sin calibrar, D2) | 46.5 % en Marcará · 45.5 % en Carhuaz · 36.4 % en Yungay | `experiments/p5_senal_julio_agosto.py` → `experiments/logs/p5_senal_julio_agosto.txt` |
@@ -71,6 +73,7 @@
 |---|---|
 | **`docs/producto/plan.md`** | Qué hace la app, quién la usa, las funciones del MVP, las fases y la aceptación (fuente de verdad) |
 | **`docs/producto/abordaje-problema-friccion-venta.md`** | El problema específico, los usuarios, qué nos diferencia, interfaces sin fricción y la venta económica y social |
+| **`docs/producto/plan_integracion_react.md`** | Plan de acción para conectar el backend de `app/` con el front en React: decisiones, lo hecho y lo que falta |
 | `prototipo/` · `docs/producto/DESIGN.md` · `docs/producto/PRODUCT.md` | Prototipo HTML clicable (Mi zona, Parte del día, Mapa vivo), su sistema visual «Hoja técnica» (NW-1) y el resumen del producto para el diseño |
 | `docs/producto/interfaz-virtual-telefono-laptop.md` · `docs/producto/propuestas-producto-interfaz-incendios.md` · `docs/producto/usuarios-incendios-beneficio.md` | Bocetos, banco de ideas y beneficio por usuario (antecedentes del plan) |
 | `docs/producto/RESUMEN-feat-soph123.md` | Qué se hizo en la rama `feat/soph123` |

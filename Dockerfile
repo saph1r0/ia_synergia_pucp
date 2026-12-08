@@ -1,6 +1,7 @@
 # Nina Willay · imagen para el host (Hugging Face Spaces con SDK Docker, puerto 7860).
 # Probada en local el 7-dic-2026 (Linux, CPU): ambos fronts, la API y un aviso generado con GFS real (experiments/logs/docker_imagen_prueba.txt).
-# Etapa 1: compila el front en React (front/ → front/dist), servido en /v2/. Usa los mismos datos que prototipo/.
+# El cambio de rutas del 8-dic (React en /, prototipo/ en /v1/) no se ha probado en Docker: la máquina donde se hizo no tiene Docker.
+# Etapa 1: compila el front en React (front/ → front/dist), servido en / desde el 8-dic. Usa los mismos datos que prototipo/.
 FROM node:22-slim AS front
 WORKDIR /src
 COPY front/package.json front/package-lock.json front/
@@ -22,10 +23,10 @@ COPY app/ app/
 COPY experiments/datos.py experiments/m7_unet_residual.py experiments/fase2_validacion.py experiments/
 COPY models/f_t3c_s0.pt models/f_t3c_s1.pt models/f_t3c_s2.pt models/f_t3c_s3.pt models/f_t3c_s4.pt models/t3c_contexto.npz models/
 COPY app/salidas/aviso_2024-07-15.json app/salidas/aviso_2024-07-29.json app/salidas/
-# Front del pitch en /, maqueta IHC en /diseno/ y front en React en /v2/ (app/api.py)
+# Versión en HTML (prototipo/) en /v1/ y maqueta IHC en /diseno/ (app/api.py)
 COPY prototipo/ prototipo/
 COPY output/diseno/v2/ output/diseno/v2/
-# Front en React en /v2/ (solo el resultado compilado; ni Node ni node_modules llegan a esta imagen)
+# Front del pitch en React, en / (solo el resultado compilado; ni Node ni node_modules llegan a esta imagen)
 COPY --from=front /src/front/dist/ front/dist/
 # Hugging Face ejecuta el contenedor con un usuario sin privilegios: la BD local y los avisos necesitan escritura
 RUN mkdir -p app/salidas && chmod -R 777 app/salidas

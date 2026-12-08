@@ -54,9 +54,10 @@ def aprobado_de(fecha: str) -> dict | None:
 
 
 def mensaje(aprobado: dict, enlace_base: str = ENLACE_DEFECTO) -> str:
-    """Texto aprobado por la municipalidad, tal cual (la IA no lo cambia), más un enlace a Mi zona por distrito."""
+    """Texto aprobado por la municipalidad, tal cual (la IA no lo cambia), más un enlace a Mi zona por distrito.
+    El enlace va a /mi-zona del front en React (en / desde el 8-dic); /agricultor.html sigue llevando a la misma vista."""
     f = aprobado["fecha_lima"]
-    enlaces = "\n".join(f"• {d}: {enlace_base.rstrip('/')}/agricultor.html?zona={quote(d)}&fecha={f}"
+    enlaces = "\n".join(f"• {d}: {enlace_base.rstrip('/')}/mi-zona?zona={quote(d)}&fecha={f}"
                         for d in aprobado["distritos"])
     return f"{aprobado['texto']}\n\nAviso del {f}. Mira tu zona:\n{enlaces}"
 

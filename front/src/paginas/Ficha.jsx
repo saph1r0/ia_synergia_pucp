@@ -418,7 +418,7 @@ function EnVivo() {
     <div className="vivo-caja" aria-live="polite">
       <p className="vivo-off"><b>Esta página se abrió sin el servidor de avisos</b>, así que muestra el archivo de validación de 2024. Para la corrida en vivo, desde la raíz del repositorio:</p>
       <pre className="vivo-cmd"><code>{"python app/producto.py --fecha 2024-07-29   # o sin --fecha: pronóstico de hoy\npython -m uvicorn app.api:app --port 8000"}</code></pre>
-      <p className="vivo-off">Luego abre <code>http://127.0.0.1:8000/v2/</code>. En diciembre el aviso sale marcado «fuera de temporada»: el modelo se entrenó con febrero a junio.</p>
+      <p className="vivo-off">Luego abre <code>http://127.0.0.1:8000/</code>. En diciembre el aviso sale marcado «fuera de temporada»: el modelo se entrenó con febrero a junio.</p>
     </div>
   );
   const f = vivas[vivas.length - 1], mt = NW.API.meta[f];

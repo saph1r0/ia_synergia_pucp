@@ -17,13 +17,18 @@ cp experiments/datos.py experiments/m7_unet_residual.py experiments/fase2_valida
    "$DEST/experiments/"
 # Pesos (5 semillas, ~72 MB) y contexto congelado (~0.01 MB)
 mkdir -p "$DEST/models" && cp models/f_t3c_s?.pt models/t3c_contexto.npz "$DEST/models/"
-# Interfaz: front del pitch (prototipo/) y maqueta IHC (output/diseno/v2/)
+# Interfaz: front del pitch en React (front/, en /), su versión en HTML (prototipo/, en /v1/) y la maqueta IHC (output/diseno/v2/)
+# front/ va sin node_modules ni dist: la primera etapa del Dockerfile los instala y compila (npm ci && npm run build).
+mkdir -p "$DEST/front" && tar -C front --exclude=./node_modules --exclude=./dist -cf - . | tar -C "$DEST/front" -xf -
 cp -r prototipo "$DEST/"
 cp -r output/diseno/v2 "$DEST/output_diseno_v2_tmp" && mkdir -p "$DEST/output/diseno" && mv "$DEST/output_diseno_v2_tmp" "$DEST/output/diseno/v2"
-cp Dockerfile requirements.txt "$DEST/"
+cp Dockerfile .dockerignore requirements.txt "$DEST/"
 
-# El Dockerfile copia de experiments/ y output/: se valida que existan todos sus orígenes
+# El Dockerfile copia de experiments/, front/ y output/: se valida que existan todos sus orígenes
 for f in datos.py m7_unet_residual.py; do test -f "$DEST/experiments/$f"; done
+for f in package.json package-lock.json vite.config.js index.html; do test -f "$DEST/front/$f"; done
+test -f "$DEST/prototipo/datos/semaforo.json"   # el front en React lo importa al compilar
+if [ -d "$DEST/front/node_modules" ] || [ -d "$DEST/front/dist" ]; then echo "ERROR: front/ lleva node_modules o dist" >&2; exit 1; fi
 
 # README de Space: encabezado YAML obligatorio y texto del producto
 {

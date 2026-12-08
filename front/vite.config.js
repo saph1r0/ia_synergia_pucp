@@ -1,5 +1,5 @@
 /* Nina Willay · front en React.
-   - Se sirve en /v2/ desde app/api.py (prototipo/ sigue en /). En desarrollo, /api va al backend si está en :8000.
+   - Se sirve en / desde app/api.py (decisión del 8-dic; prototipo/ pasó a /v1/). En desarrollo, /api va al backend si está en :8000.
    - Datos: los mismos archivos que prototipo/ (generados por experiments/): semaforo.json se importa; paper.js
      (2.2 MB) se convierte en un módulo aparte que solo se descarga cuando una vista lo pide.
    - Estilos: cada hoja de prototipo/ se aplicaba a una sola página; aquí todas viven juntas, así que cada una
@@ -60,7 +60,7 @@ const sinBackend = () => ({
 });
 
 export default defineConfig({
-  base: "/v2/",
+  base: "/",
   plugins: [react(), paper(), sinBackend()],
   css: { postcss: { plugins: [alcance()] } },
   server: {

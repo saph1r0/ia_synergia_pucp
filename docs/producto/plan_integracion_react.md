@@ -1,0 +1,69 @@
+# docs/producto/plan_integracion_react.md · Nina Willay · el backend de `app/` en el front en React
+
+**Rama:** `feat/reestructuracion-react` · **Creado:** 8-dic-2026 · **Cierre de entregables:** 8-dic-2026, 23:59 (Lima)
+**Parte de:** `docs/producto/plan.md` §7, fases 4 (construcción) y 5 (despliegue), y `docs/producto/acceptance.md`.
+
+> El front en React (`front/`) es una copia de `prototipo/` hecha con React y Vite (Vite es la herramienta que compila el código a archivos estáticos). Lee la misma API que `prototipo/` (`front/src/lib/nw.js` copia a `prototipo/comun.js`). Este plan dice qué falta para que use **todo** el backend y cómo se despliega.
+
+## 1. Decisiones del 8-dic
+
+| Decisión | Qué se hizo | Evidencia |
+|---|---|---|
+| **React es el front del pitch, en `/`** | `prototipo/` pasa a `/v1/`. Las direcciones viejas siguen funcionando: `/agricultor.html` abre `/mi-zona`, `/municipalidad.html` abre `/parte`, `/mapa.html` abre `/mapa`, y `/v2/…` redirige a `/…`. Si `front/dist` no está compilado, `/` sirve `prototipo/` | `app/api.py`, `front/vite.config.js` (`base: "/"`), `experiments/logs/front_react_raiz.txt` |
+| **Sin Supabase para el 8-dic** | El despliegue usa SQLite (`app/salidas/nina.sqlite`). No hace falta pantalla de inicio de sesión | `app/almacen.py` (sin `SUPABASE_URL`, usa SQLite) |
+| **Los dos avisos de base van en el repo** | `aviso_2024-07-15.json` y `aviso_2024-07-29.json` se regeneraron con GFS real y el núcleo t3c, y se guardaron con `git add -f`, porque `app/salidas/` está en `.gitignore`. Dan **la misma señal** que las corridas anteriores | `experiments/logs/producto_2024-07-15_semilla.txt`, `producto_2024-07-29_semilla.txt`, `front_react_raiz.txt` |
+| **El canal real sigue siendo Telegram** | WhatsApp y SMS no son gratis para este uso (ver §2). En el front siguen como canales simulados | `docs/producto/plan.md` §4 F4 |
+
+## 2. Por qué el canal sigue en Telegram
+
+Regla del equipo: pasar a SMS o WhatsApp **solo si es gratis**; si no, quedarse en Telegram.
+
+- **WhatsApp (Cloud API de Meta).** El aviso de las 18:00 le llega al agricultor sin que él haya escrito antes. Para eso, Meta exige una **plantilla** aprobada (un texto modelo revisado por Meta): *«If it is not open, businesses can only send template messages to reach out to users»*. Los mensajes libres solo caben en la «ventana de atención» de 24 h que se abre cuando el usuario escribe ([precios de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)). Las plantillas se cobran por mensaje. Para Perú, una fuente externa daba USD 0.0230 por plantilla de utilidad desde el 1-ene-2026 ([ManyChat](https://help.manychat.com/hc/en-us/articles/14281380243740)), y otra reporta una subida desde el 1-oct-2026 ([Gupshup](https://partner-docs.gupshup.io/changelog/october-2026)) **[POR VERIFICAR con la tabla de tarifas de Meta]**.
+  - Hay dos casos gratis, pero ninguno sirve para el producto:
+    - El **número de prueba**, que llega a un máximo de 5 destinatarios registrados ([guía de inicio de Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started); el límite y la gratuidad salen del resumen de un buscador y no se encontraron en la lectura directa de la página **[POR VERIFICAR]**).
+    - Las **respuestas** dentro de la ventana de 24 h, con 1 000 mensajes de servicio gratis al mes por número, según la página de precios.
+- **SMS.** No hay envío gratuito permanente a Perú, solo créditos de prueba. Por ejemplo, la cuenta de prueba de Twilio solo envía a números verificados y vence ([Twilio](https://www.twilio.com/docs/usage/trials)), y Textbelt da 1 SMS gratis al día ([Textbelt](https://textbelt.com/)).
+- **Telegram.** La Bot API no cobra por mensaje y el canal ya está programado y probado sin red (`app/canal_telegram.py`, `test_F4_*`). **Falta el token** (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` en `.env`).
+
+**Cómo se cuenta en el pitch:** Telegram es el canal de la demo. WhatsApp y SMS son el canal a escala, con un costo por mensaje que paga la municipalidad. Ese costo va a la venta (`docs/producto/abordaje-problema-friccion-venta.md`) cuando se confirme la tarifa.
+
+## 3. Hecho el 8-dic
+
+| # | Qué | Archivos | Comprobación |
+|---|---|---|---|
+| H1 | React en `/`, `prototipo/` en `/v1/`, redirecciones de `/v2/…` y de `/v1`, `/diseno` sin barra final | `app/api.py`, `front/vite.config.js`, `front/index.html`, `front/src/lib/rutas.js`, `Dockerfile` | `front_react_raiz.txt`: todas las rutas probadas dan el código esperado (200, 307 o 404) |
+| H2 | Dentro de React, un clic solo navega sin recargar si va a una de las cuatro vistas. `/v1/`, `/diseno/`, `/api` y `creditos.html` los abre el navegador. Por lectura del código, antes un clic en «Fotos de referencia» llevaba a la Ficha | `front/src/App.jsx` | Revisión de código; falta el clic en un navegador |
+| H3 | Una ruta de la API que no existe responde 404, y no la app con 200 (en Windows, Starlette entrega la ruta con `\`) | `app/api.py` (`_Aplicacion`) | `/api/noexiste` → 404 |
+| H4 | La fecha `AAAA-MM-DD` de un enlace abre ese día. Antes abría la última fecha con aviso, en las dos versiones | `front/src/lib/nw.js`, `prototipo/comun.js` (`fechaInicial`) | Edge sin ventana: `fecha=2024-07-15` → «lunes 15 de julio de 2024» |
+| H5 | El enlace del mensaje de Telegram abre `/mi-zona?zona=…&fecha=…` | `app/canal_telegram.py`, `tests/test_aceptacion.py` | `pytest -m "not lenta"`: 14 pasan, 1 se salta |
+| H6 | El script del Space copia `front/` sin `node_modules` ni `dist`, más `.dockerignore`, y valida que estén | `deploy/construir_space.sh` | Carpeta armada (81 MB); `npm ci && npm run build` dentro de ella → OK |
+| H7 | Avisos de base en el repo | `app/salidas/aviso_2024-07-{15,29}.json` | `/api/salud` → las 2 fechas; React muestra «GFS histórico de Open-Meteo…» y no el archivo 2024 |
+| H8 | Documentación de rutas y canal | `README.md` (rutas y pasos de compilación), `CLAUDE.md` §2, `docs/producto/plan.md` F4, `docs/producto/acceptance.md` §7.5 | — |
+
+**No probado:** la imagen Docker completa con las rutas nuevas, porque esta máquina no tiene Docker. Tampoco se probaron los clics ni las transiciones en el navegador después del cambio de base.
+
+## 4. Lo que falta
+
+### P0 · Antes del cierre del 8-dic: punta a punta visible en React
+
+| # | Qué | Archivos | Se da por hecho cuando |
+|---|---|---|---|
+| 1 | **Datos que se pueden recargar.** Hoy `nw.js` pide los avisos una vez al abrir (`preparado`), guarda una caché que nunca se borra (`diasZona`) y las vistas listan las fechas una sola vez (`useMemo(..., [])`). Hace falta `recargar()`, que borre la caché y vuelva a pedir los avisos, y un hook `useDatos()` (con `useSyncExternalStore` y un contador de versión) para que las vistas se redibujen | `front/src/lib/nw.js`, `Parte.jsx`, `MiZona.jsx`, `Ficha.jsx` | Un aviso nuevo aparece sin recargar la página |
+| 2 | **Botón «Pedir el pronóstico con GFS real»** en Parte del día, que llama a `POST /api/generar`. Necesita estados para el progreso (26 a 39 s medidos, casi todo en la descarga del GFS), para la respuesta 429 (ya hay uno generándose) y para la 502 (error). Al terminar, `recargar()` y saltar a la fecha nueva. En el servidor: si el aviso de esa fecha tiene menos de 1 h, se reutiliza (CLAUDE.md §4 pide refrescar cada 1 a 6 h), para que un Space público no gaste unas 221 llamadas a Open-Meteo por clic | `Parte.jsx`, `app/api.py` | Un clic termina en la fecha nueva, rotulada como producto. En diciembre se ve «fuera de temporada» (A6). Prueba nueva del tiempo mínimo |
+| 3 | **La aprobación completa llega al servidor.** `POST /api/avisos` debe aceptar `canales`, `sms` y `perifoneo`, y aplicar A3 a los tres textos (hoy solo revisa `texto`, `app/reglas.py`). SQLite necesita un `ALTER TABLE` condicional, porque `create table if not exists` no agrega columnas a una base que ya existe. Supabase queda para después | `app/api.py`, `app/reglas.py`, `app/almacen.py`, `app/esquema_sqlite.sql`, `Parte.jsx` | Pruebas nuevas: el servidor rechaza un SMS con «puedes quemar» y el historial del servidor muestra los canales |
+| 4 | **Telegram como canal real en Parte del día.** Endpoint `POST /api/avisos/{id}/enviar`, que llama a `canal_telegram.enviar()`. En el front, Telegram se agrega a la lista de canales con su estado real («enviado», «sin configurar» o «ya enviado»); app, SMS y WhatsApp siguen «simulado» | `app/api.py`, `front/src/paginas/Parte.jsx` | Sin token, la pantalla dice «sin configurar» y no sale nada; con token, un solo mensaje por aviso (E10) |
+
+### P1 · 8-dic: despliegue y entregables
+
+5. **Token de Telegram.** Lo crea el equipo con @BotFather y va en `.env` o en los secretos del Space, nunca en el repo. `NINA_ENLACE` = la dirección del Space.
+6. **`docker build`** en una máquina con Docker [POR VERIFICAR cuál de las laptops lo tiene]. Probar `/`, `/v1/`, `/api/salud` y `POST /api/generar?fecha=2024-07-30`, y anotarlo en `experiments/logs/docker_imagen_prueba.txt`.
+7. **Hugging Face Space.** Falta el token y el nombre. **Se confirma con el equipo antes de subir.** El disco del Space gratuito puede no ser persistente [POR VERIFICAR]: si no lo es, el historial en SQLite se borra cada vez que el Space se reinicia, y hay que decirlo en el video o en el reporte.
+8. **Guion del video y reporte.** `docs/producto/guion_video.md` (escenas 4 y 5) y `REPORTE_PRODUCTO.md` (puntos 5 y 6) describen `prototipo/` (`municipalidad.html`, `agricultor.html`). Esas direcciones siguen funcionando, pero ahora se ve React. El `REPORTE_PRODUCTO.md` se cambia solo con el visto bueno del equipo.
+
+### P2 · Después del 8-dic, para la final del 12-dic
+
+- **Repetir la revisión con React** (nueva sección en `acceptance.md`): E16 exige repetir las pruebas al pasar el front a otro código. Capturas a 390 y 1440 px, Tab real y la prueba de E10 con el servidor caído.
+- **Mapa vivo con el aviso del día.** `producto.py` solo guarda la mediana de cada distrito. Para pintar la grilla de 70×35 hay que guardarla y crear `/api/mapa`. Mientras tanto, el mapa sigue siendo la evidencia de 2024 contra el WRF.
+- **Envío automático a las 18:00 en el Space.** Un Space no tiene cron (tareas programadas): haría falta un hilo dentro de la app o un programador externo.
+- **WhatsApp y SMS reales** con presupuesto: confirmar la tarifa de plantillas de utilidad para Perú en la tabla de Meta y la de un proveedor de SMS. Supabase con inicio de sesión del operador, si se retoma.
+- **Decisiones abiertas** D1 (texto del nivel bajo) y D2 (umbrales), en `acceptance.md` §4.
