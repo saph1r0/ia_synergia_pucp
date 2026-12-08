@@ -31,7 +31,7 @@ function diaSemana(f) { return DIAS[fechaObj(f).getUTCDay()]; }
 function mesAnio(f) { const d = fechaObj(f); return `${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }
 
 /* ---------- Origen «producto»: avisos de app/api.py ---------- */
-const API = { servidor: false, telegram: false, dias: {}, meta: {}, cache: null, error: null };   // telegram: el servidor tiene el token del bot
+const API = { servidor: false, telegram: false, dias: {}, meta: {}, cache: null, error: null, auto: null };   // telegram: el servidor tiene el token del bot
 const NIV = { verde: 0, ambar: 1, rojo: 2 };
 const CLAVE_CACHE = "nina-willay-api-cache";
 function cargarAvisos(avisos) {
@@ -51,6 +51,7 @@ function cargarAvisos(avisos) {
 }
 /* Pide la lista de fechas y cada aviso. Primero se descarga todo y solo al final se reemplaza lo que ya había,
    así que una recarga que falla deja los datos anteriores en pantalla (E14). Devuelve true si el servidor respondió. */
+let esperaAuto = null;
 async function cargar() {
   if (!location.protocol.startsWith("http")) return false;
   let r;
@@ -63,7 +64,10 @@ async function cargar() {
     const avisos = (await Promise.all((s.avisos_disponibles || []).map(f =>
       fetch("/api/aviso?fecha=" + f, { cache: "no-store" }).then(x => x.ok ? x.json() : null).catch(() => null)))).filter(Boolean);
     cargarAvisos(avisos);
-    API.servidor = true; API.telegram = !!s.telegram; API.error = null; API.cache = null;
+    API.servidor = true; API.telegram = !!s.telegram; API.error = null; API.cache = null; API.auto = s.auto || null;
+    /* El servidor calcula solo al arrancar y cada tarde (app/api.py): mientras calcula, se vuelve a preguntar cada 20 s
+       y el aviso nuevo aparece sin recargar la página */
+    if (s.auto?.calculando && !esperaAuto) esperaAuto = setTimeout(() => { esperaAuto = null; recargar(); }, 20e3);
     try { localStorage.setItem(CLAVE_CACHE, JSON.stringify({ cuando: new Date().toISOString(), avisos })); } catch (e) {}
     return true;
   } catch (e) {

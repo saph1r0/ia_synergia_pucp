@@ -167,7 +167,7 @@
 #aprobar{margin-top:16px;min-height:54px;font-size:17px}
 .f-nota{margin-top:12px;font-size:14px;line-height:1.45;color:var(--tinta-3)}
 .f-nota b{color:var(--tinta);font-weight:650}
-.f-sello{display:grid;gap:14px;margin-top:20px}
+.f-sello{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px}   /* la columna no crece más que la tarjeta */
 .f-sello p{font-size:14.5px;line-height:1.5;color:var(--tinta-2)}
 .f-sello .enlace{justify-self:start;gap:8px}
 .f-sello .enlace svg{width:18px;height:18px}
@@ -278,7 +278,7 @@ html.bloqueado,html.bloqueado body{overflow:hidden}
 .f-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--carbon);color:var(--brasa)}
 .f-ic svg{width:19px;height:19px}
 .f-salida{display:grid;gap:6px}
-.f-salida li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;font-size:15px}
+.f-salida li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
 .f-salida b{font-weight:660}
 .f-est{font-size:13px;font-weight:600;color:var(--tinta-3);white-space:nowrap}
 /* Telegram: el único canal real; su estado lo dice el servidor (palabra + ícono, no solo color: ficha 04) */
@@ -289,9 +289,41 @@ html.bloqueado,html.bloqueado body{overflow:hidden}
 .f-tg.fallo .f-est{color:var(--tinta)}
 .f-tg-det{grid-column:2 / -1;font-size:13.5px;line-height:1.4;color:var(--tinta-2)}
 .f-tg-det .enlace{min-height:36px;font-size:14px;padding:0}
+/* WhatsApp y SMS: el envío lo hace la persona desde su teléfono; la acción va en su propia línea bajo el canal */
+.f-man.ok .f-est{color:var(--verde-texto)}
+.f-man-acc{grid-column:2 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:14px}
+.f-man-acc .enlace{min-height:40px;font-size:14px;padding:0;display:inline-flex;align-items:center;gap:6px}
+.f-man-acc .enlace svg{width:18px;height:18px}
+.f-man-ya{font-weight:600}
+.pron-auto{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:14px;line-height:1.45;color:var(--tinta-3)}
 .burbuja.sms{border-radius:18px 18px 18px 6px}
 .burbuja.sms textarea{font-size:17px;line-height:1.5}
 .sms-cuenta{margin-top:10px;padding-top:10px;border-top:1px solid var(--linea);font-size:13.5px;color:var(--tinta-3)}
 .sms-cuenta b{color:var(--tinta);font-weight:700}
 .sms-cuenta.largo b{color:var(--rojo-texto)}
 .pestanas{flex-wrap:wrap}
+
+/* ---------- Quechua: solo lectura en el Parte, y las reglas con las frases para el hablante ---------- */
+.qu-parte{display:grid;gap:14px;justify-items:start}
+.qu-de{margin:0;font-size:15px;line-height:1.45;color:var(--tinta-2)}
+.qu-texto{padding-left:14px;border-left:3px solid var(--linea-2);font-size:16px;line-height:1.5;color:var(--tinta)}
+.qu-texto p{margin:0}
+.qu-texto p+p{margin-top:4px}
+.qu-reglas svg{width:18px;height:18px}
+.dlg-qu{width:min(720px,calc(100vw - 32px));max-height:min(86vh,900px);overflow:auto;padding:24px 26px 28px}
+.dlg-qu-cab{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 8px}
+.dlg-qu-cab h2{margin:0;font-size:22px}
+.dlg-qu h3{margin:20px 0 10px;font-size:17px}
+.rq-lista{margin:0;padding-left:22px;display:grid;gap:8px;font-size:15px;line-height:1.45;color:var(--tinta-2)}
+.rq-lista b{color:var(--tinta)}
+.rq-ficha{display:inline-block;margin-left:4px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:650;color:var(--tinta-2);box-shadow:inset 0 0 0 1px var(--linea-2);white-space:nowrap}
+.rq-pie{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--tinta-3)}
+.rq-pie code{font-size:.9em}
+.rq-form{display:grid;gap:12px}
+.rq-fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center}
+.rq-fila label{display:grid;gap:2px}
+.rq-es{font-size:15px;font-weight:600;color:var(--tinta)}
+.rq-nota{font-size:13px;line-height:1.4;color:var(--tinta-3)}
+.rq-fila input{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--linea-2);background:var(--superficie);font:inherit;font-size:16px;color:var(--tinta)}
+.rq-acc{display:grid;gap:10px;justify-items:start;margin-top:6px}
+@media (max-width:600px){.rq-fila{grid-template-columns:1fr}}

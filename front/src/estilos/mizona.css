@@ -40,9 +40,22 @@ main.mz{max-width:1120px;margin:0 auto;padding:0 28px}
 .c-frase{margin-top:14px;font-size:19px;line-height:1.45;color:var(--tinta);max-width:36ch}
 .c-frase b{font-weight:700;color:var(--fuerte,var(--tinta))}
 .c-falta{margin-top:10px;font-size:16px;color:var(--sec)}
-.c-escuchar{margin-top:22px;background:var(--superficie);color:var(--tinta);box-shadow:0 1px 2px rgba(28,26,23,.12)}
+.c-escuchar{background:var(--superficie);color:var(--tinta);box-shadow:0 1px 2px rgba(28,26,23,.12)}
 .c-escuchar:hover{background:#fff}
 .c-escuchar svg{width:15px;height:15px}
+/* Audio (castellano, la prioridad) y quechua: mismo tamaño y mismo lugar en los dos estados de la tarjeta (ficha 01).
+   El quechua es secundario: borde, sin relleno; al activarlo se rellena con la tinta (estado visible, ficha 07). */
+.c-botones{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.c-qu{background:transparent;color:var(--tinta);box-shadow:inset 0 0 0 1.5px var(--sec)}
+.c-qu:hover{background:rgba(255,255,255,.55)}
+.c-qu.activo{background:var(--tinta);color:var(--sobre-tinta);box-shadow:none}
+.c-qu svg{width:17px;height:17px}
+/* El quechua va debajo del castellano y más chico; una línea a la izquierda lo agrupa (ficha 02, proximidad) */
+.c-qu-bloque{margin-top:16px;padding-left:14px;border-left:3px solid var(--sec);font-size:16px;line-height:1.5;color:var(--tinta);max-width:40ch}
+.c-qu-bloque p+p{margin-top:4px}
+.c-qu-bloque .c-qu-nivel{font-weight:700}
+.c-qu-pronto{margin-top:14px;font-size:15px;line-height:1.45;color:var(--tinta-2);max-width:40ch}
+.c-qu-pronto b{color:var(--tinta)}
 
 /* Tu día, lectura por lectura */
 .dia-linea,.hacer{margin-top:44px}
@@ -151,7 +164,7 @@ a.d:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1.5px currentColor}
   .c-palabra{font-size:24px}
   .c-palabra svg{width:26px;height:26px}
   .c-frase{font-size:18px}
-  .c-escuchar{width:100%}
+  .c-botones .boton{flex:1 1 140px}
   .mz-acciones{grid-template-columns:1fr}
   .punto{width:42px;height:42px}
   .pista ol::before{top:20px}

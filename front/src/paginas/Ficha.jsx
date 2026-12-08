@@ -1,9 +1,10 @@
 /* Nina Willay · Ficha (portada del pitch). Porta prototipo/index.html: mismas cifras, mismos datos, otro traje.
    Todo lo que dice el día de la escena sale del modelo (archivo 2024, 29 de julio), no se escribe a mano.
-   Diseño (design-taste-frontend, tipo software): página de carbón con luz de brasa; portada «collage» con la
-   foto del Huascarán bajo un degradado, el parte real en una ventana y el aviso de Don Teodoro que entra.
-   Movimiento: la portada entra una vez; dos momentos del kit (titular líquido en la revelación y una fila en
-   marquesina en «Es real»); la cortina del mapa se descubre al llegar; al ir al Mapa vivo, la ventana viaja. */
+   Diseño (rama modern_v1): la gramática de las páginas de producto de Apple sobre negro. Portada centrada con el
+   nombre, el titular y una acción; debajo, el parte real en una ventana y el aviso de Don Teodoro que llega.
+   Movimiento (choreograph): la portada entra una vez (titular → texto y acciones → ventana → aviso, que llega
+   cuando la ventana se asienta); dos momentos repartidos por design-taste-frontend: las cifras ruedan una vez
+   (counter-rolls) y «Un parte. Un clic.» se queda fija mientras pasan sus tres pasos (pinned-chapters). */
 import { ViewTransition, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { animate, motion, useInView, useMotionValue, useMotionValueEvent } from "motion/react";
@@ -12,7 +13,7 @@ import { useDatos } from "../lib/useDatos.js";
 import { Icono } from "../lib/iconos.jsx";
 import { recurso } from "../lib/rutas.js";
 import { COLOR, M, FILAS, COLS, pintarDominio, posZona } from "../lib/lienzo.js";
-import { useEfecto, useMomento } from "../lib/kit.js";
+import { useMomento } from "../lib/kit.js";
 import EstadoDatos from "../componentes/EstadoDatos.jsx";
 import Perfil from "../componentes/Perfil.jsx";
 import { usePaper } from "../lib/paper.js";
@@ -37,13 +38,6 @@ const Llega = ({ as = "div", i = 0, ...p }) => {
   const C = motion[as];
   return <C initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.52, ease: CURVA, delay: 0.42 + i * 0.06 }} {...p} />;
 };
-/* La única cuenta de la página: sube una vez al cargar, en la portada */
-function Cuenta({ n }) {
-  const [v, setV] = useState(NW.quieto() ? n : 0);
-  useEffect(() => { if (NW.quieto()) return; const c = animate(0, n, { duration: 1, delay: 0.6, ease: CURVA, onUpdate: x => setV(Math.round(x)) }); return () => c.stop(); }, [n]);
-  return <span className="num f-cuenta" style={{ "--ancho-cifra": `${String(n).length}ch` }}>{v}</span>;
-}
-
 export default function Ficha() {
   const mj = NW.D.metricas_junio, diaTxt = NW.fechaSinAnio(FECHA);
   const m = R("Marcará"), mg = R("Marcará", "gfs");
@@ -55,75 +49,72 @@ export default function Ficha() {
   const P = usePaper();
   const peligroM = !!(m && m.senal.length);
   const rc = R("Carhuaz");
-  const fx = useRef(null), liquido = useRef(null), marquesina = useRef(null);
-  useEfecto(fx, "grain-gradient", {
-    seed: 29,
-    palette: { bg: "#1a120d", surface: "#3a1d0f", ink: "#f5efe6", muted: "#b4a89b", accent: "#ff6a2a", accentInk: "#14100d" },
-    params: { speed: 0.35, tint: 0.85, contrast: 0.75, grain: 0.55, calmX: 0.4, calmY: 0.45, calm: 0.3 },
-  });
-  useMomento(liquido);
-  useMomento(marquesina);
+  const cifras = useRef(null), capitulos = useRef(null);
+  useMomento(cifras);
+  useMomento(capitulos);
   const palabras = ["Que", "una", "quema", "no", "se", "vuelva"];
 
   return (
     <>
-      <div className="f-ambiente" aria-hidden="true"><i /><i /><i /></div>
       <main className="f">
-        {/* 1 · La escena: portada collage sobre el Huascarán */}
-        <section className="f-portada" aria-labelledby="t-portada">
+        {/* 1 · La escena: portada centrada sobre el Huascarán; el producto (el parte real) aparece debajo */}
+        <section className="f-portada a-portada" aria-labelledby="t-portada">
           <div className="f-fondo" aria-hidden="true">
             <picture data-phone-fill>
               <source media="(max-width: 639px)" srcSet={foto("photo-f6163528-780x975.webp")} />
               <motion.img src={foto("photo-f6163528-1280.webp")} srcSet={`${foto("photo-f6163528-960.webp")} 960w, ${foto("photo-f6163528-1280.webp")} 1280w, ${foto("photo-f6163528.webp")} 1920w`} sizes="100vw"
                 alt="" fetchPriority="high" data-source="library" data-subject="El Huascarán al atardecer, Cordillera Blanca"
-                initial={{ scale: 1.06 }} animate={{ scale: 1 }} transition={{ duration: 1.4, ease: CURVA }} />
+                initial={{ scale: 1.05, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 1.6, ease: CURVA }} />
             </picture>
           </div>
-          <div className="envoltura f-portada-grid">
-            <div className="f-texto">
-              <h1 id="t-portada">{palabras.map((w, i) => <span key={w}><Sube i={i}>{w}</Sube>{" "}</span>)}<em><Sube i={6}>incendio.</Sube></em></h1>
-              <Llega as="p" i={0} className="escena">
-                Aviso de quemas para Carhuaz y Yungay, en Áncash. {NW.mayus(NW.fechaLarga(FECHA))}, Marcará: Don Teodoro piensa quemar el rastrojo de su chacra. {veGlobal}
-                {peligroM && <> <b>Nina Willay sí: en {NW.lecturasReloj(m.senal)}, el fuego se escapa fácil.</b></>}
-              </Llega>
-              <Llega i={1} className="acciones">
-                <Link className="boton principal" to="/mi-zona">Ver el aviso de mi zona{FLECHA}</Link>
-                <Link className="boton fantasma" to={`/parte?fecha=${FECHA}`}>Abrir el parte del día</Link>
-              </Llega>
-              <Llega as="dl" i={2} className="f-hechos">
-                <div><dt>Cuadros de</dt><dd><span className="num">3</span> km</dd></div>
-                <div><dt>Lecturas</dt><dd>cada hora</dd></div>
-                <div><dt>Acierto, Marcará</dt><dd><Cuenta n={r0(mj["Marcará"].acierto2_quema_modelo)} /> %</dd></div>
-              </Llega>
-            </div>
-            <div className="f-arte" role="img" aria-label={`El parte del día de la municipalidad para el ${diaTxt}, con Marcará, Carhuaz y Yungay en aviso, y el aviso que recibe Don Teodoro la víspera.`}>
-              <div className="f-arte-fx" ref={fx} aria-hidden="true" />
-              <motion.div className="f-ventana claro" aria-hidden="true" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.9, ease: CURVA, delay: 0.15 }}>
-                <div className="fv-barra"><span className="fv-puntos"><i /><i /><i /></span><span>Nina Willay · Parte del día · Municipalidad provincial</span></div>
-                <div className="fv-cuerpo">
-                  <div className="fv-lado">
-                    <span className="activo"><i />Parte</span><span><i />Mi zona</span><span><i />Mapa vivo</span><span><i />Historial</span>
-                    <span className="fv-et">Distritos</span>{ZONAS.map(z => <span key={z}><i />{z}</span>)}
-                  </div>
-                  <div className="fv-main">
-                    <div className="fv-cab"><h4>{NW.mayus(NW.fechaLarga(FECHA))}</h4><span className="fv-btn">Revisar y firmar</span></div>
-                    <p className="fv-decision">Toca avisar a {enPeligro === 3 ? "Marcará, Carhuaz y Yungay" : `${enPeligro} de 3 distritos`}.</p>
-                    <div className="fv-filas">
-                      <div className="fv-fila fv-horas"><span />{NW.HORAS_DIA.map(h => <b key={h}>{h} h</b>)}<span>Acierto</span></div>
-                      {ZONAS.map(z => { const r = R(z), k = NW.aciertoHistorico(z);
-                        return <div key={z} className="fv-fila"><span className="fv-z">{z}</span>{r.horas.map(x => <i key={x.h} className={`c n${x.nivel}`} />)}<span className="num">{k.pct.toFixed(0)} %</span></div>; })}
-                    </div>
-                    <p className="fv-msg"><b>Mensaje listo</b>Vecinos de Marcará, Carhuaz y Yungay: el {diaTxt}, {peligroM ? `en ${NW.lecturasReloj(m.senal)}, el fuego se escapa fácil…` : NW.TEXTO_BAJO.toLowerCase()}</p>
-                  </div>
+          <div className="envoltura a-portada-texto">
+            <motion.p className="a-producto" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.05 }}>
+              <img src={recurso("marca/simbolo.svg")} alt="" />Nina Willay</motion.p>
+            <h1 id="t-portada">{palabras.map((w, i) => <span key={w}><Sube i={i}>{w}</Sube>{" "}</span>)}<em><Sube i={6}>incendio.</Sube></em></h1>
+            <Llega as="p" i={0} className="escena">
+              Aviso de quemas para Carhuaz y Yungay, en Áncash. {NW.mayus(NW.fechaLarga(FECHA))}, Marcará: Don Teodoro piensa quemar el rastrojo de su chacra. {veGlobal}
+              {peligroM && <> <b>Nina Willay sí: en {NW.lecturasReloj(m.senal)}, el fuego se escapa fácil.</b></>}
+            </Llega>
+            <Llega i={1} className="acciones">
+              <Link className="boton principal" to="/mi-zona">Ver el aviso de mi zona</Link>
+              <Link className="enlace" to={`/parte?fecha=${FECHA}`}>Abrir el parte del día<Icono n="flecha" /></Link>
+            </Llega>
+            <Llega as="dl" i={2} className="f-hechos">
+              <div><dt>Cuadros de</dt><dd><span className="num">3</span> km</dd></div>
+              <div><dt>Lecturas</dt><dd>cada hora</dd></div>
+              <div><dt>Acierto, Marcará</dt><dd><span className="num">{r0(mj["Marcará"].acierto2_quema_modelo)}</span> %</dd></div>
+            </Llega>
+          </div>
+          <div className="a-arte" role="img" aria-label={`El parte del día de la municipalidad para el ${diaTxt}, con Marcará, Carhuaz y Yungay en aviso, y el aviso que recibe Don Teodoro la víspera.`}>
+            {/* La ventana es el producto: llega con un resorte sin rebote, después del titular */}
+            <motion.div className="f-ventana claro" aria-hidden="true" initial={{ opacity: 0, y: 70, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: "spring", bounce: 0, duration: 1.1, delay: 0.32 }}>
+              <div className="fv-barra"><span className="fv-puntos"><i /><i /><i /></span><span>Nina Willay · Parte del día · Municipalidad provincial</span></div>
+              <div className="fv-cuerpo">
+                <div className="fv-lado">
+                  <span className="activo"><i />Parte</span><span><i />Mi zona</span><span><i />Mapa vivo</span><span><i />Historial</span>
+                  <span className="fv-et">Distritos</span>{ZONAS.map(z => <span key={z}><i />{z}</span>)}
                 </div>
-              </motion.div>
-              <motion.article className="aviso claro f-nota" aria-hidden="true" initial={{ opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: CURVA, delay: 0.85 }}>
-                <p className="de"><img src={recurso("marca/simbolo.svg")} alt="" /><span><b>Nina Willay</b> · Marcará</span><time>{NW.fechaSinAnio(vispera)}, 6 p. m.</time></p>
-                {peligroM
-                  ? <><p className="titulo">El {diaTxt}, en {NW.lecturasReloj(m.senal)}, <em>el fuego se escapa fácil.</em></p><span className="chip"><i />Tarde peligrosa</span></>
-                  : <p className="titulo">El {diaTxt}: {NW.TEXTO_BAJO.toLowerCase()}.</p>}
-              </motion.article>
-            </div>
+                <div className="fv-main">
+                  <div className="fv-cab"><h4>{NW.mayus(NW.fechaLarga(FECHA))}</h4><span className="fv-btn">Revisar y firmar</span></div>
+                  <p className="fv-decision">Toca avisar a {enPeligro === 3 ? "Marcará, Carhuaz y Yungay" : `${enPeligro} de 3 distritos`}.</p>
+                  <div className="fv-filas">
+                    <div className="fv-fila fv-horas"><span />{NW.HORAS_DIA.map(h => <b key={h}>{h} h</b>)}<span>Acierto</span></div>
+                    {ZONAS.map(z => { const r = R(z), k = NW.aciertoHistorico(z);
+                      return <div key={z} className="fv-fila"><span className="fv-z">{z}</span>{r.horas.map(x => <i key={x.h} className={`c n${x.nivel}`} />)}<span className="num">{k.pct.toFixed(0)} %</span></div>; })}
+                  </div>
+                  <p className="fv-msg"><b>Mensaje listo</b>Vecinos de Marcará, Carhuaz y Yungay: el {diaTxt}, {peligroM ? `en ${NW.lecturasReloj(m.senal)}, el fuego se escapa fácil…` : NW.TEXTO_BAJO.toLowerCase()}</p>
+                </div>
+              </div>
+            </motion.div>
+            {/* El aviso llega cuando la ventana se asienta: causa y efecto (un poco de rebote: algo que llega) */}
+            <motion.article className="aviso claro f-nota" aria-hidden="true" initial={{ opacity: 0, y: 36, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: "spring", bounce: 0.22, duration: 0.8, delay: 1.05 }}>
+              <p className="de"><img src={recurso("marca/simbolo.svg")} alt="" /><span><b>Nina Willay</b> · Marcará</span><time>{NW.fechaSinAnio(vispera)}, 6 p. m.</time></p>
+              {peligroM
+                ? <><p className="titulo">El {diaTxt}, en {NW.lecturasReloj(m.senal)}, <em>el fuego se escapa fácil.</em></p><span className="chip"><i />Tarde peligrosa</span></>
+                : <p className="titulo">El {diaTxt}: {NW.TEXTO_BAJO.toLowerCase()}.</p>}
+            </motion.article>
           </div>
           <p className="envoltura credito">Historia ilustrativa: Don Teodoro es un personaje, no un usuario entrevistado. Salida real del modelo, temporada 2024; el envío de las 6&nbsp;p.&nbsp;m. es simulado · <code>experiments/logs/p2_zonas_piloto.txt</code></p>
         </section>
@@ -133,10 +124,10 @@ export default function Ficha() {
           <div className="f-foto-lado" aria-hidden="true"><picture><source media="(max-width: 639px)" srcSet={foto("photo-f150904616-780x975.webp")} /><img src={foto("photo-f150904616-1600.webp")} alt="" loading="lazy" data-source="library" data-subject="Pasto seco frente al Huascarán, desde Yungay" /></picture></div>
           <div className="envoltura">
             <div className="cab"><h2 id="t-tamano">Los incendios de Áncash no son un caso <em>aislado.</em></h2></div>
-            <ul className="cifras">
-              <li><b className="num">396</b><span>incendios forestales en Áncash en 2024</span></li>
-              <li><b className="num">95&nbsp;%</b><span>tienen causa humana, sobre todo la quema de pastos y rastrojo</span></li>
-              <li><b className="num">4</b><span>personas murieron en esos incendios</span></li>
+            <ul className="cifras" ref={cifras} data-moment="counter-rolls" data-moment-opts='{"duration": 1500, "stagger": 110}'>
+              <li><b className="num" data-count>396</b><span>incendios forestales en Áncash en 2024</span></li>
+              <li><b className="num" data-count>95&nbsp;%</b><span>tienen causa humana, sobre todo la quema de pastos y rastrojo</span></li>
+              <li><b className="num" data-count>4</b><span>personas murieron en esos incendios</span></li>
             </ul>
             <p className="remate">La pregunta no es si habrá quemas. Es <em>en qué tarde el fuego se escapa.</em></p>
             <p className="fuente">COER Áncash (2024) y SERFOR, vía la Defensoría del Pueblo. En 2026 ya van 224 incendios hasta el 20 de octubre, un 24&nbsp;% más que en 2025: <code>docs/producto/analisis/producto_analisis_economico.md</code> §1.2.</p>
@@ -165,9 +156,7 @@ export default function Ficha() {
           <div className="f-brillo" aria-hidden="true" />
           <div className="envoltura">
             <div className="cab centro">
-              <div ref={liquido} data-moment="liquid-type" data-moment-opts='{"strength": 1.1}' className="f-liquido">
-                <h2 id="t-revela" className="mo-lt__type">Presentamos <em>Nina Willay.</em></h2>
-              </div>
+              <h2 id="t-revela">Presentamos <em>Nina Willay.</em></h2>
               <p>Baja el pronóstico global a cuadros de 3 km, hora por hora, con un modelo de IA entrenado solo con la data del reto. Y ve lo que el otro no ve.</p>
             </div>
             <div className="cifra-mayor">
@@ -180,47 +169,71 @@ export default function Ficha() {
           </div>
         </section>
 
-        {/* 5 · Cómo se siente */}
-        <section className="seccion f-demo" style={{ "--h": 2 }} id="demo" aria-labelledby="t-dos">
-          <span className="f-encaje" aria-hidden="true" />
-          <div className="envoltura">
-            <div className="cab">
-              <h2 id="t-dos">Un parte. Un clic. <em>Un aviso a tiempo.</em></h2>
-              <p>La oficina de riesgo ve tres colores y el acierto histórico de cada distrito; el agricultor, una sola respuesta con la hora y qué hacer. Personajes ficticios: aún no hay usuarios entrevistados.</p>
+        {/* 5 · Cómo se siente: la sección se queda fija mientras pasan sus tres pasos (pinned-chapters).
+             Sin el momento (teléfono, pantalla baja, movimiento reducido) cada paso queda con su pantalla al lado. */}
+        <section className="seccion a-demo" ref={capitulos} data-moment="pinned-chapters" id="demo" aria-labelledby="t-dos">
+          <div className="envoltura mo-pc__grid">
+            <div className="mo-pc__text">
+              <div className="cab">
+                <h2 id="t-dos">Un parte. Un clic. <em>Un aviso a tiempo.</em></h2>
+                <p>Personajes ficticios: aún no hay usuarios entrevistados.</p>
+              </div>
+              <ol className="mo-pc__steps">
+                <li className="mo-pc__step">
+                  <h3>La víspera, la Ing. Rosa revisa el parte</h3>
+                  <p>Ve tres colores y el acierto histórico de cada distrito, revisa el texto y lo firma. <Link className="enlace" to={`/parte?fecha=${FECHA}`}>Abrir el parte del día<Icono n="flecha" /></Link></p>
+                  <figure className="mo-pc__visual mo-pc__visual--lit"><div className="escritorio claro">
+                    <div className="e-cab"><b>Parte del día · {NW.fechaLarga(FECHA)}</b><span>Municipalidad provincial</span></div>
+                    <table><thead><tr><th scope="col">Distrito</th><th scope="col">Peor nivel</th><th scope="col">Lecturas con señal</th><th scope="col">Acierto histórico</th></tr></thead>
+                      <tbody>{ZONAS.map(z => { const r = R(z), k = NW.aciertoHistorico(z);
+                        return <tr key={z}><td className="zona">{z}</td><td><Nivel n={r.max} /></td><td className="num">{r.senal.length ? NW.lecturasTexto(r.senal) : "ninguna"}</td><td className="num">{k.pct.toFixed(0)} %</td></tr>; })}</tbody></table>
+                    <div className="e-pie"><span>Acierto histórico: junio de 2024 contra el WRF; no es la probabilidad de este aviso.</span><b aria-hidden="true">Revisar y aprobar</b></div>
+                  </div></figure>
+                </li>
+                <li className="mo-pc__step">
+                  <h3>A las 6&nbsp;p.&nbsp;m., el aviso llega al teléfono</h3>
+                  <p>Don Teodoro recibe una sola respuesta: en qué horas el fuego se escapa fácil y qué hacer. <Link className="enlace" to={`/mi-zona?zona=${encodeURIComponent("Marcará")}&fecha=${FECHA}`}>Abrir Mi zona<Icono n="flecha" /></Link></p>
+                  <figure className="mo-pc__visual mo-pc__visual--lit"><div className="telefono claro">
+                    <p className="t-cab"><span>Mi zona</span><span>{NW.fechaCorta(FECHA)} 2024</span></p>
+                    <p className="t-zona">Tu chacra: Marcará</p>
+                    <div className={`t-veredicto${peligroM ? "" : " sin"}`}><b>{peligroM ? "Tarde peligrosa" : "Sin señal elevada"}</b>
+                      <span>{peligroM ? `Señal elevada en ${NW.lecturasReloj(m.senal)}: el fuego se escapa fácil.` : "No significa que no haya peligro."}</span></div>
+                    <p className="t-hacer">{peligroM ? CONSEJO : "Ten agua y cortafuego a la mano, y nunca dejes un fuego solo."}</p>
+                    <div className="t-botones" aria-hidden="true"><span>Escuchar</span><span>¿Por qué?</span><span>Compartir</span></div>
+                  </div></figure>
+                </li>
+                <li className="mo-pc__step">
+                  <h3>Al día siguiente, decide con tiempo</h3>
+                  <p>Evita el fuego en las horas del aviso. El aviso habla de riesgo, nunca da permiso. El envío es simulado; el quechua y el audio están por validar con hablantes.</p>
+                  <figure className="mo-pc__visual mo-pc__visual--lit"><div className="a-alternativas claro">
+                    <p className="a-alt-tit">En vez de quemar en esas horas</p>
+                    <ul>
+                      <li><Icono n="rastrojo" /><span><b>Incorpora el rastrojo</b>a la tierra, sin fuego</span></li>
+                      <li><Icono n="cortafuego" /><span><b>Haz un cortafuego</b>alrededor de la chacra</span></li>
+                      <li><Icono n="agua" /><span><b>Nunca dejes un fuego solo</b>y ten agua a la mano</span></li>
+                    </ul>
+                  </div></figure>
+                </li>
+              </ol>
             </div>
-            <ol className="momentos">
-              <li className="pantalla">
-                <p className="m-et"><span className="n">1</span>La víspera</p>
-                <h3>La Ing. Rosa revisa el parte y aprueba</h3>
-                <Link className="enlace" to={`/parte?fecha=${FECHA}`}>Abrir el parte del día<Icono n="flecha" /></Link>
-                <div className="escenario"><div className="escritorio claro">
-                  <div className="e-cab"><b>Parte del día · {NW.fechaLarga(FECHA)}</b><span>Municipalidad provincial</span></div>
-                  <table><thead><tr><th scope="col">Distrito</th><th scope="col">Peor nivel</th><th scope="col">Lecturas con señal</th><th scope="col">Acierto histórico</th></tr></thead>
-                    <tbody>{ZONAS.map(z => { const r = R(z), k = NW.aciertoHistorico(z);
-                      return <tr key={z}><td className="zona">{z}</td><td><Nivel n={r.max} /></td><td className="num">{r.senal.length ? NW.lecturasTexto(r.senal) : "ninguna"}</td><td className="num">{k.pct.toFixed(0)} %</td></tr>; })}</tbody></table>
-                  <div className="e-pie"><span>Acierto histórico: junio de 2024 contra el WRF; no es la probabilidad de este aviso.</span><b aria-hidden="true">Revisar y aprobar</b></div>
-                </div></div>
-              </li>
-              <li className="pantalla">
-                <p className="m-et"><span className="n">2</span>A las 6&nbsp;p.&nbsp;m.</p>
-                <h3>El aviso llega al teléfono de Don Teodoro</h3>
-                <Link className="enlace" to={`/mi-zona?zona=${encodeURIComponent("Marcará")}&fecha=${FECHA}`}>Abrir Mi zona<Icono n="flecha" /></Link>
-                <div className="escenario"><div className="telefono claro">
-                  <p className="t-cab"><span>Mi zona</span><span>{NW.fechaCorta(FECHA)} 2024</span></p>
-                  <p className="t-zona">Tu chacra: Marcará</p>
-                  <div className={`t-veredicto${peligroM ? "" : " sin"}`}><b>{peligroM ? "Tarde peligrosa" : "Sin señal elevada"}</b>
-                    <span>{peligroM ? `Señal elevada en ${NW.lecturasReloj(m.senal)}: el fuego se escapa fácil.` : "No significa que no haya peligro."}</span></div>
-                  <p className="t-hacer">{peligroM ? CONSEJO : "Ten agua y cortafuego a la mano, y nunca dejes un fuego solo."}</p>
-                  <div className="t-botones" aria-hidden="true"><span>Escuchar</span><span>¿Por qué?</span><span>Compartir</span></div>
-                </div></div>
-              </li>
-              <li className="pantalla tercero">
-                <p className="m-et"><span className="n">3</span>Al día siguiente</p>
-                <h3>Decide con tiempo</h3>
-                <p>Evita el fuego en las horas del aviso. Mejor: incorpora el rastrojo o haz un cortafuego. El aviso habla de riesgo, nunca da permiso.</p>
-                <p className="fuente">El envío es simulado. El texto en quechua y el audio están pendientes de validar con hablantes.</p>
-              </li>
-            </ol>
+            <div className="mo-pc__visuals frame" aria-hidden="true"></div>
+          </div>
+        </section>
+
+        {/* 6 · Es real: el modelo corre hoy, y cómo funciona por dentro */}
+        <section className="seccion vivo f-vivo" style={{ "--h": 1 }} id="en-vivo" aria-labelledby="t-vivo">
+          <div className="envoltura">
+            <div className="f-vivo-grid">
+            <div className="f-vivo-izq">
+            <div className="cab">
+              <h2 id="t-vivo">Nina Willay corre hoy <em>en una computadora común.</em></h2>
+              <p>Con el pronóstico real: descarga el pronóstico global, lo pasa por el mismo modelo que entregamos en Kaggle (los mismos pesos) y calcula el aviso. El pronóstico solo entra: nunca se usa para reentrenar.</p>
+            </div>
+            {P && P.cifras?.nuestro?.latencia_cpu_s_72h != null &&
+              <p className="cifra-sola"><b className="num">{P.cifras.nuestro.latencia_cpu_s_72h.toFixed(1)}&nbsp;s</b><span>para calcular 72 horas de todo el dominio, en CPU y sin tarjeta gráfica</span></p>}
+            </div>
+            <EnVivo />
+            </div>
             <details className="como">
               <summary>Ver cómo funciona por dentro</summary>
               <ol className="pasos">
@@ -244,25 +257,6 @@ export default function Ficha() {
               </ol>
               <Link className="enlace" to="/mapa#paper">Ver el contraste completo con el paper<Icono n="flecha" /></Link>
             </details>
-          </div>
-        </section>
-
-        {/* 6 · Es real: la fila en marquesina (momento del kit) con lo que el modelo calcula */}
-        <section className="seccion vivo f-vivo" style={{ "--h": 1 }} id="en-vivo" aria-labelledby="t-vivo">
-          <div className="envoltura">
-            <div className="f-vivo-grid">
-            <div className="f-vivo-izq">
-            <div className="cab">
-              <h2 id="t-vivo">Nina Willay corre hoy <em>en una computadora común.</em></h2>
-              <p>Con el pronóstico real: descarga el pronóstico global, lo pasa por el mismo modelo que entregamos en Kaggle (los mismos pesos) y calcula el aviso. El pronóstico solo entra: nunca se usa para reentrenar.</p>
-            </div>
-            {P && P.cifras?.nuestro?.latencia_cpu_s_72h != null &&
-              <p className="cifra-sola"><b className="num">{P.cifras.nuestro.latencia_cpu_s_72h.toFixed(1)}&nbsp;s</b><span>para calcular 72 horas de todo el dominio, en CPU y sin tarjeta gráfica</span></p>}
-            </div>
-            <EnVivo />
-            </div>
-            <div ref={marquesina} className="f-marquesina" data-moment="marquee-row" data-moment-opts='{"speed": 34, "gap": 56}'
-              dangerouslySetInnerHTML={{ __html: '<ul class="mo-mq__track"><li>Humedad relativa a 2 m</li><li>Temperatura a 2 m</li><li>Viento a 10 m</li><li>Cuadros de 3 km</li><li>Cada hora</li><li>72 horas por corrida</li><li>GFS de Open-Meteo</li><li>5 semillas del modelo</li><li>Índice de fuego FFWI</li><li>CPU, sin tarjeta gráfica</li></ul>' }} />
             <p className="fuente">Backend: <code>app/producto.py</code> (GFS → <code>app/nucleo.py</code> → semáforo) y <code>app/api.py</code>. Latencia medida en CPU, sin tarjeta gráfica: <code>experiments/logs/p3_latencia.txt</code>; el producto la vuelve a medir en cada corrida.</p>
           </div>
         </section>

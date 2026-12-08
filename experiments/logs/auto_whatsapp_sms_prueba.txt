@@ -1,0 +1,31 @@
+# 8-dic-2026 · Cálculo automático, WhatsApp y SMS a mano, Telegram real
+## 1) Pruebas (pytest)
+25 passed, 2 skipped, 2 warnings in 29.48s
+
+## 2) Arranque en frío (servidor aislado, carpeta de salidas sin pronóstico en vivo, 17:12 UTC)
+[auto] al arrancar: aviso del 2026-12-09 (GFS 2.93 s, modelo 0.93 s)
+
+## 3) Servidor de la demo (puerto 8011): ya había un pronóstico de menos de 6 h
+[auto] al arrancar: ya hay un pronóstico en vivo de menos de 6 h; no se descarga otro
+auto: {'activo': True, 'calculando': False, 'hora_lima': 17, 'ultimo_utc': None, 'ultima_fecha': None, 'proximo_utc': '2026-12-08T22:00:00+00:00', 'error': None}
+telegram configurado: True
+
+## 4) WhatsApp y SMS en el navegador (servidor aislado, sin Telegram)
+Firma del 9-dic-2026 -> SMS «listo para enviar» con «Copiar el SMS» (laptop) y WhatsApp con «Abrir en WhatsApp» (wa.me).
+«Ya lo envié» en SMS -> fila «enviado desde tu teléfono»; persiste al recargar. Registro:
+{"marcado_utc": "2026-12-08T17:13:38+00:00", "fecha_lima": "2026-12-09", "aviso_id": 1, "canal": "sms"}
+SMS firmado: 147 caracteres (1 SMS). Enlace wa.me: 844 caracteres.
+
+## 5) Telegram real (8-dic). Registro app/salidas/envios_telegram.jsonl (sin token), envíos de este día:
+{"enviado_utc": "2026-12-08T16:50:37+00:00", "fecha_lima": "2026-12-08", "aviso_id": 5, "distritos": ["Marcará", "Carhuaz", "Yungay"], "canal": "telegram", "ok": true, "http": 200}
+{"enviado_utc": "2026-12-08T16:55:58+00:00", "fecha_lima": "2026-12-09", "aviso_id": 6, "distritos": ["Marcará", "Carhuaz", "Yungay"], "canal": "telegram", "ok": true, "http": 200}
+
+## 6) Quechua (8-dic): mecanismo sin frases
+- app/plantillas/runasimi.json: 18 frases, todas con "qu": null; GET /api/runasimi -> completo false, faltan 18.
+- Mi zona (servidor 8011): «Escuchar el aviso» y «Quechua» en la tarjeta; al activar Quechua sale «Quechua de Áncash: pronto»
+  y la dirección agrega &idioma=qu.
+- Parte del día: pestaña «Quechua» de solo lectura (Faltan 18 de 18 frases) y botón «Reglas del quechua» con las 8 reglas
+  (fichas 01, 04, 05, 06, 07, regla A3, cero datos inventados) y el formulario para el hablante. No se guardó nada.
+- Estado completo, probado en un servidor aislado con una COPIA de la plantilla llena de textos «[prueba]» (no es quechua):
+  el enlace con &idioma=qu abre con el bloque activo; el castellano queda arriba y el bloque debajo, más chico.
+- pytest: 26 passed, 2 skipped (prueba nueva: test_quechua_solo_se_muestra_completo_y_validado).

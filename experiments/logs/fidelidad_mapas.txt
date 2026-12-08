@@ -1,0 +1,22 @@
+núcleo: 792 horas en 5 s
+lats/lons del archivo = static.npz: True True
+mapas 13 h: 33 días · celdas 80850 · distintas modelo 0 (0.000 %) · distintas GFS 0
+días con más diferencias (modelo): [(np.int64(0), '20240804'), (np.int64(0), '20240803'), (np.int64(0), '20240802'), (np.int64(0), '20240801')]
+Marcará: 264 horas · nivel de zona distinto modelo 0 · GFS 0
+   RH máx |Δ| 0 · T máx |Δ| 0.0
+Carhuaz: 264 horas · nivel de zona distinto modelo 0 · GFS 0
+   RH máx |Δ| 0 · T máx |Δ| 0.0
+Yungay: 264 horas · nivel de zona distinto modelo 0 · GFS 0
+   RH máx |Δ| 0 · T máx |Δ| 0.0
+
+--- paper.js (capas de junio) regenerado con experiments/p7_contraste_paper.py a una carpeta temporal ---
+Mapas, errores, viento y perfil: idénticos al de prototipo/datos/paper.js.
+Única diferencia: cifras.hallazgos[].fuente dice experiments/HISTORIAL_LB.md; el archivo ahora está en docs/modelo/HISTORIAL_LB.md.
+
+--- Navegador (Chrome sin ventana, http://127.0.0.1:8011, 29-jul-2024, 1 p. m.): píxeles del canvas frente al archivo ---
+Mapa vivo izquierda (Global) vs mapa_13h.gfs: 0 de 2450 celdas distintas; colores solo de la paleta.
+Mapa vivo derecha (NW-1) vs mapa_13h.modelo: 0 de 2450.
+Ficha, cortina (2 lienzos) vs gfs / modelo: 0 de 2450 cada uno.
+Parte del día, mapa 420x840 vs modelo: 0 distintas; ~69 celdas tapadas por pines y etiquetas (no se cuentan).
+Pin vs etiqueta: el píxel bajo el pin de Marcará es verde y la etiqueta dice Ámbar: el nivel de zona es el
+percentil 75 de una caja de 5x5 celdas (14 verde, 10 ámbar, 1 rojo), no el píxel del pin.

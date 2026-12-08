@@ -1,0 +1,25 @@
+{
+  "variedad": "Quechua de Áncash (Huaylas) [POR VERIFICAR con el hablante]",
+  "validado_por": null,
+  "fecha_validacion": null,
+  "frases": {
+    "boton":        {"es": "Leer en quechua", "nota": "Etiqueta del botón, en quechua, para que un hablante la reconozca sin leer castellano. Verificar si en Áncash se dice «runa shimi» o «runasimi».", "qu": null},
+    "nivel_peligro":{"es": "Tarde peligrosa", "nota": "Palabra grande del aviso cuando hay peligro.", "qu": null},
+    "nivel_sin":    {"es": "No vemos peligro", "nota": "Cuando no hay señal. No debe sonar a permiso.", "qu": null},
+    "frase_peligro":{"es": "{zona}, {dia}: a las {horas}, un fuego se escapa fácil.", "nota": "Deja {zona}, {dia} y {horas} tal cual: la app los completa. Puedes cambiar su orden.", "qu": null},
+    "frase_sin":    {"es": "{zona}, {dia}: a las {horas} no vemos peligro. Igual, el fuego siempre puede escaparse.", "nota": "Deja {zona}, {dia} y {horas} tal cual. Debe quedar claro que no es un permiso.", "qu": null},
+    "evitar":       {"es": "Evita hacer fuego a esas horas.", "nota": "", "qu": null},
+    "alternativa":  {"es": "Mejor: incorpora el rastrojo a la tierra o limpia un cortafuego.", "nota": "La alternativa siempre acompaña al aviso.", "qu": null},
+    "nunca_solo":   {"es": "Nunca dejes un fuego solo.", "nota": "", "qu": null},
+    "y":            {"es": "y", "nota": "Para unir horas o distritos: «1 y 4», «Marcará y Yungay».", "qu": null},
+    "manana":       {"es": "de la mañana", "nota": "Va después de las horas: «10 de la mañana».", "qu": null},
+    "tarde":        {"es": "de la tarde", "nota": "Va después de las horas: «1 y 4 de la tarde».", "qu": null},
+    "lunes":        {"es": "lunes", "nota": "", "qu": null},
+    "martes":       {"es": "martes", "nota": "", "qu": null},
+    "miercoles":    {"es": "miércoles", "nota": "", "qu": null},
+    "jueves":       {"es": "jueves", "nota": "", "qu": null},
+    "viernes":      {"es": "viernes", "nota": "", "qu": null},
+    "sabado":       {"es": "sábado", "nota": "", "qu": null},
+    "domingo":      {"es": "domingo", "nota": "", "qu": null}
+  }
+}

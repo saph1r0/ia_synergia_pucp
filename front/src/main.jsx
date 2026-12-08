@@ -10,6 +10,7 @@ import "./estilos/parte.css";
 import "./estilos/mapa.css";
 import "./estilos/ficha.css";
 import "./estilos/movimiento.css";
+import "./estilos/apple.css";   // capa modern_v1: gramática de Apple sobre todas las vistas
 import App from "./App.jsx";
 import { preparado } from "./lib/nw.js";
 

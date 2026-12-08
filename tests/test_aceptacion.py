@@ -352,3 +352,57 @@ def test_F4_el_canal_revalida_las_reglas(canal):
     with pytest.raises(ValueError):
         ct.preparar("2024-07-15")
     assert not llamadas
+
+
+# --------------------------------------------------------------------- 8-dic: pronóstico solo y canales a mano
+def test_el_calculo_automatico_cae_cada_tarde_a_las_17_de_lima():
+    """El servidor calcula solo a las 17:00 de Lima (UTC − 5): hoy si aún no pasó, si no mañana."""
+    from datetime import datetime, timezone
+    from app.api import proxima_tarde
+    antes = datetime(2026, 12, 8, 16, 0, tzinfo=timezone.utc)          # 11:00 en Lima
+    assert proxima_tarde(antes, 17) == datetime(2026, 12, 8, 22, 0, tzinfo=timezone.utc)
+    despues = datetime(2026, 12, 8, 23, 30, tzinfo=timezone.utc)       # 18:30 en Lima
+    assert proxima_tarde(despues, 17) == datetime(2026, 12, 9, 22, 0, tzinfo=timezone.utc)
+
+
+def test_salud_dice_si_el_calculo_automatico_esta_activo(cliente):
+    a = cliente.get("/api/salud").json()["auto"]
+    assert set(a) >= {"activo", "calculando", "ultimo_utc", "proximo_utc", "error"}
+
+
+def test_whatsapp_y_sms_la_app_redacta_y_solo_anota_lo_que_la_persona_confirma(cliente, monkeypatch, tmp_path):
+    import app.api as api
+    monkeypatch.setattr(api, "REGISTRO_MANUAL", tmp_path / "envios_manuales.jsonl")
+    sms = "Nina Willay: Marcara, el fuego se escapa facil. No hagan fuego."
+    i = cliente.post("/api/avisos", json={"fecha": "2024-07-15", "distritos": ["Marcará"], "sms": sms,
+                                          "texto": "Vecinos de Marcará: el fuego se escapa fácil. Eviten el fuego."}).json()["id"]
+    m = cliente.get(f"/api/avisos/{i}/mensaje").json()
+    assert m["whatsapp"].startswith("Vecinos de Marcará") and "/mi-zona?zona=Marcar%C3%A1&fecha=2024-07-15" in m["whatsapp"]
+    assert m["sms"] == sms
+    h = next(x for x in cliente.get("/api/historial").json() if x["id"] == i)
+    assert h["manuales"] == []                                           # abrir WhatsApp no cuenta como enviado
+    assert cliente.post(f"/api/avisos/{i}/manual", json={"canal": "whatsapp"}).json()["estado"] == "anotado"
+    assert cliente.post(f"/api/avisos/{i}/manual", json={"canal": "whatsapp"}).json()["estado"] == "ya_anotado"
+    h = next(x for x in cliente.get("/api/historial").json() if x["id"] == i)
+    assert h["manuales"] == ["whatsapp"]
+    assert cliente.post(f"/api/avisos/{i}/manual", json={"canal": "correo"}).status_code == 422
+    assert cliente.get("/api/avisos/99999/mensaje").status_code == 404
+
+
+def test_quechua_solo_se_muestra_completo_y_validado(cliente, monkeypatch, tmp_path):
+    """Sin todas las frases y sin quien las validó, completo = false: la app dice «pronto», nunca quechua a medias."""
+    import shutil
+    import app.runasimi as rs
+    copia = tmp_path / "runasimi.json"
+    shutil.copy(rs.RUTA, copia)
+    monkeypatch.setattr(rs, "RUTA", copia)
+    e = cliente.get("/api/runasimi").json()
+    assert e["completo"] is False and "frase_peligro" in e["faltan"]
+    # Una traducción que pierde un marcador se rechaza (la app no podría completar el distrito)
+    r = cliente.put("/api/runasimi", json={"frases": {"frase_peligro": "texto sin marcadores"}, "validado_por": "X"})
+    assert r.status_code == 422 and "{zona}" in r.json()["detail"]
+    assert cliente.put("/api/runasimi", json={"frases": {"no_existe": "a"}}).status_code == 422
+    # Todas las frases (texto de prueba, no quechua) pero sin validador: sigue sin mostrarse
+    todas = {k: ("{zona} {dia} {horas} prueba" if "{" in f["es"] else "prueba") for k, f in e["frases"].items()}
+    assert cliente.put("/api/runasimi", json={"frases": todas}).json()["completo"] is False
+    assert cliente.put("/api/runasimi", json={"frases": todas, "validado_por": "Hablante de prueba"}).json()["completo"] is True

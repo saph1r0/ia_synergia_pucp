@@ -7,14 +7,15 @@ import * as NW from "../lib/nw.js";
 import { useDatos } from "../lib/useDatos.js";
 import { Icono, Marca } from "../lib/iconos.jsx";
 import { recurso } from "../lib/rutas.js";
+import { useRunasimi, avisoQu, textoQu } from "../lib/runasimi.js";
 import { M, pintarRecorte } from "../lib/lienzo.js";
 import EstadoDatos from "../componentes/EstadoDatos.jsx";
 import Escenario, { useEscenario, prefijoMarco, ponerDireccion } from "../componentes/Aparato.jsx";
-import Segmentado from "../componentes/Segmentado.jsx";
 import { CabeceraApp } from "../componentes/Nav.jsx";
 import { marcoActual } from "../lib/rutas.js";
 
 const CLAVE = "nina-willay-zona";
+const CLAVE_IDIOMA = "nina-willay-idioma";
 const NOMBRES = NW.PILOTOS.map(p => p.zona);
 const COBERTURA = <>Por ahora Nina Willay cubre <b>Marcará, Carhuaz y Yungay</b>, en el Callejón de Huaylas (Áncash). Arequipa y otras regiones todavía no tienen cobertura: el modelo solo funciona en este dominio.</>;
 const hay = r => !!(r && r.senal.length);
@@ -52,16 +53,23 @@ function App() {
     if (!params.has("elegir")) { try { const g = localStorage.getItem(CLAVE); if (NOMBRES.includes(g)) return g; } catch (e) {} }
     return null;
   });
+  /* Quechua: una preferencia, no un modo. Se recuerda en el teléfono y viaja en el enlace (&idioma=qu), para que
+     quien recibió el aviso en quechua no tenga que volver a pedirlo (ficha 07: no obligar a recordar) */
+  const [qu, setQu] = useState(() => {
+    if (params.get("idioma")) return params.get("idioma") === "qu";
+    try { return localStorage.getItem(CLAVE_IDIOMA) === "qu"; } catch (e) { return false; }
+  });
+  const cambiarQu = () => setQu(v => { try { localStorage.setItem(CLAVE_IDIOMA, v ? "es" : "qu"); } catch (e) {} return !v; });
   const [previa, setPrevia] = useState(null);   // zona elegida antes de «Cambiar»: se conserva si la nueva búsqueda falla (E5)
   const [nota, setNota] = useState("");
   const enMarco = !!marcoActual();
 
   /* La dirección sigue al estado (y avisa al escenario si está dentro del aparato) */
   useEffect(() => {
-    ponerDireccion(prefijoMarco() + (zona ? `zona=${encodeURIComponent(zona)}&fecha=${fecha}` : `elegir&fecha=${fecha}`));
+    ponerDireccion(prefijoMarco() + (zona ? `zona=${encodeURIComponent(zona)}&fecha=${fecha}` : `elegir&fecha=${fecha}`) + (qu ? "&idioma=qu" : ""));
     document.title = zona ? `${zona} · Mi zona · Nina Willay` : "¿Dónde está tu chacra? · Nina Willay";
     if ("speechSynthesis" in window) speechSynthesis.cancel();
-  }, [zona, fecha]);
+  }, [zona, fecha, qu]);
 
   const elegir = (z, n) => {
     try { localStorage.setItem(CLAVE, z); } catch (e) {}
@@ -80,7 +88,7 @@ function App() {
         <ViewTransition key={zona ? "aviso" : "elegir"} enter="vt-entra" exit="vt-sale" update="none">
           <div>
             {zona
-              ? <Aviso zona={zona} fecha={fecha} fechas={fechas} nota={nota} onCambiar={cambiar} onDia={irDia} />
+              ? <Aviso zona={zona} fecha={fecha} fechas={fechas} nota={nota} onCambiar={cambiar} onDia={irDia} qu={qu} onQu={cambiarQu} />
               : <Elegir fecha={fecha} previa={previa} onElegir={elegir} />}
           </div>
         </ViewTransition>
@@ -147,20 +155,21 @@ function Elegir({ fecha, previa, onElegir }) {
 }
 
 /* ---------- Paso 2: el aviso, abierto ---------- */
-function Aviso({ zona, fecha, fechas, nota, onCambiar, onDia }) {
+function Aviso({ zona, fecha, fechas, nota, onCambiar, onDia, qu, onQu }) {
   const r = NW.resumenDia(zona, fecha), o = NW.origen(fecha);
-  const [qu, setQu] = useState(false);
+  const rs = useRunasimi();
   const [porque, setPorque] = useState(false);
   const [estado, setEstado] = useState("");
   const [hablando, setHablando] = useState(false);
   useEffect(() => { setPorque(false); setHablando(false); }, [fecha, zona]);
 
+  const aQu = r ? avisoQu(rs, { zonas: [zona], fecha, hs: hay(r) ? r.senal : (r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas), peligro: hay(r) }) : null;
   /* Texto para escuchar y compartir: fecha absoluta, horas y alternativa; nunca un permiso */
   const texto = () => {
     if (!r) return "";
     const f = NW.fechaLarga(fecha);
-    if (!hay(r)) return `${zona}, ${f}: sin señal de peligro en las lecturas de ${relojLista(r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas)}. Eso no significa que no haya riesgo: nunca dejes un fuego solo.`;
-    return `${zona}, ${f}: tarde peligrosa. En las lecturas de ${relojLista(r.senal)}, un fuego se escapa fácil. Evita hacer fuego en ${r.senal.length > 1 ? "esas horas" : "esa hora"}. Mejor: incorpora el rastrojo o haz un cortafuego. Nunca dejes un fuego solo.`;
+    if (!hay(r)) return `${zona}, ${f}: a las ${relojLista(r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas)} no vemos peligro. Eso no significa que no haya riesgo: nunca dejes un fuego solo.`;
+    return `${zona}, ${f}: tarde peligrosa. A las ${relojLista(r.senal)}, un fuego se escapa fácil. Evita hacer fuego en ${r.senal.length > 1 ? "esas horas" : "esa hora"}. Mejor: incorpora el rastrojo o haz un cortafuego. Nunca dejes un fuego solo.`;
   };
   const escuchar = () => {
     if (!("speechSynthesis" in window)) { setEstado("Este navegador no puede leer en voz alta."); return; }
@@ -169,10 +178,11 @@ function Aviso({ zona, fecha, fechas, nota, onCambiar, onDia }) {
     u.lang = "es-PE"; u.rate = 0.92;
     u.onend = u.onerror = () => setHablando(false);
     setHablando(true); speechSynthesis.speak(u);
-    setEstado("Leyendo el aviso en español (voz del navegador). El audio en quechua está pendiente de validación.");
+    setEstado(`Leyendo el aviso en castellano con la voz del teléfono.${qu ? " El audio en quechua llegará cuando un hablante lo grabe." : ""}`);
   };
   const compartir = async () => {
-    const t = texto() + (o.tipo === "archivo" ? " (Nina Willay, prototipo con datos de 2024)" : " (Nina Willay, prototipo)");
+    const tq = qu ? textoQu(aQu) : "";   // si la persona lee en quechua, comparte los dos idiomas
+    const t = texto() + (tq ? `\n\n${tq}` : "") + (o.tipo === "archivo" ? " (Nina Willay, prototipo con datos de 2024)" : " (Nina Willay, prototipo)");
     try {
       if (navigator.share) { await navigator.share({ title: "Nina Willay", text: t }); return; }
       await navigator.clipboard.writeText(t);
@@ -184,10 +194,7 @@ function Aviso({ zona, fecha, fechas, nota, onCambiar, onDia }) {
     <section className="mz-aviso" aria-label="Aviso de tu zona">
       <div className="mz-barra">
         <div className="mi-chacra"><Icono n="ubicacion" /><span>Tu chacra: <b>{zona}</b></span><button className="enlace" type="button" onClick={onCambiar}>Cambiar</button></div>
-        <Segmentado className="idioma" etiqueta="Idioma del aviso" grupo="idioma-mz" valor={qu ? "qu" : "es"} onCambio={v => setQu(v === "qu")}
-          opciones={[{ valor: "es", contenido: "Español" }, { valor: "qu", contenido: "Runasimi" }]} />
       </div>
-      {qu && <p className="aviso-estado" role="status"><b>Runasimi (quechua de Áncash): pronto.</b> El texto y el audio en quechua están pendientes de validación con hablantes de Áncash. No mostramos una traducción sin validar.</p>}
       {nota && <p className="leyenda" aria-live="polite">{nota}</p>}
 
       <div className="mz-grid">
@@ -195,7 +202,7 @@ function Aviso({ zona, fecha, fechas, nota, onCambiar, onDia }) {
           <ViewTransition update="vt-cambio" default="none">
             <div aria-live="polite">
               <EstadoDatos fecha={fecha} />
-              <Carta zona={zona} fecha={fecha} r={r} o={o} hablando={hablando} onEscuchar={escuchar} />
+              <Carta zona={zona} fecha={fecha} r={r} o={o} hablando={hablando} onEscuchar={escuchar} qu={qu} onQu={onQu} aQu={aQu} rs={rs} />
               {r && <Linea r={r} />}
               {r && <QueHacer r={r} />}
             </div>
@@ -216,7 +223,7 @@ function Aviso({ zona, fecha, fechas, nota, onCambiar, onDia }) {
   );
 }
 
-function Carta({ zona, fecha, r, o, hablando, onEscuchar }) {
+function Carta({ zona, fecha, r, o, hablando, onEscuchar, qu, onQu, aQu, rs }) {
   const fechaTxt = esManana(fecha) ? `Mañana, ${NW.fechaLarga(fecha)}` : `Aviso para el ${NW.fechaLarga(fecha)}`;
   const cab = <>
     <header className="c-cab"><span className="c-marca"><img src={recurso("marca/simbolo.svg")} alt="" /></span><span className="c-de"><b>Nina Willay</b><span>{zona}</span></span><span className="tag">{o.tipo === "producto" ? "Modelo" : "Archivo 2024"}</span></header>
@@ -224,18 +231,29 @@ function Carta({ zona, fecha, r, o, hablando, onEscuchar }) {
   </>;
   if (!r) return <article className="carta vacia">{cab}<p className="c-palabra"><Icono n="reloj" />Sin lecturas para este día</p><p className="c-frase">El modelo no tiene datos de esta fecha en {zona}. Elige otro día de la semana.</p></article>;
   const falta = r.quemaFaltan.length ? <p className="c-falta">Falta {r.quemaFaltan.length > 1 ? "las lecturas" : "la lectura"} de {relojLista(r.quemaFaltan)}: no sabemos cómo estará el aire a esa hora.</p> : null;
-  const escuchar = <button className="boton c-escuchar" type="button" onClick={onEscuchar}><Icono n={hablando ? "pausa" : "play"} />{hablando ? "Detener" : "Escuchar el aviso"}</button>;
+  /* Dos botones, en el mismo lugar en los dos estados de la tarjeta (ficha 01): primero el audio en castellano
+     (la prioridad) y al lado el quechua, que solo agrega su bloque debajo si la persona lo pide */
+  const listoQu = !!rs?.completo;
+  const escuchar = <div className="c-botones">
+    <button className="boton c-escuchar" type="button" onClick={onEscuchar}><Icono n={hablando ? "pausa" : "play"} />{hablando ? "Detener" : "Escuchar el aviso"}</button>
+    <button className={`boton c-qu${qu ? " activo" : ""}`} type="button" aria-pressed={qu} onClick={onQu}
+      aria-label={listoQu ? `${rs.frases.boton.qu} (leer en quechua)` : "Leer en quechua"}>
+      <Icono n="idioma" /><span lang={listoQu ? "qu" : undefined}>{listoQu ? rs.frases.boton.qu : "Quechua"}</span></button>
+  </div>;
+  const bloqueQu = !qu ? null : aQu
+    ? <div className="c-qu-bloque" lang="qu"><p className="c-qu-nivel">{aQu.nivel}</p><p>{aQu.frase}</p>{aQu.evitar && <p>{aQu.evitar}</p>}<p>{aQu.alternativa}</p><p>{aQu.nunca}</p></div>
+    : <p className="c-qu-pronto" role="status"><b>Quechua de Áncash: pronto.</b> Un hablante lo está traduciendo y validando. No usamos traducción automática.</p>;
   if (hay(r)) return (
     <article className="carta peligro">{cab}
       <p className="c-palabra"><Icono n="fuego" />Tarde peligrosa</p>
       <p className="c-horas num">{relojLista(r.senal)}</p>
-      <p className="c-frase">En {r.senal.length > 1 ? "esas lecturas" : "esa lectura"} de la tarde, <b>un fuego se escapa fácil.</b></p>{falta}{escuchar}
+      <p className="c-frase">A {r.senal.length > 1 ? "esas horas" : "esa hora"}, <b>un fuego se escapa fácil.</b></p>{falta}{bloqueQu}{escuchar}
     </article>
   );
   return (
     <article className="carta seguro">{cab}
       <p className="c-palabra"><Icono n="bien" />Sin señal de peligro</p>
-      <p className="c-frase">En las lecturas de {relojLista(r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas)}, el modelo no ve señal. <b>No significa que no haya riesgo:</b> el fuego siempre puede escaparse.</p>{falta}{escuchar}
+      <p className="c-frase">A las {relojLista(r.quemaSinSenal.length ? r.quemaSinSenal : r.leidas)} no vemos peligro. <b>No significa que no haya riesgo:</b> el fuego siempre puede escaparse.</p>{falta}{bloqueQu}{escuchar}
     </article>
   );
 }
@@ -260,7 +278,7 @@ function QueHacer({ r }) {
     hecho = antes.length ? `A ${alas(antes[antes.length - 1].h)} todavía no hay señal; desde ${alas(r.desde)}, sí.` : `La señal empieza desde ${alas(r.desde)}: mejor no hagas fuego este día.`;
     items = [["rastrojo", "Incorpora el rastrojo a la tierra en vez de quemarlo."], ["cortafuego", "Limpia un cortafuego alrededor de tu chacra."], ["ojo", "Nunca dejes un fuego solo, ni un momento."]];
   } else {
-    hecho = "Una lectura sin señal no es un permiso.";
+    hecho = "Que no veamos peligro no es un permiso.";
     items = [["agua", "Ten agua y herramientas a la mano."], ["cortafuego", "Limpia un cortafuego alrededor de tu chacra."], ["ojo", "Nunca dejes un fuego solo, ni un momento."]];
   }
   return (

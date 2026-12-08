@@ -3,7 +3,7 @@
 **Equipo SynergIA · Hackathon IA PUCP 2026**
 Video pitch: **[POR COMPLETAR]** · Producto desplegado: **[POR COMPLETAR]** · Integrantes: **[POR COMPLETAR]**
 
-Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. Prepara el aviso para que la municipalidad lo revise y lo apruebe, y lo puede enviar por Telegram. **Por defecto no envía mensajes a nadie**: el envío solo ocurre con un token de bot configurado y la orden `--enviar`.
+Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. El servidor **calcula solo** el pronóstico al arrancar y cada día a las 5 p. m. de Lima, con el GFS real de Open-Meteo. Prepara el aviso para que la municipalidad lo revise y lo firme. Al firmar, el aviso **sale por Telegram** si hay un bot configurado, y queda listo para que la oficina lo mande **por WhatsApp o SMS desde su propio teléfono** con un toque. Sin token de bot no se envía ningún mensaje.
 
 El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global GFS (27 km) en humedad, temperatura y viento a 3 km, por hora, en el dominio de la Cordillera Blanca. Aquí corre el **miembro t3c** del ensamble #24 con sus 5 semillas (`models/f_t3c_s0..4.pt`). Ver [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) para cifras, límites y decisiones.
 
@@ -18,9 +18,9 @@ El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global
 | `app/reglas.py` | Reglas A2 (solo distritos con señal) y A3 (sin «puedes quemar»). Única fuente para API, producto y pruebas. |
 | `app/avisos.py` | Servicio de avisos sin HTTP: cargar, resumir y aprobar. La API solo traduce errores a códigos. |
 | `app/gfs_forecast.py` | Descarga el GFS de Open-Meteo (solo entrada, nunca para entrenar). |
-| `app/api.py` | Capa HTTP (FastAPI): aviso, generación en vivo, inicio de sesión del operador, aprobación e historial. Sirve la interfaz. |
+| `app/api.py` | Capa HTTP (FastAPI): aviso, generación en vivo, cálculo automático (al arrancar y cada tarde), inicio de sesión del operador, firma, envío por Telegram, textos de WhatsApp y SMS, e historial. Sirve la interfaz. |
 | `app/almacen.py` | Guarda avisos en SQLite (por defecto) o en Supabase (con `SUPABASE_URL` y `SUPABASE_SERVICE_KEY`). |
-| `app/canal_telegram.py` | Mensaje diario (F4): envía por Telegram el aviso ya aprobado, con enlace a Mi zona. Sin token solo lo muestra. |
+| `app/canal_telegram.py` | Mensaje diario (F4): envía por Telegram el aviso ya firmado, con enlace a Mi zona. Sin token solo lo muestra. |
 | `front/` | Interfaz del pitch en React, servida en `/`: Ficha, Mi zona (`/mi-zona`, teléfono), Parte del día (`/parte`) y Mapa vivo (`/mapa`). Lee la misma API. |
 | `prototipo/` | Las mismas cuatro vistas en HTML, servidas en `/v1/` (`index.html`, `agricultor.html`, `municipalidad.html`, `mapa.html`). |
 | `output/diseno/v2/` | Maqueta IHC: `exploracion-ihc.html` (institucional) y `mi-zona.html`. La API la sirve en `/diseno/`. |
@@ -38,7 +38,7 @@ Requisitos: Python 3.10 y unos 2 GB de disco (torch CPU). Desde la raíz del rep
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-# 1) Los avisos del 15 y el 29 de julio de 2024 ya vienen en app/salidas/. Para otro día (descarga el GFS de Open-Meteo, ~30 s):
+# 1) Opcional: los avisos de julio de 2024 ya vienen en app/salidas/. Para otro día pasado (descarga el GFS de Open-Meteo):
 python app/producto.py --fecha 2024-07-16
 
 # 2) Compilar el front en React (Node 22). Sin este paso, / muestra la versión en HTML de prototipo/
@@ -47,6 +47,8 @@ cd front && npm ci && npm run build && cd ..
 # 3) Levantar la API y la interfaz
 python -m uvicorn app.api:app --port 8000
 ```
+
+**El pronóstico de mañana se calcula solo.** Al arrancar, si no hay un pronóstico en vivo de menos de 6 h, el servidor descarga el GFS de Open-Meteo y corre el modelo en segundo plano (necesita internet; en la prueba del 8-dic tardó 2.9 s la descarga y 0.9 s el modelo, `experiments/logs/auto_whatsapp_sms_prueba.txt`). Después lo repite cada día a las 17:00 de Lima, una hora antes del parte de las 18:00. Mi zona y el Parte del día abren en el pronóstico más nuevo, sin apretar ningún botón. `GET /api/salud` dice si está calculando y cuándo toca el próximo. Para apagarlo: `NINA_AUTO=0`.
 
 Abrir en el navegador:
 
@@ -66,12 +68,25 @@ python -m pytest tests/ -v -m "not lenta"      # pruebas rápidas
 
 El núcleo verificado tiene diferencia máxima de 1.3·10⁻⁴ frente a las predicciones de entrenamiento (`experiments/logs/nucleo_verificar.txt`).
 
-Mensaje por Telegram (opcional; requiere `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en `.env`, ver `.env.example`):
+### Canales del aviso
+
+| Canal | Cómo sale | Costo |
+|---|---|---|
+| **Telegram** | Solo, al firmar en el Parte del día. Una vez por aviso; revalida las reglas A2 y A3 antes de enviar | Gratis |
+| **WhatsApp** | La app redacta y la oficina envía: «Abrir en WhatsApp» abre WhatsApp (teléfono o WhatsApp Web) con el aviso y los enlaces a Mi zona ya escritos; la persona elige el grupo y pulsa «Enviar». Usa los enlaces `wa.me`, una función oficial de WhatsApp | Gratis |
+| **SMS** | Igual: en el teléfono, «Abrir en Mensajes» con el texto corto ya escrito (160 caracteres = 1 SMS); en la laptop, «Copiar el SMS» | El SMS del plan del teléfono |
+| App y perifoneo | Simulados | — |
+
+El servidor no ve los envíos por WhatsApp o SMS: solo los anota como enviados cuando la persona pulsa «Ya lo envié» (`app/salidas/envios_manuales.jsonl`). El envío automático por WhatsApp (Cloud API de Meta, con plantillas) y por SMS cobra por mensaje; ese costo lo pagaría la municipalidad a escala (`docs/producto/plan_integracion_react.md` §2 y §5).
+
+Configurar Telegram: crea un bot con @BotFather (`/newbot`), agrégalo a un grupo, escribe `/start@<usuario_del_bot>` en el grupo y copia el `chat.id` que aparece en `https://api.telegram.org/bot<token>/getUpdates`. Pon `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en `.env` (ver `.env.example`) y reinicia el servidor. Desde la terminal:
 
 ```bash
-python -m app.canal_telegram --fecha 2024-07-29            # muestra el mensaje del aviso aprobado; no envía
+python -m app.canal_telegram --fecha 2024-07-29            # muestra el mensaje del aviso firmado; no envía
 python -m app.canal_telegram --fecha 2024-07-29 --enviar   # lo envía (una sola vez por aviso)
 ```
+
+Los enlaces a Mi zona usan `NINA_ENLACE`. Sin ella apuntan a la dirección del servidor, así que desde `127.0.0.1` solo abren en la misma computadora.
 
 ## Límites que debes conocer
 
@@ -81,8 +96,8 @@ python -m app.canal_telegram --fecha 2024-07-29 --enviar   # lo envía (una sola
 - **Fuera de temporada** (diciembre a abril): el modelo se entrenó con datos de febrero a junio, y el aviso lo indica.
 - **Las zonas son aproximadas** (cajas de ±0.06°, ~13 km) y no son límites distritales. Las coordenadas están por verificar.
 - **No da lluvia, ráfagas ni humedad del combustible.** La velocidad del viento se deriva de U y V.
-- **Quechua y audio:** pendientes de validación con hablantes. No hay traducción generada.
-- **Sin envío real todavía**: una aprobación queda registrada como `aprobado_simulado`. El canal de Telegram está listo, pero no ha enviado mensajes (falta el token).
+- **Quechua:** el mecanismo está listo, pero sin frases. En Mi zona, el botón «Quechua» está al lado de «Escuchar el aviso» y agrega el aviso en quechua **debajo** del castellano, que sigue siendo el principal. Las frases fijas viven en `app/plantillas/runasimi.json`, y un hablante de quechua de Áncash las llena desde el Parte del día con «Reglas del quechua». Mientras falte una frase o el nombre de quien validó, la app dice «pronto». No hay traducción automática. El audio en quechua espera las grabaciones del hablante.
+- **Envíos:** Telegram envía de verdad (probado el 8-dic con el bot de la demo). WhatsApp y SMS los envía la persona desde su teléfono; la app no los manda sola. La app y el perifoneo siguen simulados. En la base, la firma sigue con el estado `aprobado_simulado`.
 
 ## Datos y reentrenamiento
 
@@ -98,7 +113,14 @@ Convenciones: RH (%), T (K), U y V (m/s). GFS con fila 0 = norte; WRF y DEM con 
 
 ## Variables de entorno
 
-Ninguna clave va en el código. Ver `.env.example`. Con Supabase: `SUPABASE_URL` y `SUPABASE_SERVICE_KEY` solo en el servidor.
+Ninguna clave va en el código; todo va en `.env` (no se sube) o en los secretos del servidor. Ver `.env.example`:
+
+| Variable | Para qué |
+|---|---|
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Envío real por Telegram |
+| `NINA_ENLACE` | Dirección pública de la app para los enlaces a Mi zona |
+| `NINA_AUTO`, `NINA_AUTO_HORA` | Cálculo automático (por defecto activo, a las 17 h de Lima) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | Opcional: Supabase en lugar de SQLite, solo en el servidor |
 
 ## Estado
 
@@ -106,13 +128,17 @@ Ninguna clave va en el código. Ver `.env.example`. Con Supabase: `SUPABASE_URL`
 |---|---|
 | Modelo t3c en local, sin `data/` | Hecho (puerta de equivalencia pasa) |
 | Aviso de punta a punta desde GFS real | Hecho (`app/producto.py`) |
-| Interfaz del pitch (`prototipo/`: Ficha, Mi zona, Parte del día, Mapa vivo) | Hecha y conectada a la API; verificada en 375, 390 y 1440 px y con teclado (`experiments/logs/front_pruebas_navegador.txt`, capturas en `experiments/figs/capturas_2026-12-07/`) |
+| Interfaz del pitch en React (`front/`: Ficha, Mi zona, Parte del día, Mapa vivo) | Hecha y conectada a la API: recarga de avisos, cálculo con GFS real, firma completa en el servidor (`experiments/logs/integracion_back_react.txt`) |
+| Mapas fieles a la salida del modelo | 0 de 80 850 cuadros distintos al regenerarlos (`experiments/logs/fidelidad_mapas.txt`) |
+| Versión en HTML (`prototipo/`, en `/v1/`) | Verificada en 375, 390 y 1440 px y con teclado (`experiments/logs/front_pruebas_navegador.txt`) |
 | Lista de aceptación (`docs/producto/acceptance.md` §7) | 32 de 33 casos cumplen. Falta E1: prueba con personas (`docs/producto/prueba_con_personas.md`) |
-| Canal de Telegram (F4) | Hecho y probado sin red (`experiments/logs/f4_telegram_prueba.txt`). **Falta el token** para la demo |
+| Canal de Telegram (F4) | Hecho y **enviando de verdad** con el bot de la demo (8-dic, `experiments/logs/auto_whatsapp_sms_prueba.txt`) |
+| WhatsApp y SMS | La app redacta y la persona envía desde su teléfono; «Ya lo envié» queda en el historial (mismo log) |
+| Cálculo automático del pronóstico | Al arrancar y cada día a las 17:00 de Lima (mismo log) |
 | Aprobación simulada y historial | Hechos en SQLite local |
 | Supabase local | Migración aplicada, RLS activa, operador probado de punta a punta (`experiments/logs/p6_operador_supabase.txt`) |
 | Supabase remoto | **Pendiente**: requiere `npx supabase login` y el *project ref* |
-| Generar aviso en vivo (`POST /api/generar`) | Hecho en local; el candado evita dos descargas a la vez |
+| Generar aviso en vivo (`POST /api/generar`) | Hecho en local; el candado evita dos descargas a la vez (también con el cálculo automático) |
 | Despliegue público | **Pendiente** (Hugging Face Spaces, requiere cuenta) |
-| Quechua y audio | Pendientes de validación |
+| Quechua | Mecanismo listo (plantillas, botón en Mi zona, enlace `&idioma=qu`, «Reglas del quechua» en el Parte). **Faltan las frases del hablante** y los audios |
 | Notebook reproducible de entrenamiento (`train/`) | Pendiente |

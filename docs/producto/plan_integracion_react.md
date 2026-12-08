@@ -45,6 +45,12 @@ Regla del equipo: pasar a SMS o WhatsApp **solo si es gratis**; si no, quedarse 
 | H11 | **P0-2 hecho.** En el Parte del día: «Calcular este día con el GFS real» (si el día viene del archivo 2024) y «Pedir el pronóstico en vivo», con los segundos reales, error 429 y 502 junto al botón, y salto al día nuevo. El servidor reutiliza un aviso de menos de 1 h | `Parte.jsx` (`Pronostico`), `app/api.py` (`_reciente`) | 30-jul-2024: GFS 25.4 s y modelo 0.9 s; en vivo: 8-dic-2026, «Fuera de temporada». 2 pruebas nuevas |
 | H12 | **P0-4 hecho.** `POST /api/avisos/{id}/enviar` manda por Telegram lo que se acaba de firmar; `/api/salud` dice si hay token y `/api/historial` marca lo enviado. En la firma, Telegram muestra su estado real («envío real», «sin configurar», «enviado», «no salió» con «Volver a intentar»); app, SMS y WhatsApp siguen «simulado» | `app/api.py`, `app/canal_telegram.py`, `Parte.jsx` | Con un Telegram falso: un solo mensaje y «ya_enviado» al repetir. 1 prueba nueva. **Falta el bot real** (P1-5) |
 
+| H13 | **Telegram real (P1-5).** Bot de la demo en un grupo; el token y el `chat_id` van en `.env` (no se sube). Primer envío real el 8-dic | `.env`, `app/canal_telegram.py` | `experiments/logs/auto_whatsapp_sms_prueba.txt` §5: dos envíos con `ok: true` |
+| H14 | **Cálculo automático.** Al arrancar (si no hay un pronóstico en vivo de menos de 6 h) y cada día a las 17:00 de Lima, en un hilo dentro de la app. Mi zona y el Parte abren en el pronóstico más nuevo sin botón. `NINA_AUTO=0` lo apaga | `app/api.py` (`_bucle_automatico`), `front/src/lib/nw.js`, `Parte.jsx` | Arranque en frío: GFS 2.9 s y modelo 0.9 s (mismo log, §2). 2 pruebas nuevas |
+| H15 | **WhatsApp y SMS: la app redacta, la oficina envía** (§5, opciones A y B). Tras firmar: «Abrir en WhatsApp» (`wa.me`), «Abrir en Mensajes» o «Copiar el SMS», y «Ya lo envié», que queda en el historial | `app/api.py` (`/api/avisos/{id}/mensaje`, `/manual`), `Parte.jsx` (`CanalManual`) | Mismo log, §4. 1 prueba nueva |
+| H16 | **Quechua: mecanismo sin frases.** Botón «Quechua» en Mi zona (al lado del audio, el castellano primero), pestaña de solo lectura y «Reglas del quechua» en el Parte. **Las frases y los audios los deja el equipo para después:** ver `docs/producto/quechua_pendiente.md` | `app/runasimi.py`, `app/plantillas/runasimi.json`, `front/src/lib/runasimi.js`, `MiZona.jsx`, `Parte.jsx` | Mismo log, §6. 1 prueba nueva |
+| H17 | **Rediseño al estilo de Apple** (rama `modern_v1`): tipografía, navegación translúcida, momentos de la Ficha y arreglos de desborde en la firma | `front/src/estilos/apple.css`, `ficha.css`, `parte.css`, `Ficha.jsx` | Capturas en el navegador; sin commit al 8-dic |
+
 **No probado:** la imagen Docker completa con las rutas nuevas, porque esta máquina no tiene Docker. Tampoco se probaron los clics ni las transiciones en el navegador después del cambio de base.
 
 ## 4. Lo que falta
@@ -60,8 +66,8 @@ Regla del equipo: pasar a SMS o WhatsApp **solo si es gratis**; si no, quedarse 
 
 ### P1 · 8-dic: despliegue y entregables
 
-5. **Token de Telegram.** Lo crea el equipo con @BotFather y va en `.env` o en los secretos del Space, nunca en el repo. `NINA_ENLACE` = la dirección del Space.
-6. **`docker build`** en una máquina con Docker [POR VERIFICAR cuál de las laptops lo tiene]. Probar `/`, `/v1/`, `/api/salud` y `POST /api/generar?fecha=2024-07-30`, y anotarlo en `experiments/logs/docker_imagen_prueba.txt`.
+5. ~~**Token de Telegram.**~~ Hecho (H13). Falta cargarlo en los secretos del Space junto con `NINA_ENLACE` = la dirección del Space, y cambiar el token después del hackathon (`/revoke` en @BotFather), porque se vio en una captura.
+6. **`docker build`** en una máquina con Docker (la laptop de Angelo lo tiene: `/usr/bin/docker`). Probar `/`, `/v1/`, `/api/salud` y `POST /api/generar?fecha=2024-07-30`, y anotarlo en `experiments/logs/docker_imagen_prueba.txt`.
 7. **Hugging Face Space** (ver §6). Falta la cuenta, el token y el nombre. **Se confirma con el equipo antes de subir.** Lo primero es crear el Space vacío y comprobar que la cuenta puede usar el hardware gratuito: hay reportes de 2026 de cuentas nuevas sin cuota gratuita. Si no la tiene, se usa el plan B de §6.
 8. **Guion del video y reporte.** `docs/producto/guion_video.md` (escenas 4 y 5) y `REPORTE_PRODUCTO.md` (puntos 5 y 6) describen `prototipo/` (`municipalidad.html`, `agricultor.html`). Esas direcciones siguen funcionando, pero ahora se ve React. El `REPORTE_PRODUCTO.md` se cambia solo con el visto bueno del equipo.
 
@@ -69,7 +75,8 @@ Regla del equipo: pasar a SMS o WhatsApp **solo si es gratis**; si no, quedarse 
 
 - **Repetir la revisión con React** (nueva sección en `acceptance.md`): E16 exige repetir las pruebas al pasar el front a otro código. Capturas a 390 y 1440 px, Tab real y la prueba de E10 con el servidor caído.
 - **Mapa vivo con el aviso del día.** `producto.py` solo guarda la mediana de cada distrito. Para pintar la grilla de 70×35 hay que guardarla y crear `/api/mapa`. Mientras tanto, el mapa sigue siendo la evidencia de 2024 contra el WRF.
-- **Envío automático a las 18:00 en el Space.** Un Space no tiene cron (tareas programadas): haría falta un hilo dentro de la app o un programador externo.
+- ~~**Cálculo automático en el Space.**~~ Hecho con un hilo dentro de la app (H14). El envío sigue necesitando la firma de una persona: es una decisión de diseño.
+- **Quechua:** frases, audios y mensaje bilingüe (`docs/producto/quechua_pendiente.md`).
 - **WhatsApp y SMS reales** con presupuesto: confirmar la tarifa de plantillas de utilidad para Perú en la tabla de Meta y la de un proveedor de SMS. Supabase con inicio de sesión del operador, si se retoma.
 - **Decisiones abiertas** D1 (texto del nivel bajo) y D2 (umbrales), en `acceptance.md` §4.
 - **Reglas de diseño:** hallazgos R1 a R5 de `docs/producto/reglas-diseno/README.md`. R1 (la acción y el peligro comparten color) cambia la paleta y lo decide el equipo.
