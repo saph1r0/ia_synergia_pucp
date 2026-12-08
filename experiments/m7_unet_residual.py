@@ -291,7 +291,7 @@ class UNetResNet(nn.Module):
     - Decodificador U-Net con GroupNorm y GELU; una última etapa a resolución nativa con la entrada sin procesar.
       Salida lineal iniciada en cero (al empezar copia la base, como la U-Net de t3c)."""
     def __init__(self, cin, prof=34, preentrenado=True, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, n_aux=0,
-                 dann=False, lc=0, escala=2, pesos="tv", **_):
+                 dann=False, lc=0, escala=2, pesos="tv", dec_tipo="unet", **_):
         super().__init__()
         self.escala = escala                       # it. 234: 2 = entrada duplicada (1.ª capa a 3 km); 1 = sin duplicar (6 km)
         capas = {18: (2, 2, 2, 2), 34: (3, 4, 6, 3), 50: (3, 4, 6, 3), 121: None}[prof]
@@ -322,8 +322,15 @@ class UNetResNet(nn.Module):
         self.dom = nn.Sequential(nn.LayerNorm(ch[3]), nn.Linear(ch[3], 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
         dec = lambda ci, co: nn.Sequential(nn.Conv2d(ci, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU(),
                                            nn.Conv2d(co, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU())
-        self.d4, self.d3 = dec(ch[3] + ch[2], 256), dec(256 + ch[1], 128)
-        self.d2, self.d1, self.d0 = dec(128 + ch[0], 64), dec(64 + 64, 64), dec(64 + cin, 64)
+        self.fpn = dec_tipo == "fpn"             # it. 256: decodificador FPN (Lin et al. 2017): suma de arriba hacia abajo
+        if self.fpn:
+            self.lat = nn.ModuleList([nn.Conv2d(c, 128, 1) for c in (64,) + tuple(ch)])          # s1, s2, s3, s4, cuello
+            self.suav = nn.ModuleList([nn.Sequential(nn.Conv2d(128, 64, 3, padding=1), nn.GroupNorm(8, 64), nn.GELU())
+                                       for _ in range(5)])
+            self.d0 = dec(5 * 64 + cin, 64)
+        else:
+            self.d4, self.d3 = dec(ch[3] + ch[2], 256), dec(256 + ch[1], 128)
+            self.d2, self.d1, self.d0 = dec(128 + ch[0], 64), dec(64 + 64, 64), dec(64 + cin, 64)
         self.sal = nn.Conv2d(64, 4 + n_aux, 1)
         nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
         if preentrenado and self.densa:
@@ -379,11 +386,18 @@ class UNetResNet(nn.Module):
     def forward(self, x, g=None, con_cuello=False):
         x0, s1, s2, s3, s4, c = self.codificar(x, g)
         up = lambda t, ref: F.interpolate(t, size=ref.shape[-2:], mode="bilinear", align_corners=False)
-        d = self.d4(torch.cat([up(c, s4), s4], 1))
-        d = self.d3(torch.cat([up(d, s3), s3], 1))
-        d = self.d2(torch.cat([up(d, s2), s2], 1))
-        d = self.d1(torch.cat([up(d, s1), s1], 1))
-        d = d if d.shape[-2:] == x0.shape[-2:] else up(d, x0)                     # escala 1: s1 queda a 36 × 20
+        if self.fpn:                                                                 # it. 256
+            fe = (s1, s2, s3, s4, c)
+            q = self.lat[4](c); outs = [self.suav[4](q)]
+            for k in (3, 2, 1, 0):
+                q = up(q, fe[k]) + self.lat[k](fe[k]); outs.append(self.suav[k](q))
+            d = torch.cat([up(t, x0) for t in outs], 1)
+        else:
+            d = self.d4(torch.cat([up(c, s4), s4], 1))
+            d = self.d3(torch.cat([up(d, s3), s3], 1))
+            d = self.d2(torch.cat([up(d, s2), s2], 1))
+            d = self.d1(torch.cat([up(d, s1), s1], 1))
+            d = d if d.shape[-2:] == x0.shape[-2:] else up(d, x0)                 # escala 1: s1 queda a 36 × 20
         o = self.sal(self.d0(torch.cat([d, x0], 1)))[..., :70, :35]
         if self.lc is not None:
             o = torch.cat([o[:, :4] + self.lc(g), o[:, 4:]], 1)
@@ -1410,6 +1424,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
                          n_static=args.static, n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                          dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0),
                          escala=getattr(args, "rn_escala", 2), pesos=getattr(args, "rn_pesos", "tv"),
+                         dec_tipo=getattr(args, "rn_dec", "unet"),
                          **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
     elif fno:
         net = FNO2d(Xa.shape[1], ancho=fno[0], m1=fno[1], m2=fno[2], capas=fno[3], drop=args.drop, n_static=args.static,
@@ -1733,6 +1748,7 @@ def parser():
     ap.add_argument("--vit-fichas", default="18,10", help="it. 238: grilla de fichas del ViT (alto,ancho)")
     ap.add_argument("--rn-escala", type=int, default=2, choices=[1, 2, 3, 4],
                     help="it. 234: escala de la entrada de la ResNet (2 = duplicada, la de 217/225; 1 = sin duplicar)")
+    ap.add_argument("--rn-dec", default="unet", choices=["unet", "fpn"], help="it. 256: decodificador de la ResNet")
     ap.add_argument("--rn-pesos", default="tv", choices=["tv", "a1", "gluon", "swsl"],
                     help="it. 248: origen de los pesos preentrenados (tv = torchvision; a1/gluon/swsl = timm en Hugging Face)")
     ap.add_argument("--resnet", type=int, default=0, choices=[0, 18, 34, 50, 121],

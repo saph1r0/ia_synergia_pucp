@@ -1,0 +1,10 @@
+04:10 l1 toma: EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34rec_s0
+04:10 inicia rn34rec_s0
+04:28 fin rn34rec_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4964 | por semilla [0.4964] | RMSE [9.671, 0.822, 1.538, 1.38] | curva [(5, 0.1399), (10, 0.3394), (15, 0.4491), (20, 0.4904), (25, 0.4964)] | 295s F2: base (gfs) -0.1232 -> + U-Net 0.4785 | por semilla [0.4785] | RMSE [9.112, 0.925, 1.613, 1.413] | curva [(5, 0.1682), (10, 0.378), (15, 0.4663), (20, 0.4842), (25, 0.4785)] | 351s F3: base (gfs) -0.1325 -> + U-Net 0.4709 | por semilla [0.4709] | RMSE [9.151, 0.868, 1.628, 1.517] | curva [(5, 0.207), (10, 0.4019), (15, 0.4675), (20, 0.4787), (25, 0.4709)] | 402s CV base -0.1193 -> + U-Net 0.4819 ± 0.0131 | por fold [0.4964, 0.4785, 0.4709] Guardado oof/rn34rec_s0.npz 
+04:28 COLA_RN_rn34rec_s0_TERMINADA
+04:28 l1 toma: EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34rec_s2
+04:28 inicia rn34rec_s2
+04:45 fin rn34rec_s2: F1: base (gfs) -0.1023 -> + U-Net 0.4890 | por semilla [0.489] | RMSE [9.789, 0.839, 1.546, 1.408] | curva [(5, 0.1343), (10, 0.3313), (15, 0.4445), (20, 0.4852), (25, 0.489)] | 298s F2: base (gfs) -0.1232 -> + U-Net 0.4699 | por semilla [0.4699] | RMSE [9.092, 0.94, 1.64, 1.45] | curva [(5, 0.1724), (10, 0.3757), (15, 0.4578), (20, 0.4764), (25, 0.4699)] | 350s F3: base (gfs) -0.1325 -> + U-Net 0.4744 | por semilla [0.4744] | RMSE [9.066, 0.861, 1.604, 1.521] | curva [(5, 0.2024), (10, 0.3991), (15, 0.4681), (20, 0.4817), (25, 0.4744)] | 401s CV base -0.1193 -> + U-Net 0.4778 ± 0.0100 | por fold [0.489, 0.4699, 0.4744] Guardado oof/rn34rec_s2.npz 
+04:45 COLA_RN_rn34rec_s2_TERMINADA
+04:45 l1 toma: EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 4 rn34rec_s4
+04:45 inicia rn34rec_s4

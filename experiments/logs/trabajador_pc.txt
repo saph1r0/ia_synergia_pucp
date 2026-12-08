@@ -1,0 +1,2 @@
+04:46 pc toma: EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 34 final 0 rn34rec_fin_s0
+04:46 inicia rn34rec_fin_s0

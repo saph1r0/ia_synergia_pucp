@@ -1,0 +1,22 @@
+EXTRA="--vida-media 60" bash experiments/colas/cola_enc.sh "" F1,F2,F3 0 t3snrec_s0
+EXTRA="--vida-media 60" bash experiments/colas/cola_enc.sh "" F1,F2,F3 1 t3snrec_s1
+EXTRA="--vida-media 60" bash experiments/colas/cola_enc.sh "" F1,F2,F3 2 t3snrec_s2
+EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 0 rn18_x3_fin_s0
+bash experiments/colas/cola_rn.sh 121 final 0 dn121_fin_s0
+EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 1 rn18_x3_fin_s1
+bash experiments/colas/cola_rn.sh 121 final 1 dn121_fin_s1
+EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 2 rn18_x3_fin_s2
+bash experiments/colas/cola_rn.sh 121 final 2 dn121_fin_s2
+EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 3 rn18_x3_fin_s3
+bash experiments/colas/cola_rn.sh 121 final 3 dn121_fin_s3
+EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 4 rn18_x3_fin_s4
+bash experiments/colas/cola_rn.sh 121 final 4 dn121_fin_s4
+EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 0 rn18rec_s0
+EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 1 rn18rec_s1
+EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 2 rn18rec_s2
+EXTRA="--rn-dec fpn" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34fpn_s0
+EXTRA="--rn-dec fpn" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34fpn_s1
+EXTRA="--rn-dec fpn" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34fpn_s2
+EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34x3_s0
+EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34x3_s1
+EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34x3_s2
