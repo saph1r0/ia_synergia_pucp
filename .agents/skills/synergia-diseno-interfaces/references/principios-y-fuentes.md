@@ -2,6 +2,8 @@
 
 Guía aportada: `C:/Users/jalfa/Downloads/Guía de Reglas de Diseño de Interfaces (1).pdf`, 19 páginas, revisada íntegramente. Las páginas 1–6 analizan tesistas y tareas académicas: se reutiliza el método, no esas personas ni funciones. Las páginas 7–14 desarrollan ocho grupos de reglas; 15–19 muestran ejemplos de otra aplicación. No son encargos para SynergIA.
 
+Versión en el repositorio (8-dic-2026): `docs/producto/reglas-diseno/`, nueve fichas con los mismos grupos de reglas y la revisión del front en React. Usarla cuando el PDF no esté disponible.
+
 ## Traducción de la guía a decisiones
 
 | Grupo y páginas | Aplicación funcional | Matiz necesario |

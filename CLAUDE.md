@@ -74,6 +74,7 @@
 | **`docs/producto/plan.md`** | Qué hace la app, quién la usa, las funciones del MVP, las fases y la aceptación (fuente de verdad) |
 | **`docs/producto/abordaje-problema-friccion-venta.md`** | El problema específico, los usuarios, qué nos diferencia, interfaces sin fricción y la venta económica y social |
 | **`docs/producto/plan_integracion_react.md`** | Plan de acción para conectar el backend de `app/` con el front en React: decisiones, lo hecho y lo que falta |
+| `docs/producto/reglas-diseno/` | Nueve fichas de reglas de diseño (percepción, color, lectura, memoria) y su revisión contra el front en React |
 | `prototipo/` · `docs/producto/DESIGN.md` · `docs/producto/PRODUCT.md` | Prototipo HTML clicable (Mi zona, Parte del día, Mapa vivo), su sistema visual «Hoja técnica» (NW-1) y el resumen del producto para el diseño |
 | `docs/producto/interfaz-virtual-telefono-laptop.md` · `docs/producto/propuestas-producto-interfaz-incendios.md` · `docs/producto/usuarios-incendios-beneficio.md` | Bocetos, banco de ideas y beneficio por usuario (antecedentes del plan) |
 | `docs/producto/RESUMEN-feat-soph123.md` | Qué se hizo en la rama `feat/soph123` |

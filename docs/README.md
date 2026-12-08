@@ -5,6 +5,7 @@
 | Carpeta | Qué hay | Cuándo abrirla |
 |---|---|---|
 | `producto/` | Plan (fuente de verdad), aceptación, problema y usuarios, propuestas de interfaz, diseño, resúmenes de sesiones | Para entender qué hace el producto y por qué |
+| `producto/reglas-diseno/` | Nueve fichas de reglas de diseño de interfaces (percepción, color, lectura, memoria) y su revisión contra el front en React | Antes de diseñar o cambiar una pantalla |
 | `producto/analisis/` | Problemas de Áncash, repos abiertos comparados, análisis económico | Para la justificación del problema |
 | `producto/guias/` | Guías del producto y análisis de negocio (PDF) | Para material de presentación |
 | `modelo/` | Registro de experimentos (`registor.md`), historial del leaderboard, planes e informes del modelo | Solo si se toca el modelo |

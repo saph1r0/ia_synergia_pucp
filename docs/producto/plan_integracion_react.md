@@ -57,7 +57,7 @@ Regla del equipo: pasar a SMS o WhatsApp **solo si es gratis**; si no, quedarse 
 
 5. **Token de Telegram.** Lo crea el equipo con @BotFather y va en `.env` o en los secretos del Space, nunca en el repo. `NINA_ENLACE` = la dirección del Space.
 6. **`docker build`** en una máquina con Docker [POR VERIFICAR cuál de las laptops lo tiene]. Probar `/`, `/v1/`, `/api/salud` y `POST /api/generar?fecha=2024-07-30`, y anotarlo en `experiments/logs/docker_imagen_prueba.txt`.
-7. **Hugging Face Space.** Falta el token y el nombre. **Se confirma con el equipo antes de subir.** El disco del Space gratuito puede no ser persistente [POR VERIFICAR]: si no lo es, el historial en SQLite se borra cada vez que el Space se reinicia, y hay que decirlo en el video o en el reporte.
+7. **Hugging Face Space** (ver §6). Falta la cuenta, el token y el nombre. **Se confirma con el equipo antes de subir.** Lo primero es crear el Space vacío y comprobar que la cuenta puede usar el hardware gratuito: hay reportes de 2026 de cuentas nuevas sin cuota gratuita. Si no la tiene, se usa el plan B de §6.
 8. **Guion del video y reporte.** `docs/producto/guion_video.md` (escenas 4 y 5) y `REPORTE_PRODUCTO.md` (puntos 5 y 6) describen `prototipo/` (`municipalidad.html`, `agricultor.html`). Esas direcciones siguen funcionando, pero ahora se ve React. El `REPORTE_PRODUCTO.md` se cambia solo con el visto bueno del equipo.
 
 ### P2 · Después del 8-dic, para la final del 12-dic
@@ -67,3 +67,36 @@ Regla del equipo: pasar a SMS o WhatsApp **solo si es gratis**; si no, quedarse 
 - **Envío automático a las 18:00 en el Space.** Un Space no tiene cron (tareas programadas): haría falta un hilo dentro de la app o un programador externo.
 - **WhatsApp y SMS reales** con presupuesto: confirmar la tarifa de plantillas de utilidad para Perú en la tabla de Meta y la de un proveedor de SMS. Supabase con inicio de sesión del operador, si se retoma.
 - **Decisiones abiertas** D1 (texto del nivel bajo) y D2 (umbrales), en `acceptance.md` §4.
+- **Reglas de diseño:** hallazgos R1 a R5 de `docs/producto/reglas-diseno/README.md`. R1 (la acción y el peligro comparten color) cambia la paleta y lo decide el equipo.
+
+## 5. Envío desde un número personal (solo para el pitch)
+
+| Opción | Cómo funciona | Costo | Riesgo | Veredicto |
+|---|---|---|---|---|
+| **A · Enlace de WhatsApp** (`https://wa.me/51…?text=…`) | Al firmar, un botón abre WhatsApp (en el teléfono o en WhatsApp Web) con el aviso ya escrito para un número o un grupo. La persona pulsa «Enviar» desde su propio número. Es una función oficial de WhatsApp ([FAQ](https://faq.whatsapp.com/5913398998672934/)) | Gratis | Ninguno. No es automático: alguien pulsa «Enviar» | **Recomendada para el pitch.** El mensaje real llega en vivo a un teléfono del equipo o del jurado, y se cuenta tal cual: «la app redacta, la oficina envía» |
+| **B · SMS desde el teléfono** (`sms:+51…?body=…`) | Igual que A, con la app de mensajes del teléfono | El SMS del plan del teléfono | Solo funciona en un teléfono, no en la laptop | Opcional, junto con A |
+| **C · SMS automático con un Android** (SMS Gateway for Android, código abierto) | La app convierte un teléfono con SIM en un servidor de SMS: la API le pide enviar y el teléfono manda el SMS con su línea ([docs](https://docs.sms-gate.app/)) | El SMS del plan [POR VERIFICAR el plan] | El teléfono y la API deben estar en la misma red (en modo local) o pasar por el servidor de la app. Un sitio dice que el proyecto se archivó en abril de 2026 [POR VERIFICAR] | Opcional si sobra tiempo |
+| **D · Automatizar el WhatsApp personal** (whatsapp-web.js, Baileys) | Una librería no oficial se conecta como si fuera WhatsApp Web | Gratis | Va contra los términos de WhatsApp; las propias librerías avisan que pueden bloquear el número. La sesión se pierde al reiniciar el Space. Mostrarlo en un repo público ante una municipalidad da mala imagen | **No** |
+| **E · Cloud API con el número personal** | — | Plantillas cobradas | Meta no acepta números en uso con la app normal de WhatsApp; solo los de WhatsApp Business, con «coexistencia» ([Telnyx](https://developers.telnyx.com/docs/messaging/whatsapp/coexistence)) | **No** para el 8-dic |
+
+**Reglas para la demo:** enviar solo a números de personas que aceptaron recibirlo (equipo o jurado). Los números van en `.env`, nunca en el repo. El mensaje dice que es una demostración.
+
+## 6. Hugging Face: qué es y qué planeaba Sophia
+
+**Qué es.** Un *Space* de Hugging Face es un alojamiento gratuito para demos de IA: se sube una carpeta con un `Dockerfile` y Hugging Face construye la imagen y la publica en `https://huggingface.co/spaces/<usuario>/<nombre>`. El hardware gratuito (*CPU basic*) tiene 2 vCPU, 16 GB de RAM y 50 GB de disco **no persistente** ([docs](https://huggingface.co/docs/hub/en/spaces-overview)). Se «duerme» tras 48 h sin visitas y despierta con la siguiente ([docs](https://huggingface.co/docs/huggingface_hub/guides/manage-spaces)). Los secretos, como el token de Telegram, se cargan en la configuración del Space y llegan como variables de entorno ([docs](https://huggingface.co/docs/hub/spaces-sdks-docker)).
+
+**Qué planeaba Sophia** (commit `611d732`: «Pendiente: despliegue en Hugging Face Spaces, Supabase remoto…»):
+1. `bash deploy/construir_space.sh` arma una carpeta limpia (`../nina-willay-space`): código, 5 pesos, avisos de base, interfaces y un `README.md` con el encabezado que pide Hugging Face (`sdk: docker`, `app_port: 7860`). Revisa que no entren datos de entrenamiento ni un `.env`. **No sube nada**: subir es un paso aparte que confirma el equipo.
+2. El `Dockerfile` instala torch en CPU, copia el modelo y corre la API en el puerto 7860, con permisos de escritura para el usuario sin privilegios que usa Hugging Face. Se probó en Docker local el 7-dic: imagen de 1.73 GB, aviso generado dentro del contenedor en 35.5 s de GFS y 3.7 s de modelo (`experiments/logs/docker_imagen_prueba.txt`).
+3. **Supabase remoto para lo que el Space no guarda.** El disco del Space se borra al reiniciar, así que las aprobaciones de la municipalidad se perderían. Sophia preparó Supabase (una base de datos Postgres en la nube) con inicio de sesión del operador y reglas de acceso por fila. Lo probó en local (`experiments/logs/p6_operador_supabase.txt`). Faltaba el proyecto remoto (`npx supabase login` y el *project ref*).
+
+**Qué cambia con la decisión del 8-dic (sin Supabase):** el Space guarda el historial en SQLite y **lo pierde cada vez que se reinicia o se duerme**. Para el pitch alcanza, siempre que el video y el reporte lo digan. Volver a Supabase exige además la pantalla de inicio de sesión en React (hoy el servidor respondería 401).
+
+**Pasos para subir** (cuando el equipo lo apruebe):
+1. Crear la cuenta y el Space (SDK Docker) y un token con permiso de escritura.
+2. `bash deploy/construir_space.sh`
+3. Subir la carpeta con `hf upload <usuario>/<nombre> ../nina-willay-space --repo-type=space` ([docs](https://huggingface.co/docs/huggingface_hub/guides/upload)). El CLI maneja los pesos de 15 MB cada uno; con `git push` habría que configurar LFS o Xet para archivos grandes [POR VERIFICAR el límite exacto].
+4. Cargar los secretos (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `NINA_ENLACE`) y esperar la construcción, que compila React y luego instala Python.
+5. Probar `/`, `/parte`, `/api/salud` y `POST /api/generar?fecha=2024-07-30`, y anotar la latencia del Space (CLAUDE.md §4 la tiene [POR MEDIR]).
+
+**Riesgo y plan B.** En foros de Hugging Face de 2026 hay reportes de cuentas nuevas sin cuota gratuita de *CPU basic* ([foro](https://discuss.huggingface.co/t/free-cpu-basic-quota-is-0-on-new-account/180764)) [POR VERIFICAR con la cuenta del equipo]. Plan B: correr la app en una laptop que no se suspenda y publicarla con un túnel rápido de Cloudflare (`cloudflared tunnel --url http://localhost:8000`). Es gratis y no pide cuenta, pero la dirección cambia en cada arranque y no tiene garantía de disponibilidad ([docs](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)).
