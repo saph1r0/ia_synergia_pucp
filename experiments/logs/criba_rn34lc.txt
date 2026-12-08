@@ -1,0 +1,6 @@
+F1: base (gfs) -0.1023 -> + U-Net 0.4907 | por semilla [0.49 F2: base (gfs) -0.1232 -> + U-Net 0.4725 | por semilla [0.47 F3: base (gfs) -0.1325 -> + U-Net 0.4640 | por semilla [0.46 
+F1: base (gfs) -0.1023 -> + U-Net 0.4851 | por semilla [0.48 F2: base (gfs) -0.1232 -> + U-Net 0.4625 | por semilla [0.46 F3: base (gfs) -0.1325 -> + U-Net 0.4646 | por semilla [0.46 
+F1: base (gfs) -0.1023 -> + U-Net 0.4849 | por semilla [0.48 F2: base (gfs) -0.1232 -> + U-Net 0.4652 | por semilla [0.46 F3: base (gfs) -0.1325 -> + U-Net 0.4648 | por semilla [0.46 
+oof/rn34lc_3s.npz semillas [0, 1, 2] 343 horas
+cribado m10 (base 0.5165 · 0.5035): ENSAMBLE (fuera de fold) folds [0.5162, 0.5035] CV 0.5098 ± 0.0090 | F3 0.5035 | RMSE [8.518, 0.812, 1.509, 1.395]
+juez (rn34lc=oof/rn34lc_3s.npz,oof/rn34lc_3s.npz) encima del #37: ValueError: invalid literal for int() with base 10: 'nhw_lc4'

@@ -1,2 +1,30 @@
 04:46 pc toma: EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 34 final 0 rn34rec_fin_s0
 04:46 inicia rn34rec_fin_s0
+04:49 fin rn34rec_fin_s0: 
+04:49 COLA_RN_rn34rec_fin_s0_TERMINADA
+04:49 pc toma: EXTRA="--vida-media 60" bash experiments/colas/cola_enc.sh "" F1,F2,F3 0 t3snrec_s0
+04:49 inicia t3snrec_s0
+05:01 fin t3snrec_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4924 | por semilla [0.4924] | RMSE [9.926, 0.843, 1.522, 1.383] | curva [(5, 0.0747), (10, 0.2687), (15, 0.4022), (20, 0.4727), (25, 0.4924)] | 198s F2: base (gfs) -0.1232 -> + U-Net 0.4810 | por semilla [0.481] | RMSE [9.044, 0.916, 1.597, 1.418] | curva [(5, 0.1104), (10, 0.3251), (15, 0.445), (20, 0.4828), (25, 0.481)] | 233s F3: base (gfs) -0.1325 -> + U-Net 0.4800 | por semilla [0.48] | RMSE [9.101, 0.857, 1.581, 1.494] | curva [(5, 0.1347), (10, 0.3505), (15, 0.4518), (20, 0.4812), (25, 0.48)] | 267s CV base -0.1193 -> + U-Net 0.4845 ± 0.0069 | por fold [0.4924, 0.481, 0.48] Guardado oof/t3snrec_s0.npz 
+05:01 COLA_ENC_t3snrec_s0_TERMINADA
+05:01 pc toma: EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 0 rn18_x3_fin_s0
+05:01 inicia rn18_x3_fin_s0
+05:11 fin rn18_x3_fin_s0: Guardado oof/rn18_x3_fin_s0_test.npz 
+05:11 COLA_RN_rn18_x3_fin_s0_TERMINADA
+05:11 pc toma: bash experiments/colas/cola_rn.sh 121 final 0 dn121_fin_s0
+05:11 inicia dn121_fin_s0
+05:20 fin dn121_fin_s0: Guardado oof/dn121_fin_s0_test.npz 
+05:20 COLA_RN_dn121_fin_s0_TERMINADA
+05:20 pc toma: EXTRA="--vida-media 60" bash experiments/colas/cola_enc.sh "" F1,F2,F3 3 t3snrec_s3
+05:20 inicia t3snrec_s3
+05:32 fin t3snrec_s3: F1: base (gfs) -0.1023 -> + U-Net 0.4874 | por semilla [0.4874] | RMSE [10.058, 0.856, 1.537, 1.389] | curva [(5, 0.0784), (10, 0.2694), (15, 0.3967), (20, 0.4664), (25, 0.4874)] | 198s F2: base (gfs) -0.1232 -> + U-Net 0.4778 | por semilla [0.4778] | RMSE [9.01, 0.902, 1.636, 1.432] | curva [(5, 0.1091), (10, 0.3295), (15, 0.4467), (20, 0.4832), (25, 0.4778)] | 233s F3: base (gfs) -0.1325 -> + U-Net 0.4779 | por semilla [0.4779] | RMSE [9.164, 0.858, 1.584, 1.503] | curva [(5, 0.1302), (10, 0.3478), (15, 0.4508), (20, 0.4797), (25, 0.4779)] | 267s CV base -0.1193 -> + U-Net 0.4810 ± 0.0055 | por fold [0.4874, 0.4778, 0.4779] Guardado oof/t3snrec_s3.npz 
+05:32 COLA_ENC_t3snrec_s3_TERMINADA
+05:32 pc toma: EXTRA="--vida-media 60" bash experiments/colas/cola_enc.sh "" F1,F2,F3 6 t3snrec_s6
+05:32 inicia t3snrec_s6
+05:44 fin t3snrec_s6: F1: base (gfs) -0.1023 -> + U-Net 0.4978 | por semilla [0.4978] | RMSE [9.75, 0.831, 1.524, 1.362] | curva [(5, 0.0709), (10, 0.2657), (15, 0.4006), (20, 0.4745), (25, 0.4978)] | 198s F2: base (gfs) -0.1232 -> + U-Net 0.4835 | por semilla [0.4835] | RMSE [9.043, 0.887, 1.591, 1.431] | curva [(5, 0.1059), (10, 0.3238), (15, 0.4425), (20, 0.4819), (25, 0.4835)] | 233s F3: base (gfs) -0.1325 -> + U-Net 0.4813 | por semilla [0.4813] | RMSE [9.05, 0.852, 1.568, 1.503] | curva [(5, 0.1248), (10, 0.3456), (15, 0.4524), (20, 0.4832), (25, 0.4813)] | 267s CV base -0.1193 -> + U-Net 0.4875 ± 0.0090 | por fold [0.4978, 0.4835, 0.4813] Guardado oof/t3snrec_s6.npz 
+05:44 COLA_ENC_t3snrec_s6_TERMINADA
+05:44 pc toma: bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_edsr_s0
+05:44 inicia sr_edsr_s0
+06:02 fin sr_edsr_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4800 | por semilla [0.48] | RMSE [9.538, 0.93, 1.572, 1.391] | curva [(5, -0.0276), (10, 0.1863), (15, 0.369), (20, 0.4522), (25, 0.48)] | 302s F2: base (gfs) -0.1232 -> + U-Net 0.4574 | por semilla [0.4574] | RMSE [9.6, 0.992, 1.635, 1.463] | curva [(5, -0.0414), (10, 0.2206), (15, 0.3974), (20, 0.4515), (25, 0.4574)] | 356s F3: base (gfs) -0.1325 -> + U-Net 0.4726 | por semilla [0.4726] | RMSE [9.52, 0.879, 1.579, 1.501] | curva [(5, -0.0344), (10, 0.2564), (15, 0.418), (20, 0.4643), (25, 0.4726)] | 409s CV base -0.1193 -> + U-Net 0.4700 ± 0.0115 | por fold [0.48, 0.4574, 0.4726] Guardado oof/sr_edsr_s0.npz 
+06:02 COLA_ENC_sr_edsr_s0_TERMINADA
+06:02 pc toma: bash experiments/colas/cola_gen.sh "--wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --sobre ridge --ridge-in --ridge oof/nhw25_24h.npz --vida-media 60" F1,F2,F3 0 nhwrec_s0
+06:02 inicia nhwrec_s0

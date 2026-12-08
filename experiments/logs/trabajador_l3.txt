@@ -1,0 +1,6 @@
+05:33 l3 toma: EXTRA="--vida-media 60" bash experiments/colas/cola_enc.sh "" F1,F2,F3 7 t3snrec_s7
+05:33 inicia t3snrec_s7
+06:03 fin t3snrec_s7: F1: base (gfs) -0.1023 -> + U-Net 0.4923 | por semilla [0.4923] | RMSE [9.992, 0.848, 1.524, 1.371] | curva [(5, 0.0735), (10, 0.2649), (15, 0.3967), (20, 0.4688), (25, 0.4923)] | 508s F2: base (gfs) -0.1232 -> + U-Net 0.4757 | por semilla [0.4757] | RMSE [9.192, 0.917, 1.622, 1.43] | curva [(5, 0.1165), (10, 0.332), (15, 0.4454), (20, 0.4794), (25, 0.4757)] | 603s F3: base (gfs) -0.1325 -> + U-Net 0.4778 | por semilla [0.4778] | RMSE [8.993, 0.855, 1.599, 1.509] | curva [(5, 0.1367), (10, 0.3491), (15, 0.4495), (20, 0.4794), (25, 0.4778)] | 693s CV base -0.1193 -> + U-Net 0.4819 ± 0.0090 | por fold [0.4923, 0.4757, 0.4778] Guardado oof/t3snrec_s7.npz 
+06:03 COLA_ENC_t3snrec_s7_TERMINADA
+06:03 l3 toma: bash experiments/colas/cola_gen.sh "--wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --sobre ridge --ridge-in --ridge oof/nhw25_24h.npz --vida-media 60" F1,F2,F3 2 nhwrec_s2
+06:03 inicia nhwrec_s2

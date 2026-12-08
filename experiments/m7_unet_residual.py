@@ -407,6 +407,80 @@ class UNetResNet(nn.Module):
         return self.codificar(x, g)[-1]
 
 
+EDSR_URL = {"edsr": "https://cv.snu.ac.kr/research/EDSR/models/edsr_baseline_x2-1bc95232.pt",   # it. 272: ×2 (DIV2K)
+            "edsr4": "https://cv.snu.ac.kr/research/EDSR/models/edsr_baseline_x4-6b446fab.pt"}  # it. 274: ×4
+
+
+class _BloqueEDSR(nn.Module):
+    """ResBlock de EDSR (conv 3×3, ReLU, conv 3×3, sin normalización; nombres body.0 / body.2 del repo oficial)."""
+    def __init__(self, c=64):
+        super().__init__()
+        self.body = nn.Sequential(nn.Conv2d(c, c, 3, padding=1), nn.ReLU(True), nn.Conv2d(c, c, 3, padding=1))
+
+    def forward(self, x):
+        return x + self.body(x)
+
+
+class UNetEDSR(nn.Module):
+    """It. 272: red de superresolución EDSR-baseline (Lim et al. 2017; pesos públicos ×2 entrenados en DIV2K) como
+    extractor a resolución completa: cabeza 3×3 (adaptada a cin canales como la ResNet), 16 bloques residuales y la
+    conv final del cuerpo con el atajo global de EDSR, todo a 70×35 (sin reducir el mapa, a diferencia de la U-Net y la
+    ResNet). EDSR trabaja en la escala de píxeles 0–255: la entrada (normalizada, ~N(0,1)) se multiplica por 64 y los
+    rasgos se dividen por 64 antes de la salida nueva (conv 3×3 + GELU + conv 1×1 iniciada en cero)."""
+    def __init__(self, cin, preentrenado=True, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, n_aux=0, dann=False,
+                 lc=0, var="edsr", **_):
+        super().__init__()
+        self.lc = CabezaLocal(lc, c_gfs17) if lc else None
+        self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
+        cin = cin + n_static
+        self.enc17 = None
+        if n_gfs17:
+            self.enc17 = nn.Sequential(nn.Conv2d(c_gfs17, 32, 3, padding=1), nn.GELU(),
+                                       nn.Conv2d(32, 32, 3, padding=1), nn.GELU(), nn.Conv2d(32, n_gfs17, 1))
+            self.register_buffer("M17", torch.from_numpy(matriz_interp()))
+            cin = cin + n_gfs17
+        self.head = nn.Sequential(nn.Conv2d(cin, 64, 3, padding=1))
+        self.body = nn.Sequential(*[_BloqueEDSR() for _ in range(16)], nn.Conv2d(64, 64, 3, padding=1))
+        self.drop = nn.Dropout2d(drop)
+        self.dom = nn.Sequential(nn.LayerNorm(64), nn.Linear(64, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
+        self.cola = nn.Sequential(nn.Conv2d(64 + cin, 64, 3, padding=1), nn.GroupNorm(8, 64), nn.GELU())
+        self.sal = nn.Conv2d(64, 4 + n_aux, 1)
+        nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
+        self.enc_nombres = ("head.", "body.")
+        if preentrenado:
+            sd = torch.hub.load_state_dict_from_url(EDSR_URL[var], map_location="cpu", progress=False)
+            sd = {k: v for k, v in sd.items() if k.startswith(("head.", "body."))}
+            w = sd["head.0.weight"]                                                  # (64, 3, 3, 3)
+            sd["head.0.weight"] = w.repeat(1, int(np.ceil(cin / 3)), 1, 1)[:, :cin] * (3 / cin)
+            falta, sobra = self.load_state_dict(sd, strict=False)
+            assert not sobra and all(not k.startswith(self.enc_nombres) for k in falta), (sobra, falta)
+
+    def grupos_lr(self, lr, f_enc):
+        enc = [p for n, p in self.named_parameters() if n.startswith(self.enc_nombres)]
+        resto = [p for n, p in self.named_parameters() if not n.startswith(self.enc_nombres)]
+        return [{"params": enc, "lr": lr * f_enc}, {"params": resto, "lr": lr}]
+
+    def codificar(self, x, g=None):
+        if self.enc17 is not None:
+            z = self.enc17(g)
+            z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
+            x = torch.cat([x, z], 1)
+        if self.static is not None:
+            x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
+        h = self.head(x * 64.0)
+        return x, self.drop((self.body(h) + h) / 64.0)
+
+    def forward(self, x, g=None, con_cuello=False):
+        x0, f = self.codificar(x, g)
+        o = self.sal(self.cola(torch.cat([f, x0], 1)))
+        if self.lc is not None:
+            o = torch.cat([o[:, :4] + self.lc(g), o[:, 4:]], 1)
+        return (o, f.mean((2, 3))) if con_cuello else o
+
+    def cuello(self, x, g=None):
+        return self.codificar(x, g)[1].mean((2, 3))
+
+
 CONVNEXT_URL = {"t": "https://download.pytorch.org/models/convnext_tiny-983f1562.pth"}   # it. 235 (torchvision, ImageNet-1k)
 
 
@@ -1419,6 +1493,11 @@ def entrenar(Dt, args, semilla, evaluar=True):
                            dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0),
                            escala=getattr(args, "rn_escala", 2), p_sd=args.cnx_sd if getattr(args, "cnx_sd", None) is not None else (0.2 if (args.swin or args.effnet) else 0.1),
                            **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
+    elif getattr(args, "sr", ""):                             # it. 272: red de superresolución EDSR preentrenada
+        net = UNetEDSR(Xa.shape[1], var=args.sr, preentrenado=not args.sin_preentreno, drop=args.drop,
+                       n_static=args.static, n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
+                       dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0),
+                       **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
     elif getattr(args, "resnet", 0):                          # it. 217: codificador ResNet preentrenado (ImageNet)
         net = UNetResNet(Xa.shape[1], prof=args.resnet, preentrenado=not args.sin_preentreno, drop=args.drop,
                          n_static=args.static, n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
@@ -1748,6 +1827,7 @@ def parser():
     ap.add_argument("--vit-fichas", default="18,10", help="it. 238: grilla de fichas del ViT (alto,ancho)")
     ap.add_argument("--rn-escala", type=int, default=2, choices=[1, 2, 3, 4],
                     help="it. 234: escala de la entrada de la ResNet (2 = duplicada, la de 217/225; 1 = sin duplicar)")
+    ap.add_argument("--sr", default="", choices=["", "edsr", "edsr4"], help="it. 272: red de superresolución EDSR preentrenada")
     ap.add_argument("--rn-dec", default="unet", choices=["unet", "fpn"], help="it. 256: decodificador de la ResNet")
     ap.add_argument("--rn-pesos", default="tv", choices=["tv", "a1", "gluon", "swsl"],
                     help="it. 248: origen de los pesos preentrenados (tv = torchvision; a1/gluon/swsl = timm en Hugging Face)")
@@ -1839,7 +1919,7 @@ def main():
         assert not (a.plana or a.ncl or a.recurrente or a.cmixup or a.sam), \
             "--dann / --film-hora no se combinan con --plana, --ncl, --recurrente, --cmixup ni --sam"
         assert not (a.film_hora and a.fno), "--film-hora solo con la U-Net (DANN sí funciona con la FNO)"
-    if a.resnet or a.convnext or a.swin or a.effnet or a.vit or a.vgg:                           # it. 217/235: la ResNet o el ConvNeXt reemplazan a la U-Net propia
+    if a.resnet or a.convnext or a.swin or a.effnet or a.vit or a.vgg or a.sr:                           # it. 217/235: la ResNet o el ConvNeXt reemplazan a la U-Net propia
         assert not (a.fno or a.plana or a.ncl or a.recurrente or a.film_hora or a.atencion or a.glob), \
             "--resnet no se combina con --fno, --plana, --ncl, --recurrente, --film-hora, --atencion ni --glob"
     if a.film_hora:

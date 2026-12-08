@@ -1,0 +1,5 @@
+oof/t3snrec_8s.npz semillas [0, 1, 2, 3, 4, 5, 6, 7] 343 horas
+oof/t3snmix8_val.npz oof (232, 70, 35, 4) pesos ['10', '8']
+oof/t3snmix8_f1.npz oof (111, 70, 35, 4) pesos ['10', '8']
+juez () encima del #37: alfa   horas [3]: Δ F1 +0.01058  Δ F2 +0.01111  Δ F3 +0.00567 | 46 días Δ +0.009164 IC90 [+0.0077, +0.0105] P(Δ>0) 1.00 -> PASA | 00 UTC 0.8971→0.9124; 03 UTC 0.5288→0.5449
+06:06 270 listo
