@@ -1,8 +1,9 @@
-EPOCAS=30 bash experiments/colas/cola_enc.sh "--sr edsr" final 4 sr_edsr30_fin_s4
-bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 5 sr_edsr_s5
-bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 6 sr_edsr_s6
-bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 7 sr_edsr_s7
-EXTRA="--sin-preentreno --sr-bloques 32" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_p32_s0
+EPOCAS=30 EXTRA="--sin-preentreno" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_azar30_s0
+EPOCAS=30 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_le330_s0
+EPOCAS=30 EXTRA="--sin-preentreno" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_azar30_s1
+EPOCAS=30 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_le330_s1
+EPOCAS=30 EXTRA="--sin-preentreno" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_azar30_s2
+EPOCAS=30 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le330_s2
 EXTRA="--sin-preentreno --sr-canales 96" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_a96_s0
 EXTRA="--sin-preentreno --sr-bloques 32" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_p32_s1
 EXTRA="--sin-preentreno --sr-canales 96" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_a96_s1

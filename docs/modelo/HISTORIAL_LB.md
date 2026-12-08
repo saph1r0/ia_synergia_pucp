@@ -51,6 +51,8 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 
 | 41 | **#37 + EDSR preentrenada (superresolución) como miembro global** (it. 272; EDSR-baseline ×2 de DIV2K, procesa a resolución completa; 5 semillas; `experiments/colas/armar_41.sh`). Juez 46 días +0.000344, mejora F1, F2 y F3. En la mezcla final solo cambia U y V | 0.52367 | ≈ (−0.00008): dentro del ruido del público; candidato a final por CV |
 
+| 42 | **#41 + EDSR con 30 épocas** (it. 283; red residual a resolución completa, 5 semillas; `experiments/colas/armar_42.sh`). Juez 46 días +0.000599 sobre el #41, mejora F1, F2 y F3. En la mezcla final cambia T, U y V | **0.52402** | **+0.00027 sobre el #37: nuevo mejor** |
+
 ## Dónde está el detalle
 
 - `docs/modelo/registor.md`: registro cronológico de cada experimento y submission, con la regla de aceptación escrita antes de correr.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Sexta tanda: junta las 3 semillas de un miembro corrido con F1/F2/F3 (s0 en la PC, s1 en L1, s2 en L2; o todas en L3 con
-# DONDE=l3), corre el cribado m10 encima de rn34 + rn18 + sr_edsr y el juez completo encima del #41 (desde la it. 272).
+# DONDE=l3), corre el cribado m10 encima de rn34 + rn18 + sr_edsr + sr_edsr30 y el juez completo encima del #42 (desde la it. 283).
 # Uso: bash experiments/colas/criba_tres.sh <nombre>   (archivos oof/<nombre>_s{0,1,2}.npz; traer.sh los busca)
 cd "$(dirname "$0")/../.." || exit 1
 P=.venv/Scripts/python.exe; L=experiments/oof; export PYTHONUTF8=1 PYTHONIOENCODING=utf-8; n=$1
@@ -10,5 +10,5 @@ bash experiments/colas/traer.sh ${n}_s0 ${n}_s1 ${n}_s2
 for s in 0 1 2; do grep -hE "^F[123]:" $L/${n}_s${s}_log.txt 2>/dev/null | cut -c1-60 | tr '\n' ' '; [ -f $L/${n}_s${s}_log.txt ] && echo; done
 $P experiments/unir_semillas.py oof/${n}_s0.npz oof/${n}_s1.npz oof/${n}_s01.npz > /dev/null
 $P experiments/unir_semillas.py oof/${n}_s01.npz oof/${n}_s2.npz oof/${n}_3s.npz
-echo "cribado m10 (base #41 0.5170 · 0.5039): $(bash experiments/colas/criba_m10.sh rn34=oof/k_rn34_sn.npz rn18=oof/rn18_sn.npz sr_edsr=oof/sr_edsr_5s.npz $n=oof/${n}_3s.npz)"
-bash experiments/colas/juez_41.sh j_${n}_3s.txt $n=oof/${n}_3s.npz,oof/${n}_3s.npz
+echo "cribado m10 (base #42 0.5177 · 0.5043): $(bash experiments/colas/criba_m10.sh rn34=oof/k_rn34_sn.npz rn18=oof/rn18_sn.npz sr_edsr=oof/sr_edsr_5s.npz sr_edsr30=oof/sr_edsr30_5s.npz $n=oof/${n}_3s.npz)"
+bash experiments/colas/juez_42.sh j_${n}_3s.txt $n=oof/${n}_3s.npz,oof/${n}_3s.npz
