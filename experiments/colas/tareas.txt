@@ -1,6 +1,10 @@
-EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34x3_s1
-EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34x3_s2
-EXTRA="--lr 1e-3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34lr1_s0
+EPOCAS=30 EXTRA="--lr-enc 0.3 --feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 3 sr_le330dem_s3
+EPOCAS=30 EXTRA="--lr-enc 0.3 --feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 4 sr_le330dem_s4
+EPOCAS=30 EXTRA="--lr-enc 0.3 --feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" final 0 sr_le330dem_fin_s0
+EPOCAS=30 EXTRA="--lr-enc 0.3 --feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" final 1 sr_le330dem_fin_s1
+EPOCAS=30 EXTRA="--lr-enc 0.3 --feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" final 2 sr_le330dem_fin_s2
+EPOCAS=30 EXTRA="--lr-enc 0.3 --feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" final 3 sr_le330dem_fin_s3
+EPOCAS=30 EXTRA="--lr-enc 0.3 --feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" final 4 sr_le330dem_fin_s4
 EXTRA="--lr 1e-3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34lr1_s1
 EXTRA="--lr 1e-3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34lr1_s2
 EXTRA="--gfs17 0" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34gn0_s0
