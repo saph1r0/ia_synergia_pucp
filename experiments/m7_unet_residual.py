@@ -408,7 +408,8 @@ class UNetResNet(nn.Module):
 
 
 EDSR_URL = {"edsr": "https://cv.snu.ac.kr/research/EDSR/models/edsr_baseline_x2-1bc95232.pt",   # it. 272: ×2 (DIV2K)
-            "edsr4": "https://cv.snu.ac.kr/research/EDSR/models/edsr_baseline_x4-6b446fab.pt"}  # it. 274: ×4
+            "edsr4": "https://cv.snu.ac.kr/research/EDSR/models/edsr_baseline_x4-6b446fab.pt",  # it. 274: ×4
+            "dncnn": "https://github.com/cszn/KAIR/releases/download/v1.0/dncnn_color_blind.pth"}  # it. 280: DnCNN (KAIR)
 
 
 class _BloqueEDSR(nn.Module):
@@ -439,8 +440,13 @@ class UNetEDSR(nn.Module):
                                        nn.Conv2d(32, 32, 3, padding=1), nn.GELU(), nn.Conv2d(32, n_gfs17, 1))
             self.register_buffer("M17", torch.from_numpy(matriz_interp()))
             cin = cin + n_gfs17
-        self.head = nn.Sequential(nn.Conv2d(cin, 64, 3, padding=1))
-        self.body = nn.Sequential(*[_BloqueEDSR() for _ in range(16)], nn.Conv2d(64, 64, 3, padding=1))
+        self.var = var
+        if var == "dncnn":                      # it. 280: quitaruido DnCNN (Zhang et al. 2017), 19 conv 3×3 + ReLU sin BN
+            self.head = nn.Sequential(nn.Conv2d(cin, 64, 3, padding=1), nn.ReLU(True))
+            self.body = nn.Sequential(*[m for _ in range(18) for m in (nn.Conv2d(64, 64, 3, padding=1), nn.ReLU(True))])
+        else:
+            self.head = nn.Sequential(nn.Conv2d(cin, 64, 3, padding=1))
+            self.body = nn.Sequential(*[_BloqueEDSR() for _ in range(16)], nn.Conv2d(64, 64, 3, padding=1))
         self.drop = nn.Dropout2d(drop)
         self.dom = nn.Sequential(nn.LayerNorm(64), nn.Linear(64, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
         self.cola = nn.Sequential(nn.Conv2d(64 + cin, 64, 3, padding=1), nn.GroupNorm(8, 64), nn.GELU())
@@ -449,6 +455,9 @@ class UNetEDSR(nn.Module):
         self.enc_nombres = ("head.", "body.")
         if preentrenado:
             sd = torch.hub.load_state_dict_from_url(EDSR_URL[var], map_location="cpu", progress=False)
+            if var == "dncnn":                  # model.0 → head.0; model.2..36 → body.0..34; se descarta la salida model.38
+                sd = {("head.0." if int(k.split(".")[1]) == 0 else f"body.{int(k.split('.')[1]) - 2}.") + k.split(".")[2]: v
+                      for k, v in sd.items() if int(k.split(".")[1]) <= 36}
             sd = {k: v for k, v in sd.items() if k.startswith(("head.", "body."))}
             w = sd["head.0.weight"]                                                  # (64, 3, 3, 3)
             sd["head.0.weight"] = w.repeat(1, int(np.ceil(cin / 3)), 1, 1)[:, :cin] * (3 / cin)
@@ -467,6 +476,8 @@ class UNetEDSR(nn.Module):
             x = torch.cat([x, z], 1)
         if self.static is not None:
             x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
+        if self.var == "dncnn":                 # DnCNN trabaja con imágenes en [0, 1]
+            return x, self.drop(self.body(self.head(x * 0.25 + 0.5)))
         h = self.head(x * 64.0)
         return x, self.drop((self.body(h) + h) / 64.0)
 
@@ -1827,7 +1838,7 @@ def parser():
     ap.add_argument("--vit-fichas", default="18,10", help="it. 238: grilla de fichas del ViT (alto,ancho)")
     ap.add_argument("--rn-escala", type=int, default=2, choices=[1, 2, 3, 4],
                     help="it. 234: escala de la entrada de la ResNet (2 = duplicada, la de 217/225; 1 = sin duplicar)")
-    ap.add_argument("--sr", default="", choices=["", "edsr", "edsr4"], help="it. 272: red de superresolución EDSR preentrenada")
+    ap.add_argument("--sr", default="", choices=["", "edsr", "edsr4", "dncnn"], help="it. 272: red de superresolución EDSR preentrenada")
     ap.add_argument("--rn-dec", default="unet", choices=["unet", "fpn"], help="it. 256: decodificador de la ResNet")
     ap.add_argument("--rn-pesos", default="tv", choices=["tv", "a1", "gluon", "swsl"],
                     help="it. 248: origen de los pesos preentrenados (tv = torchvision; a1/gluon/swsl = timm en Hugging Face)")

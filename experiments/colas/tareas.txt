@@ -1,16 +1,23 @@
-EXTRA="--vida-media 60" bash experiments/colas/cola_enc.sh "" F1,F2,F3 0 t3snrec_s0
-EXTRA="--vida-media 60" bash experiments/colas/cola_enc.sh "" F1,F2,F3 1 t3snrec_s1
-EXTRA="--vida-media 60" bash experiments/colas/cola_enc.sh "" F1,F2,F3 2 t3snrec_s2
-EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 0 rn18_x3_fin_s0
-bash experiments/colas/cola_rn.sh 121 final 0 dn121_fin_s0
-EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 1 rn18_x3_fin_s1
-bash experiments/colas/cola_rn.sh 121 final 1 dn121_fin_s1
-EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 2 rn18_x3_fin_s2
-bash experiments/colas/cola_rn.sh 121 final 2 dn121_fin_s2
-EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 3 rn18_x3_fin_s3
-bash experiments/colas/cola_rn.sh 121 final 3 dn121_fin_s3
-EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 18 final 4 rn18_x3_fin_s4
-bash experiments/colas/cola_rn.sh 121 final 4 dn121_fin_s4
+bash experiments/colas/cola_enc.sh "--sr edsr4" F1,F2,F3 1 sr_edsr4_s1
+bash experiments/colas/cola_enc.sh "--sr edsr4" F1,F2,F3 2 sr_edsr4_s2
+EXTRA="--sin-preentreno" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_azar_s0
+bash experiments/colas/cola_enc.sh "--sr dncnn" F1,F2,F3 0 dncnn_s0
+bash experiments/colas/cola_gen.sh "--sr edsr --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --sobre ridge --ridge-in --ridge oof/nhw25_24h.npz" F1,F2,F3 0 sr_nhw_s0
+EXTRA="--sin-preentreno" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_azar_s1
+bash experiments/colas/cola_enc.sh "--sr dncnn" F1,F2,F3 1 dncnn_s1
+bash experiments/colas/cola_gen.sh "--sr edsr --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --sobre ridge --ridge-in --ridge oof/nhw25_24h.npz" F1,F2,F3 1 sr_nhw_s1
+EXTRA="--sin-preentreno" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_azar_s2
+bash experiments/colas/cola_enc.sh "--sr dncnn" F1,F2,F3 2 dncnn_s2
+bash experiments/colas/cola_gen.sh "--sr edsr --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --sobre ridge --ridge-in --ridge oof/nhw25_24h.npz" F1,F2,F3 2 sr_nhw_s2
+EXTRA="--drop 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_d1_s0
+EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_le3_s0
+EXTRA="--drop 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_d1_s1
+EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_le3_s1
+EXTRA="--drop 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_d1_s2
+EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le3_s2
+bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 5 sr_edsr_s5
+bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 6 sr_edsr_s6
+bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 7 sr_edsr_s7
 EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 0 rn18rec_s0
 EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 1 rn18rec_s1
 EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 2 rn18rec_s2
@@ -20,3 +27,21 @@ EXTRA="--rn-dec fpn" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34fpn_s2
 EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34x3_s0
 EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34x3_s1
 EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34x3_s2
+EXTRA="--lr 1e-3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34lr1_s0
+EXTRA="--lr 1e-3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34lr1_s1
+EXTRA="--lr 1e-3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34lr1_s2
+EXTRA="--gfs17 0" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34gn0_s0
+EXTRA="--gfs17 0" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34gn0_s1
+EXTRA="--gfs17 0" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34gn0_s2
+EXTRA="--lc 4" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 0 rn18lc_s0
+EXTRA="--lc 4" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 1 rn18lc_s1
+EXTRA="--lc 4" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 2 rn18lc_s2
+EXTRA="--ajuste-fino 30,3,2e-4" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34af_s0
+EXTRA="--ajuste-fino 30,3,2e-4" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34af_s1
+EXTRA="--ajuste-fino 30,3,2e-4" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34af_s2
+EXTRA="--drop 0.1" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34d1_s0
+EXTRA="--drop 0.1" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34d1_s1
+EXTRA="--drop 0.1" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34d1_s2
+EXTRA="--lote 8" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34b8_s0
+EXTRA="--lote 8" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34b8_s1
+EXTRA="--lote 8" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34b8_s2

@@ -49,6 +49,8 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 
 | 40 | Sonda P6 (it. 246): #37 con rn18 → ½·rn18 + ½·ConvNeXt-T preentrenada de 20 épocas (it. 245; juez F2 +0.00063, F3 +0.00060, **F1 −0.00050**) | 0.52356 | ❌ (−0.00019): ruido; lo que ConvNeXt gana en junio no aparece en julio–agosto. El F1 (mayo) sigue vetando |
 
+| 41 | **#37 + EDSR preentrenada (superresolución) como miembro global** (it. 272; EDSR-baseline ×2 de DIV2K, procesa a resolución completa; 5 semillas; `experiments/colas/armar_41.sh`). Juez 46 días +0.000344, mejora F1, F2 y F3. En la mezcla final solo cambia U y V | 0.52367 | ≈ (−0.00008): dentro del ruido del público; candidato a final por CV |
+
 ## Dónde está el detalle
 
 - `docs/modelo/registor.md`: registro cronológico de cada experimento y submission, con la regla de aceptación escrita antes de correr.

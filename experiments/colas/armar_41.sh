@@ -2,7 +2,7 @@
 # It. 272: une las 5 semillas de sr_edsr (validación F1/F2/F3 y final), corre el juez con 5 semillas encima del #37 y
 # arma el candidato #41 = #37 + sr_edsr (no lo envía). Uso: bash experiments/colas/armar_41.sh
 cd "$(dirname "$0")/../.." || exit 1
-P=.venv/Scripts/python.exe; export PYTHONUTF8=1 PYTHONIOENCODING=utf-8; G=experiments/logs
+P=$(pwd)/.venv/Scripts/python.exe; export PYTHONUTF8=1 PYTHONIOENCODING=utf-8; G=experiments/logs
 for n in sr_edsr_s3 sr_edsr_s4 sr_edsr_fin_s0 sr_edsr_fin_s1 sr_edsr_fin_s2 sr_edsr_fin_s3 sr_edsr_fin_s4; do
   until grep -q "COLA_[A-Z]*_${n}_TERMINADA" $G/trabajador_*.txt 2>/dev/null; do sleep 20; done; done
 bash experiments/colas/traer.sh sr_edsr_s3 sr_edsr_s4
