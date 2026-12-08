@@ -334,6 +334,533 @@ class UNetResNet(nn.Module):
         return self.codificar(x, g)[-1]
 
 
+CONVNEXT_URL = {"t": "https://download.pytorch.org/models/convnext_tiny-983f1562.pth"}   # it. 235 (torchvision, ImageNet-1k)
+
+
+class _LN2d(nn.LayerNorm):
+    """LayerNorm2d de torchvision: normaliza los canales de un mapa (b, c, h, w)."""
+    def forward(self, x):
+        return F.layer_norm(x.permute(0, 2, 3, 1), self.normalized_shape, self.weight, self.bias, self.eps).permute(0, 3, 1, 2)
+
+
+class _Permutar(nn.Module):
+    def __init__(self, orden):
+        super().__init__(); self.orden = orden
+
+    def forward(self, x):
+        return x.permute(*self.orden)
+
+
+class _BloqueCNX(nn.Module):
+    """CNBlock de torchvision (mismos nombres de pesos): convolución en profundidad 7×7, LayerNorm, MLP ×4 con GELU,
+    escala por capa y profundidad estocástica por muestra."""
+    def __init__(self, c, p_sd):
+        super().__init__()
+        self.block = nn.Sequential(nn.Conv2d(c, c, 7, padding=3, groups=c), _Permutar((0, 2, 3, 1)), nn.LayerNorm(c, eps=1e-6),
+                                   nn.Linear(c, 4 * c), nn.GELU(), nn.Linear(4 * c, c), _Permutar((0, 3, 1, 2)))
+        self.layer_scale = nn.Parameter(torch.ones(c, 1, 1) * 1e-6)
+        self.p_sd = p_sd
+
+    def forward(self, x):
+        y = self.layer_scale * self.block(x)
+        if self.training and self.p_sd > 0:
+            m = torch.empty(x.shape[0], 1, 1, 1, device=x.device, dtype=y.dtype).bernoulli_(1 - self.p_sd)
+            y = y * m / (1 - self.p_sd)
+        return x + y
+
+
+class UNetConvNeXt(nn.Module):
+    """It. 235: U-Net con codificador ConvNeXt-Tiny preentrenado en ImageNet (pesos públicos de torchvision; la
+    organización autorizó partir de modelos públicos el 7-12; el ajuste usa solo la data oficial). Otra familia que la
+    ResNet (217, 225): núcleos 7×7 en profundidad, LayerNorm (sin BatchNorm: no hay que convertir nada) y MLP invertido.
+    - La entrada (70×35 → 72×40) se agranda × escala (bilineal); el tallo 4×4/4 deja la 1.ª etapa a 6 km con escala 2.
+    - Etapa nativa entrenable a 3 km (72×40) para el salto más fino; decodificador U-Net con GroupNorm y GELU.
+    - El tallo (3 canales RGB) se adapta a `cin` canales como timm (pesos repetidos × 3/cin). Salida iniciada en cero."""
+    def __init__(self, cin, var="t", preentrenado=True, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, n_aux=0,
+                 dann=False, lc=0, escala=2, p_sd=0.1, **_):
+        super().__init__()
+        self.escala = escala
+        prof, dims = {"t": ((3, 3, 9, 3), (96, 192, 384, 768))}[var]
+        self.lc = CabezaLocal(lc, c_gfs17) if lc else None
+        self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
+        cin = cin + n_static
+        self.enc17 = None
+        if n_gfs17:
+            self.enc17 = nn.Sequential(nn.Conv2d(c_gfs17, 32, 3, padding=1), nn.GELU(),
+                                       nn.Conv2d(32, 32, 3, padding=1), nn.GELU(), nn.Conv2d(32, n_gfs17, 1))
+            self.register_buffer("M17", torch.from_numpy(matriz_interp()))
+            cin = cin + n_gfs17
+        tot, k = sum(prof), 0
+        capas = [nn.Sequential(nn.Conv2d(cin, dims[0], 4, 4), _LN2d(dims[0], eps=1e-6))]
+        for e in range(4):
+            if e:
+                capas.append(nn.Sequential(_LN2d(dims[e - 1], eps=1e-6), nn.Conv2d(dims[e - 1], dims[e], 2, 2)))
+            bl = []
+            for _ in range(prof[e]):
+                bl.append(_BloqueCNX(dims[e], p_sd * k / (tot - 1))); k += 1
+            capas.append(nn.Sequential(*bl))
+        self.features = nn.Sequential(*capas)
+        dec = lambda ci, co: nn.Sequential(nn.Conv2d(ci, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU(),
+                                           nn.Conv2d(co, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU())
+        self.nativa = dec(cin, 64)                                                  # 72 × 40 (3 km), entrenable
+        self.drop = nn.Dropout2d(drop)
+        self.dom = nn.Sequential(nn.LayerNorm(dims[3]), nn.Linear(dims[3], 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
+        self.d4, self.d3 = dec(dims[3] + dims[2], 256), dec(256 + dims[1], 128)
+        self.d2, self.d1 = dec(128 + dims[0], 64), dec(64 + 64, 64)
+        self.sal = nn.Conv2d(64, 4 + n_aux, 1)
+        nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
+        self.enc_nombres = ("features.",)
+        if preentrenado:
+            sd = torch.hub.load_state_dict_from_url(CONVNEXT_URL[var], map_location="cpu", progress=False)
+            sd = {k_: v for k_, v in sd.items() if k_.startswith("features.")}
+            w = sd["features.0.0.weight"]                                            # (96, 3, 4, 4)
+            sd["features.0.0.weight"] = w.repeat(1, int(np.ceil(cin / 3)), 1, 1)[:, :cin] * (3 / cin)
+            falta, sobra = self.load_state_dict(sd, strict=False)
+            assert not sobra and all(not k_.startswith(self.enc_nombres) for k_ in falta), (sobra, falta)
+
+    def grupos_lr(self, lr, f_enc):
+        enc = [p for n, p in self.named_parameters() if n.startswith(self.enc_nombres)]
+        resto = [p for n, p in self.named_parameters() if not n.startswith(self.enc_nombres)]
+        return [{"params": enc, "lr": lr * f_enc}, {"params": resto, "lr": lr}]
+
+    def codificar(self, x, g=None):
+        if self.enc17 is not None:
+            z = self.enc17(g)
+            z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
+            x = torch.cat([x, z], 1)
+        if self.static is not None:
+            x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
+        x0 = F.pad(x, (0, 5, 0, 2), mode="replicate")                               # 72 × 40
+        xe = x0 if self.escala == 1 else F.interpolate(x0, scale_factor=self.escala, mode="bilinear", align_corners=False)
+        f = self.features
+        s1 = f[1](f[0](xe))                                                          # 36 × 20 con escala 2
+        s2 = f[3](f[2](s1))                                                          # 18 × 10
+        s3 = f[5](f[4](s2))                                                          # 9 × 5
+        c = f[7](f[6](s3))                                                           # 4 × 2
+        return x0, s1, s2, s3, self.drop(c)
+
+    def forward(self, x, g=None, con_cuello=False):
+        x0, s1, s2, s3, c = self.codificar(x, g)
+        up = lambda t, ref: F.interpolate(t, size=ref.shape[-2:], mode="bilinear", align_corners=False)
+        d = self.d4(torch.cat([up(c, s3), s3], 1))
+        d = self.d3(torch.cat([up(d, s2), s2], 1))
+        d = self.d2(torch.cat([up(d, s1), s1], 1))
+        d = self.d1(torch.cat([up(d, x0), self.nativa(x0)], 1))
+        o = self.sal(d)[..., :70, :35]
+        if self.lc is not None:
+            o = torch.cat([o[:, :4] + self.lc(g), o[:, 4:]], 1)
+        return (o, c) if con_cuello else o
+
+    def cuello(self, x, g=None):
+        return self.codificar(x, g)[-1]
+
+
+SWIN_URL = {"t": "https://download.pytorch.org/models/swin_t-704ceda3.pth"}     # it. 236 (torchvision, ImageNet-1k)
+
+
+class _AtencionVentana(nn.Module):
+    """ShiftedWindowAttention de torchvision (V1; mismos nombres de pesos y la misma máscara de las ventanas desplazadas)."""
+    def __init__(self, c, cabezas, v=7, desp=0):
+        super().__init__()
+        self.c, self.h, self.v, self.desp = c, cabezas, v, desp
+        self.qkv, self.proj = nn.Linear(c, 3 * c), nn.Linear(c, c)
+        self.relative_position_bias_table = nn.Parameter(torch.zeros((2 * v - 1) ** 2, cabezas))
+        co = torch.flatten(torch.stack(torch.meshgrid(torch.arange(v), torch.arange(v), indexing="ij")), 1)
+        rel = (co[:, :, None] - co[:, None, :]).permute(1, 2, 0).contiguous()
+        rel[:, :, 0] += v - 1; rel[:, :, 1] += v - 1; rel[:, :, 0] *= 2 * v - 1
+        self.register_buffer("relative_position_index", rel.sum(-1).flatten())
+
+    def forward(self, x):                                       # x: (B, H, W, C)
+        B, H, W, C = x.shape
+        v, h = self.v, self.h
+        x = F.pad(x, (0, 0, 0, (v - W % v) % v, 0, (v - H % v) % v))
+        _, pH, pW, _ = x.shape
+        d = [self.desp if v < pH else 0, self.desp if v < pW else 0]
+        if sum(d):
+            x = torch.roll(x, shifts=(-d[0], -d[1]), dims=(1, 2))
+        nv = (pH // v) * (pW // v)
+        x = x.view(B, pH // v, v, pW // v, v, C).permute(0, 1, 3, 2, 4, 5).reshape(B * nv, v * v, C)
+        qkv = self.qkv(x).reshape(x.size(0), x.size(1), 3, h, C // h).permute(2, 0, 3, 1, 4)
+        q, k, val = qkv[0] * (C // h) ** -0.5, qkv[1], qkv[2]
+        a = q @ k.transpose(-2, -1)
+        sesgo = self.relative_position_bias_table[self.relative_position_index.view(-1)].view(v * v, v * v, -1)
+        a = a + sesgo.permute(2, 0, 1).contiguous().unsqueeze(0)
+        if sum(d):
+            m = x.new_zeros((pH, pW))
+            n = 0
+            for hs in ((0, -v), (-v, -d[0]), (-d[0], None)):
+                for ws in ((0, -v), (-v, -d[1]), (-d[1], None)):
+                    m[hs[0]:hs[1], ws[0]:ws[1]] = n; n += 1
+            m = m.view(pH // v, v, pW // v, v).permute(0, 2, 1, 3).reshape(nv, v * v)
+            m = m.unsqueeze(1) - m.unsqueeze(2)
+            m = m.masked_fill(m != 0, -100.0).masked_fill(m == 0, 0.0)
+            a = (a.view(x.size(0) // nv, nv, h, x.size(1), x.size(1)) + m.unsqueeze(1).unsqueeze(0)).view(-1, h, x.size(1), x.size(1))
+        x = (F.softmax(a, dim=-1) @ val).transpose(1, 2).reshape(x.size(0), x.size(1), C)
+        x = self.proj(x)
+        x = x.view(B, pH // v, pW // v, v, v, C).permute(0, 1, 3, 2, 4, 5).reshape(B, pH, pW, C)
+        if sum(d):
+            x = torch.roll(x, shifts=(d[0], d[1]), dims=(1, 2))
+        return x[:, :H, :W, :].contiguous()
+
+
+class _BloqueSwin(nn.Module):
+    """SwinTransformerBlock de torchvision (mismos nombres de pesos): canales al final, profundidad estocástica por muestra."""
+    def __init__(self, c, cabezas, desp, p_sd):
+        super().__init__()
+        self.norm1, self.norm2 = nn.LayerNorm(c, eps=1e-5), nn.LayerNorm(c, eps=1e-5)
+        self.attn = _AtencionVentana(c, cabezas, 7, desp)
+        self.mlp = nn.Sequential(nn.Linear(c, 4 * c), nn.GELU(), nn.Dropout(0.0), nn.Linear(4 * c, c), nn.Dropout(0.0))
+        self.p_sd = p_sd
+
+    def _sd(self, y):
+        if self.training and self.p_sd > 0:
+            m = torch.empty(y.shape[0], 1, 1, 1, device=y.device, dtype=y.dtype).bernoulli_(1 - self.p_sd)
+            return y * m / (1 - self.p_sd)
+        return y
+
+    def forward(self, x):
+        x = x + self._sd(self.attn(self.norm1(x)))
+        return x + self._sd(self.mlp(self.norm2(x)))
+
+
+class _Fusion(nn.Module):
+    """PatchMerging de torchvision: 2×2 vecinos → 4C canales → LayerNorm → lineal a 2C."""
+    def __init__(self, c):
+        super().__init__()
+        self.reduction, self.norm = nn.Linear(4 * c, 2 * c, bias=False), nn.LayerNorm(4 * c)
+
+    def forward(self, x):
+        H, W = x.shape[1:3]
+        x = F.pad(x, (0, 0, 0, W % 2, 0, H % 2))
+        x = torch.cat([x[:, 0::2, 0::2], x[:, 1::2, 0::2], x[:, 0::2, 1::2], x[:, 1::2, 1::2]], -1)
+        return self.reduction(self.norm(x))
+
+
+class UNetSwin(UNetConvNeXt):
+    """It. 236: U-Net con codificador Swin-T preentrenado en ImageNet (pesos públicos de torchvision `swin_t-704ceda3`).
+    Atención dentro de ventanas de 7×7 (desplazadas en bloques alternos): otro sesgo que las convoluciones de las ResNet y
+    del ConvNeXt. Mismo armazón que `UNetConvNeXt` (entrada × escala, etapa nativa a 3 km, decodificador U-Net)."""
+    def __init__(self, cin, var="t", preentrenado=True, p_sd=0.2, **kw):
+        super().__init__(cin, var="t", preentrenado=False, p_sd=0.0, **kw)          # arma el decodificador y las entradas
+        cin = self.nativa[0].in_channels
+        prof, cab, dims = (2, 2, 6, 2), (3, 6, 12, 24), (96, 192, 384, 768)
+        tot, k = sum(prof), 0
+        capas = [nn.Sequential(nn.Conv2d(cin, dims[0], 4, 4), _Permutar((0, 2, 3, 1)), nn.LayerNorm(dims[0]))]
+        for e in range(4):
+            if e:
+                capas.append(_Fusion(dims[e - 1]))
+            bl = []
+            for i in range(prof[e]):
+                bl.append(_BloqueSwin(dims[e], cab[e], 0 if i % 2 == 0 else 3, p_sd * k / (tot - 1))); k += 1
+            capas.append(nn.Sequential(*bl))
+        self.features = nn.Sequential(*capas)
+        if preentrenado:
+            sd = torch.hub.load_state_dict_from_url(SWIN_URL[var], map_location="cpu", progress=False)
+            sd = {k_: v for k_, v in sd.items() if k_.startswith("features.")}
+            w = sd["features.0.0.weight"]
+            sd["features.0.0.weight"] = w.repeat(1, int(np.ceil(cin / 3)), 1, 1)[:, :cin] * (3 / cin)
+            falta, sobra = self.load_state_dict(sd, strict=False)
+            assert not sobra and all(not k_.startswith(self.enc_nombres) for k_ in falta), (sobra, falta)
+
+    def codificar(self, x, g=None):
+        if self.enc17 is not None:
+            z = self.enc17(g)
+            z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
+            x = torch.cat([x, z], 1)
+        if self.static is not None:
+            x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
+        x0 = F.pad(x, (0, 5, 0, 2), mode="replicate")                               # 72 × 40
+        xe = x0 if self.escala == 1 else F.interpolate(x0, scale_factor=self.escala, mode="bilinear", align_corners=False)
+        f, cf = self.features, (lambda t: t.permute(0, 3, 1, 2))
+        s1 = f[1](f[0](xe))                                                          # (B, 36, 20, 96) con escala 2
+        s2 = f[3](f[2](s1))
+        s3 = f[5](f[4](s2))
+        c = f[7](f[6](s3))
+        return x0, cf(s1), cf(s2), cf(s3), self.drop(cf(c))
+
+
+EFFNET_URL = {"b0": "https://download.pytorch.org/models/efficientnet_b0_rwightman-7f5810bc.pth"}   # it. 237 (torchvision)
+
+
+def _cna(ci, co, k, s=1, grupos=1, act=True):
+    """Conv2dNormActivation de torchvision (0 = conv, 1 = norma, 2 = SiLU) con GroupNorm(8) en lugar de BatchNorm."""
+    m = [nn.Conv2d(ci, co, k, s, (k - 1) // 2, groups=grupos, bias=False), nn.GroupNorm(8, co)]
+    return nn.Sequential(*(m + [nn.SiLU()] if act else m))
+
+
+class _SE(nn.Module):
+    def __init__(self, c, cr):
+        super().__init__()
+        self.fc1, self.fc2 = nn.Conv2d(c, cr, 1), nn.Conv2d(cr, c, 1)
+
+    def forward(self, x):
+        return x * torch.sigmoid(self.fc2(F.silu(self.fc1(x.mean((2, 3), keepdim=True)))))
+
+
+class _MBConv(nn.Module):
+    """MBConv de torchvision (mismos nombres: block.0 expansión, block.1 en profundidad, block.2 SE, block.3 proyección)."""
+    def __init__(self, ci, co, exp, k, s, p_sd):
+        super().__init__()
+        ce = ci * exp
+        capas = ([_cna(ci, ce, 1)] if exp != 1 else []) + [_cna(ce, ce, k, s, ce), _SE(ce, max(1, ci // 4)), _cna(ce, co, 1, act=False)]
+        self.block = nn.Sequential(*capas)
+        self.res, self.p_sd = (s == 1 and ci == co), p_sd
+
+    def forward(self, x):
+        y = self.block(x)
+        if not self.res:
+            return y
+        if self.training and self.p_sd > 0:
+            m = torch.empty(y.shape[0], 1, 1, 1, device=y.device, dtype=y.dtype).bernoulli_(1 - self.p_sd)
+            y = y * m / (1 - self.p_sd)
+        return x + y
+
+
+class UNetEffNet(UNetConvNeXt):
+    """It. 237: U-Net con codificador EfficientNet-B0 preentrenado en ImageNet (torchvision `efficientnet_b0_rwightman`):
+    convoluciones en profundidad con SE y SiLU, otra familia que las ResNet. BatchNorm → GroupNorm(8) con el γ, β
+    preentrenados (como 217). Paso total 32 como la ResNet: con la entrada duplicada la 1.ª etapa queda a 3 km."""
+    CONF = ((1, 3, 1, 32, 16, 1), (6, 3, 2, 16, 24, 2), (6, 5, 2, 24, 40, 2), (6, 3, 2, 40, 80, 3),
+            (6, 5, 1, 80, 112, 3), (6, 5, 2, 112, 192, 4), (6, 3, 1, 192, 320, 1))
+
+    def __init__(self, cin, var="b0", preentrenado=True, p_sd=0.2, **kw):
+        super().__init__(cin, var="t", preentrenado=False, p_sd=0.0, **kw)
+        cin = self.nativa[0].in_channels
+        tot, k = sum(c[5] for c in self.CONF), 0
+        capas = [_cna(cin, 32, 3, 2)]
+        for exp, ks, s, ci, co, n in self.CONF:
+            bl = []
+            for i in range(n):
+                bl.append(_MBConv(ci if i == 0 else co, co, exp, ks, s if i == 0 else 1, p_sd * k / tot)); k += 1
+            capas.append(nn.Sequential(*bl))
+        capas.append(_cna(320, 1280, 1))
+        self.features = nn.Sequential(*capas)
+        dec = lambda ci, co: nn.Sequential(nn.Conv2d(ci, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU(),
+                                           nn.Conv2d(co, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU())
+        self.d4, self.d3 = dec(1280 + 112, 256), dec(256 + 40, 128)
+        self.d2, self.d1 = dec(128 + 24, 64), dec(64 + 16, 64)
+        self.d0 = dec(64 + 64, 64)
+        self.dom = nn.Sequential(nn.LayerNorm(1280), nn.Linear(1280, 64), nn.GELU(), nn.Linear(64, 1)) if self.dom is not None else None
+        if preentrenado:
+            sd = torch.hub.load_state_dict_from_url(EFFNET_URL[var], map_location="cpu", progress=False)
+            sd = {k_.replace("running_", "IGNORAR_"): v for k_, v in sd.items() if k_.startswith("features.")}
+            sd = {k_: v for k_, v in sd.items() if "IGNORAR_" not in k_ and "num_batches" not in k_}
+            w = sd["features.0.0.weight"]                                            # (32, 3, 3, 3)
+            sd["features.0.0.weight"] = w.repeat(1, int(np.ceil(cin / 3)), 1, 1)[:, :cin] * (3 / cin)
+            falta, sobra = self.load_state_dict(sd, strict=False)
+            assert not sobra and all(not k_.startswith(self.enc_nombres) for k_ in falta), (sobra, falta)
+
+    def codificar(self, x, g=None):
+        if self.enc17 is not None:
+            z = self.enc17(g)
+            z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
+            x = torch.cat([x, z], 1)
+        if self.static is not None:
+            x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
+        x0 = F.pad(x, (0, 5, 0, 2), mode="replicate")                               # 72 × 40
+        xe = x0 if self.escala == 1 else F.interpolate(x0, scale_factor=self.escala, mode="bilinear", align_corners=False)
+        f = self.features
+        s1 = f[1](f[0](xe))                                                          # 16 c, 72 × 40 con escala 2
+        s2 = f[2](s1)                                                                # 24 c, 36 × 20
+        s3 = f[3](s2)                                                                # 40 c, 18 × 10
+        s4 = f[5](f[4](s3))                                                          # 112 c, 9 × 5
+        c = f[8](f[7](f[6](s4)))                                                     # 1280 c, 5 × 3
+        return x0, s1, s2, s3, s4, self.drop(c)
+
+    def forward(self, x, g=None, con_cuello=False):
+        x0, s1, s2, s3, s4, c = self.codificar(x, g)
+        up = lambda t, ref: F.interpolate(t, size=ref.shape[-2:], mode="bilinear", align_corners=False)
+        d = self.d4(torch.cat([up(c, s4), s4], 1))
+        d = self.d3(torch.cat([up(d, s3), s3], 1))
+        d = self.d2(torch.cat([up(d, s2), s2], 1))
+        d = self.d1(torch.cat([up(d, s1), s1], 1))
+        d = self.d0(torch.cat([up(d, x0), self.nativa(x0)], 1))
+        o = self.sal(d)[..., :70, :35]
+        if self.lc is not None:
+            o = torch.cat([o[:, :4] + self.lc(g), o[:, 4:]], 1)
+        return (o, c) if con_cuello else o
+
+
+DINO_URL = {"s14": "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth"}   # it. 238 (Meta, público)
+
+
+class _BloqueViT(nn.Module):
+    """Bloque de DINOv2 (mismos nombres de pesos): pre-norma, atención global, LayerScale y MLP con GELU."""
+    def __init__(self, c, cabezas, p_sd):
+        super().__init__()
+        self.h, self.p_sd = cabezas, p_sd
+        self.norm1, self.norm2 = nn.LayerNorm(c, eps=1e-6), nn.LayerNorm(c, eps=1e-6)
+        self.attn = nn.Module(); self.attn.qkv = nn.Linear(c, 3 * c); self.attn.proj = nn.Linear(c, c)
+        self.mlp = nn.Module(); self.mlp.fc1 = nn.Linear(c, 4 * c); self.mlp.fc2 = nn.Linear(4 * c, c)
+        self.ls1, self.ls2 = nn.Module(), nn.Module()
+        self.ls1.gamma = nn.Parameter(torch.full((c,), 1e-5)); self.ls2.gamma = nn.Parameter(torch.full((c,), 1e-5))
+
+    def _sd(self, y):
+        if self.training and self.p_sd > 0:
+            m = torch.empty(y.shape[0], 1, 1, device=y.device, dtype=y.dtype).bernoulli_(1 - self.p_sd)
+            return y * m / (1 - self.p_sd)
+        return y
+
+    def forward(self, x):                                          # (B, N, C)
+        B, N, C = x.shape
+        q, k, v = self.attn.qkv(self.norm1(x)).reshape(B, N, 3, self.h, C // self.h).permute(2, 0, 3, 1, 4)
+        a = F.scaled_dot_product_attention(q, k, v).transpose(1, 2).reshape(B, N, C)
+        x = x + self._sd(self.ls1.gamma * self.attn.proj(a))
+        return x + self._sd(self.ls2.gamma * self.mlp.fc2(F.gelu(self.mlp.fc1(self.norm2(x)))))
+
+
+class UNetViT(nn.Module):
+    """It. 238: codificador ViT-S/14 de DINOv2 (Oquab et al. 2023; pesos públicos de Meta, preentrenado auto-supervisado en
+    LVD-142M) con un decodificador convolucional. Atención GLOBAL entre todas las fichas (otro sesgo que las CNN y que la
+    ventana del Swin). La entrada (72×40) se lleva a fichas × 14 px; por defecto 18×10 fichas (cada una = 4×4 celdas de
+    3 km). La posición se interpola (bicúbica) de la grilla 37×37 preentrenada. Rasgos de los bloques 3, 6, 9 y 12 (como
+    DPT) → 18×10; una rama convolucional entrenable da los saltos a 36×20 y 72×40. Salida iniciada en cero."""
+    def __init__(self, cin, var="s14", preentrenado=True, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, n_aux=0,
+                 dann=False, lc=0, fichas=(18, 10), p_sd=0.1, **_):
+        super().__init__()
+        c, prof, cab = 384, 12, 6
+        self.fichas = fichas
+        self.lc = CabezaLocal(lc, c_gfs17) if lc else None
+        self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
+        cin = cin + n_static
+        self.enc17 = None
+        if n_gfs17:
+            self.enc17 = nn.Sequential(nn.Conv2d(c_gfs17, 32, 3, padding=1), nn.GELU(),
+                                       nn.Conv2d(32, 32, 3, padding=1), nn.GELU(), nn.Conv2d(32, n_gfs17, 1))
+            self.register_buffer("M17", torch.from_numpy(matriz_interp()))
+            cin = cin + n_gfs17
+        self.patch_embed = nn.Module(); self.patch_embed.proj = nn.Conv2d(cin, c, 14, 14)
+        self.cls_token = nn.Parameter(torch.zeros(1, 1, c))
+        self.pos = nn.Parameter(torch.zeros(1, 1 + fichas[0] * fichas[1], c))
+        self.blocks = nn.ModuleList([_BloqueViT(c, cab, p_sd * i / (prof - 1)) for i in range(prof)])
+        self.norm = nn.LayerNorm(c, eps=1e-6)
+        self.toma = (2, 5, 8, 11)
+        self.normas = nn.ModuleList([nn.LayerNorm(c, eps=1e-6) for _ in self.toma[:-1]])
+        dec = lambda ci, co: nn.Sequential(nn.Conv2d(ci, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU(),
+                                           nn.Conv2d(co, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU())
+        self.nativa = dec(cin, 64)                                                   # 72 × 40
+        self.media = nn.Sequential(nn.Conv2d(64, 96, 3, 2, 1), nn.GroupNorm(8, 96), nn.GELU(), dec(96, 96))   # 36 × 20
+        self.fusion = nn.Sequential(nn.Conv2d(4 * c, 256, 1), nn.GroupNorm(8, 256), nn.GELU())
+        self.drop = nn.Dropout2d(drop)
+        self.d2, self.d1 = dec(256 + 96, 128), dec(128 + 64, 64)
+        self.sal = nn.Conv2d(64, 4 + n_aux, 1)
+        nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
+        self.dom = nn.Sequential(nn.LayerNorm(c), nn.Linear(c, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
+        self.enc_nombres = ("patch_embed.", "cls_token", "pos", "blocks.", "norm.")
+        if preentrenado:
+            sd = torch.hub.load_state_dict_from_url(DINO_URL[var], map_location="cpu", progress=False)
+            pe = sd.pop("pos_embed"); sd.pop("mask_token", None)
+            n0 = int(round((pe.shape[1] - 1) ** 0.5))
+            g = pe[:, 1:].reshape(1, n0, n0, c).permute(0, 3, 1, 2)
+            g = F.interpolate(g, size=fichas, mode="bicubic", align_corners=False).permute(0, 2, 3, 1).reshape(1, -1, c)
+            sd["pos"] = torch.cat([pe[:, :1], g], 1)
+            w = sd["patch_embed.proj.weight"]
+            sd["patch_embed.proj.weight"] = w.repeat(1, int(np.ceil(cin / 3)), 1, 1)[:, :cin] * (3 / cin)
+            falta, sobra = self.load_state_dict(sd, strict=False)
+            assert not sobra and all(not k_.startswith(self.enc_nombres) for k_ in falta), (sobra, falta)
+
+    def grupos_lr(self, lr, f_enc):
+        enc = [p for n, p in self.named_parameters() if n.startswith(self.enc_nombres)]
+        resto = [p for n, p in self.named_parameters() if not n.startswith(self.enc_nombres)]
+        return [{"params": enc, "lr": lr * f_enc}, {"params": resto, "lr": lr}]
+
+    def codificar(self, x, g=None):
+        if self.enc17 is not None:
+            z = self.enc17(g)
+            z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
+            x = torch.cat([x, z], 1)
+        if self.static is not None:
+            x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
+        x0 = F.pad(x, (0, 5, 0, 2), mode="replicate")                               # 72 × 40
+        fh, fw = self.fichas
+        xe = F.interpolate(x0, size=(14 * fh, 14 * fw), mode="bilinear", align_corners=False)
+        t = self.patch_embed.proj(xe).flatten(2).transpose(1, 2)                     # (B, fh·fw, C)
+        t = torch.cat([self.cls_token.expand(t.shape[0], -1, -1), t], 1) + self.pos
+        sal = []
+        for i, b in enumerate(self.blocks):
+            t = b(t)
+            if i in self.toma:
+                sal.append(t)
+        sal = [n(s) for n, s in zip(self.normas, sal[:-1])] + [self.norm(sal[-1])]
+        mapas = [s[:, 1:].transpose(1, 2).reshape(s.shape[0], -1, fh, fw) for s in sal]
+        return x0, torch.cat(mapas, 1), sal[-1][:, 1:]
+
+    def forward(self, x, g=None, con_cuello=False):
+        x0, m, tok = self.codificar(x, g)
+        up = lambda t, ref: F.interpolate(t, size=ref.shape[-2:], mode="bilinear", align_corners=False)
+        n1 = self.nativa(x0); n2 = self.media(n1)
+        d = self.drop(self.fusion(m))
+        d = self.d2(torch.cat([up(d, n2), n2], 1))
+        d = self.d1(torch.cat([up(d, n1), n1], 1))
+        o = self.sal(d)[..., :70, :35]
+        if self.lc is not None:
+            o = torch.cat([o[:, :4] + self.lc(g), o[:, 4:]], 1)
+        return (o, tok.transpose(1, 2)[..., None]) if con_cuello else o
+
+    def cuello(self, x, g=None):
+        return self.codificar(x, g)[-1].transpose(1, 2)[..., None]
+
+
+VGG_URL = {"16": "https://download.pytorch.org/models/vgg16_bn-6c64b313.pth",       # it. 241 (torchvision, ImageNet-1k)
+           "11": "https://download.pytorch.org/models/vgg11_bn-6002323d.pth"}
+VGG_CFG = {"16": (64, 64, "M", 128, 128, "M", 256, 256, 256, "M", 512, 512, 512, "M", 512, 512, 512),
+           "11": (64, "M", 128, "M", 256, 256, "M", 512, 512, "M", 512, 512)}
+
+
+class UNetVGG(UNetConvNeXt):
+    """It. 241: U-Net con codificador VGG-BN preentrenado (torchvision): convoluciones 3×3 planas, sin atajos residuales (el
+    codificador de la U-Net original). BatchNorm → GroupNorm(32) con el γ, β preentrenados. Sin agrandar la entrada
+    (escala 1): la 1.ª etapa queda a 3 km y las siguientes a 6, 12, 24 y 48 km (se omite el último max-pool)."""
+    def __init__(self, cin, var="16", preentrenado=True, **kw):
+        kw["escala"] = 1
+        super().__init__(cin, var="t", preentrenado=False, p_sd=0.0, **kw)
+        cin = self.nativa[0].in_channels
+        capas, ci, self.cortes = [], cin, []
+        for v in VGG_CFG[var]:
+            if v == "M":
+                self.cortes.append(len(capas)); capas.append(nn.MaxPool2d(2, 2))
+            else:
+                capas += [nn.Conv2d(ci, v, 3, padding=1), nn.GroupNorm(32, v), nn.ReLU(inplace=True)]; ci = v
+        self.features = nn.Sequential(*capas)
+        dec = lambda ci_, co: nn.Sequential(nn.Conv2d(ci_, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU(),
+                                            nn.Conv2d(co, co, 3, padding=1), nn.GroupNorm(8, co), nn.GELU())
+        self.d4, self.d3 = dec(512 + 512, 256), dec(256 + 256, 128)
+        self.d2, self.d1 = dec(128 + 128, 64), dec(64 + 64, 64)
+        self.dom = nn.Sequential(nn.LayerNorm(512), nn.Linear(512, 64), nn.GELU(), nn.Linear(64, 1)) if self.dom is not None else None
+        if preentrenado:
+            sd = torch.hub.load_state_dict_from_url(VGG_URL[var], map_location="cpu", progress=False)
+            sd = {k_: v for k_, v in sd.items() if k_.startswith("features.") and "running_" not in k_ and "num_batches" not in k_}
+            w = sd["features.0.weight"]                                              # (64, 3, 3, 3)
+            sd["features.0.weight"] = w.repeat(1, int(np.ceil(cin / 3)), 1, 1)[:, :cin] * (3 / cin)
+            falta, sobra = self.load_state_dict(sd, strict=False)
+            assert not sobra and all(not k_.startswith(self.enc_nombres) for k_ in falta), (sobra, falta)
+
+    def codificar(self, x, g=None):
+        if self.enc17 is not None:
+            z = self.enc17(g)
+            z = (z.flatten(2) @ self.M17).view(z.shape[0], z.shape[1], 70, 35)
+            x = torch.cat([x, z], 1)
+        if self.static is not None:
+            x = torch.cat([x, self.static.expand(x.shape[0], -1, -1, -1)], 1)
+        x0 = F.pad(x, (0, 5, 0, 2), mode="replicate")                               # 72 × 40
+        sal, h, a = [], x0, 0
+        for c_ in self.cortes + [len(self.features)]:
+            h = self.features[a:c_](h); sal.append(h); a = c_
+        return x0, sal[0], sal[1], sal[2], sal[3], self.drop(sal[4])                # 72×40, 36×20, 18×10, 9×5, 4×2
+
+    def forward(self, x, g=None, con_cuello=False):
+        x0, s1, s2, s3, s4, c = self.codificar(x, g)
+        up = lambda t, ref: F.interpolate(t, size=ref.shape[-2:], mode="bilinear", align_corners=False)
+        d = self.d4(torch.cat([up(c, s4), s4], 1))
+        d = self.d3(torch.cat([up(d, s3), s3], 1))
+        d = self.d2(torch.cat([up(d, s2), s2], 1))
+        d = self.d1(torch.cat([up(d, s1), s1], 1))
+        o = self.sal(d)[..., :70, :35]
+        if self.lc is not None:
+            o = torch.cat([o[:, :4] + self.lc(g), o[:, 4:]], 1)
+        return (o, c) if con_cuello else o
+
+
 class ParNCL(nn.Module):
     """I5 · par de U-Net entrenadas juntas con aprendizaje de correlación negativa (Liu y Yao 1999). La predicción es
     el promedio del par; `ambos` devuelve las dos salidas para la pérdida."""
@@ -805,7 +1332,21 @@ def entrenar(Dt, args, semilla, evaluar=True):
     ncl = getattr(args, "ncl", 0.0)
     plana = getattr(args, "plana", 0)
     fno = [int(v) for v in getattr(args, "fno", "").split(",") if v]
-    if getattr(args, "resnet", 0):                            # it. 217: codificador ResNet preentrenado (ImageNet)
+    if getattr(args, "vit", ""):                              # it. 238: ViT-S/14 de DINOv2 (pesos públicos de Meta)
+        net = UNetViT(Xa.shape[1], var=args.vit, preentrenado=not args.sin_preentreno, drop=args.drop,
+                      n_static=args.static, n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
+                      dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0),
+                      fichas=tuple(int(v) for v in args.vit_fichas.split(",")),
+                      p_sd=args.cnx_sd if getattr(args, "cnx_sd", None) is not None else 0.1,
+                      **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
+    elif getattr(args, "convnext", "") or getattr(args, "swin", "") or getattr(args, "effnet", "") or getattr(args, "vgg", ""):
+        net = (UNetSwin if args.swin else UNetEffNet if args.effnet else UNetVGG if args.vgg else UNetConvNeXt)(   # it. 235–241
+                           Xa.shape[1], var=args.swin or args.effnet or args.vgg or args.convnext, preentrenado=not args.sin_preentreno, drop=args.drop,
+                           n_static=args.static, n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
+                           dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0),
+                           escala=getattr(args, "rn_escala", 2), p_sd=args.cnx_sd if getattr(args, "cnx_sd", None) is not None else (0.2 if (args.swin or args.effnet) else 0.1),
+                           **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
+    elif getattr(args, "resnet", 0):                          # it. 217: codificador ResNet preentrenado (ImageNet)
         net = UNetResNet(Xa.shape[1], prof=args.resnet, preentrenado=not args.sin_preentreno, drop=args.drop,
                          n_static=args.static, n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                          dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0),
@@ -1123,7 +1664,15 @@ def parser():
     ap.add_argument("--sam", type=float, default=0.0, help="J3: radio ρ de Sharpness-Aware Minimization (Foret et al. 2021); 0 = sin SAM")
     ap.add_argument("--dann", type=float, default=0.0,
                     help="papers_2026 D.1: λ máximo de la inversión de gradiente (DANN, Ganin et al. 2016); 0 = sin DANN")
-    ap.add_argument("--rn-escala", type=int, default=2, choices=[1, 2],
+    ap.add_argument("--convnext", default="", choices=["", "t"],
+                    help="it. 235: U-Net con codificador ConvNeXt-Tiny preentrenado en ImageNet ('' = no)")
+    ap.add_argument("--cnx-sd", type=float, default=None, help="it. 235: profundidad estocástica máxima (ConvNeXt 0.1, Swin 0.2)")
+    ap.add_argument("--swin", default="", choices=["", "t"], help="it. 236: U-Net con codificador Swin-T preentrenado ('' = no)")
+    ap.add_argument("--effnet", default="", choices=["", "b0"], help="it. 237: U-Net con codificador EfficientNet-B0 preentrenado")
+    ap.add_argument("--vit", default="", choices=["", "s14"], help="it. 238: codificador ViT-S/14 de DINOv2 preentrenado")
+    ap.add_argument("--vgg", default="", choices=["", "11", "16"], help="it. 241: U-Net con codificador VGG-BN preentrenado")
+    ap.add_argument("--vit-fichas", default="18,10", help="it. 238: grilla de fichas del ViT (alto,ancho)")
+    ap.add_argument("--rn-escala", type=int, default=2, choices=[1, 2, 4],
                     help="it. 234: escala de la entrada de la ResNet (2 = duplicada, la de 217/225; 1 = sin duplicar)")
     ap.add_argument("--resnet", type=int, default=0, choices=[0, 18, 34, 50],
                     help="it. 217: U-Net con codificador ResNet-18/34 preentrenado en ImageNet (0 = U-Net propia)")
@@ -1213,7 +1762,7 @@ def main():
         assert not (a.plana or a.ncl or a.recurrente or a.cmixup or a.sam), \
             "--dann / --film-hora no se combinan con --plana, --ncl, --recurrente, --cmixup ni --sam"
         assert not (a.film_hora and a.fno), "--film-hora solo con la U-Net (DANN sí funciona con la FNO)"
-    if a.resnet:                                         # it. 217: la ResNet reemplaza a la U-Net propia
+    if a.resnet or a.convnext or a.swin or a.effnet or a.vit or a.vgg:                           # it. 217/235: la ResNet o el ConvNeXt reemplazan a la U-Net propia
         assert not (a.fno or a.plana or a.ncl or a.recurrente or a.film_hora or a.atencion or a.glob), \
             "--resnet no se combina con --fno, --plana, --ncl, --recurrente, --film-hora, --atencion ni --glob"
     if a.film_hora:
