@@ -1,9 +1,3 @@
-EPOCAS=30 EXTRA="--lr-enc 0.3 --gfs17 0" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_le330g0_s0
-EPOCAS=30 EXTRA="--lr-enc 0.3 --wd 0.01" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_le330w1_s1
-EPOCAS=30 EXTRA="--lr-enc 0.3 --gfs17 0" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_le330g0_s1
-EPOCAS=30 EXTRA="--lr-enc 0.3 --wd 0.01" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le330w1_s2
-EPOCAS=30 EXTRA="--lr-enc 0.3 --gfs17 0" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le330g0_s2
-EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34x3_s0
 EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34x3_s1
 EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34x3_s2
 EXTRA="--lr 1e-3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34lr1_s0
