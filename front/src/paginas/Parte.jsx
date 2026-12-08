@@ -168,7 +168,7 @@ function App() {
   }, [historial]);
 
   const csv = () => {
-    const rows = [["registrado", "dia_del_aviso", "distritos", "canales", "estado", "donde", "texto_app_whatsapp", "sms", "perifoneo"], ...hist.lista.map(x => [x.cuando, iso(x.fecha), (x.distritos || []).join(" / "), (x.canales || []).join(" / "), "aprobado_simulado (no enviado)", x.donde, x.texto, x.sms || "", x.perifoneo || ""])];
+    const rows = [["registrado", "dia_del_aviso", "distritos", "canales", "estado", "donde", "texto_app_whatsapp", "sms", "perifoneo"], ...hist.lista.map(x => [x.cuando, iso(x.fecha), (x.distritos || []).join(" / "), (x.canales || []).join(" / "), [salioTg(x) ? "telegram enviado" : null, ...(x.manuales || []).map(c => `${c} enviado a mano`)].filter(Boolean).join(" / ") || "firmado, sin envío confirmado", x.donde, x.texto, x.sms || "", x.perifoneo || ""])];
     const t = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["﻿" + t], { type: "text/csv" }));
