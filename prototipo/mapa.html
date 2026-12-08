@@ -8,312 +8,140 @@
 <link rel="icon" href="marca/icono-app.svg" type="image/svg+xml">
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="mapa.css">
 </head>
 <body>
 <div id="cabecera"></div>
-<main class="envoltura">
-  <div class="cabeza">
-    <div>
-      <h1 class="titular">Lo que el pronóstico gratis no ve.</h1>
-      <div id="procedencia" style="margin-top:12px"></div>
+<main class="mv">
+  <header class="mv-cab">
+    <h1>Lo que el pronóstico global <em>no ve.</em></h1>
+    <div class="mv-cifra">
+      <p class="c-num num" id="cifra"></p>
+      <p class="c-txt" id="cifra-txt"></p>
+      <p class="c-fuente">Fuente: <code>experiments/logs/p2_zonas_piloto.txt</code></p>
     </div>
-    <label class="campo" style="min-width:240px">Día <select id="fecha"></select></label>
-  </div>
+  </header>
 
-  <div class="escena">
-    <figure>
-      <div class="figura">
-        <div class="esq"><span>Norte arriba</span><span id="esq-fecha"></span></div>
-        <div class="reproductor">
-          <button class="boton" id="play" type="button" aria-label="Reproducir el día"></button>
-          <div class="linea-tiempo" id="linea" role="group" aria-label="Hora del día"><div class="cursor" aria-hidden="true"></div></div>
+  <div class="mv-stage">
+    <!-- La única ventana de mapa de la página: se queda fija mientras la historia avanza -->
+    <div class="mv-col-ventana">
+      <figure class="ventana" id="ventana" aria-labelledby="v-desc">
+        <div class="v-mapa">
+          <div class="v-lienzo" id="lienzo">
+            <canvas id="c-izq" width="35" height="70" aria-hidden="true"></canvas>
+            <canvas id="c-der" width="35" height="70" aria-hidden="true"></canvas>
+            <svg class="v-guias" id="guias" aria-hidden="true"></svg>
+            <div class="v-pines" id="pines"></div>
+            <div class="v-linea" id="linea" aria-hidden="true"></div>
+            <div class="v-manija" id="manija" role="slider" tabindex="0" aria-label="Cortina: mueve la línea para comparar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span></span></div>
+            <span class="v-rot izq" id="rot-izq"></span><span class="v-rot der" id="rot-der"></span>
+            <p class="v-otrahora" id="v-otrahora" hidden></p>
+          </div>
+          <p class="v-mes" id="v-mes"></p>
         </div>
-        <label class="campo" style="margin-bottom:4px">Mueve la cortina
-          <input type="range" id="corte" min="0" max="100" value="25" aria-valuetext="25 por ciento gratis">
-        </label>
-        <div class="cortina" id="cortina">
-          <canvas id="gfs" width="280" height="560" role="img" aria-label="Pronóstico gratuito GFS interpolado: nivel de peligro por cuadro a las 13 horas"></canvas>
-          <canvas id="mod" class="encima" width="280" height="560" role="img" aria-label="Modelo NW-1 a 3 km: nivel de peligro por cuadro a las 13 horas"></canvas>
-          <svg class="guias" id="guias" aria-hidden="true"></svg>
-          <div id="zonas"></div>
-          <div class="linea" aria-hidden="true"></div>
-          <span class="rotulo izq">Gratis · 27 km</span><span class="rotulo der">NW-1 · 3 km</span>
-          <p class="aviso-hora" id="aviso-hora" hidden></p>
+        <div class="v-panel">
+          <div class="v-grupo">
+            <p class="v-tit" id="t-capa">Capa</p>
+            <div class="v-capas" id="capas" role="radiogroup" aria-labelledby="t-capa"></div>
+          </div>
+          <div class="v-grupo" id="g-izq">
+            <p class="v-tit" id="t-izq">A la izquierda</p>
+            <div class="v-seg" id="izq" role="radiogroup" aria-labelledby="t-izq"></div>
+          </div>
+          <div class="v-grupo">
+            <p class="v-tit" id="t-dia">Día</p>
+            <div class="v-dias" id="dias"></div>
+          </div>
+          <div class="v-grupo">
+            <p class="v-tit" id="t-hora">Hora de Lima</p>
+            <div class="v-horas" id="horas" role="radiogroup" aria-labelledby="t-hora"></div>
+          </div>
+          <div class="v-ley" id="leyenda"></div>
+          <p class="v-lectura" id="lectura" aria-live="polite"></p>
         </div>
-        <div class="lectura" id="lectura" aria-live="polite"></div>
-        <div class="ley" aria-label="Leyenda">
-          <span><i class="mk n2"></i><span><b>Rojo</b> · el fuego se escapa muy fácil</span></span>
-          <span><i class="mk n1"></i><span><b>Ámbar</b> · se escapa fácil</span></span>
-          <span><i class="mk n0"></i><span><b>Sin</b> · verde, sin señal elevada</span></span>
-          <span><i class="mk zona"></i><span><b>Zona piloto</b> · la etiqueta muestra el nivel de NW‑1</span></span>
-          <span><i class="mk zona ref"></i><span><b>Huaraz</b> · referencia, no piloto</span></span>
-        </div>
-      </div>
-      <figcaption class="pie-fig">Mismo día, misma hora y misma escala. El mapa completo es de las 13 h de Lima; a otras horas se ve el nivel de cada zona. <b>Versión:</b> NW-1 es el miembro t3c (U-Net, 5 semillas) del ensamble #24 de Kaggle; el semáforo usa FFWI con cortes 20/40 sin calibrar. Julio y agosto no tienen WRF: aquí se compara, no se mide el acierto (eso está abajo, con junio).</figcaption>
-    </figure>
+        <figcaption class="oculto" id="v-desc"></figcaption>
+      </figure>
+    </div>
 
-    <div style="display:grid;gap:32px">
-      <p id="conteo" style="font-size:19px"></p>
-      <section aria-labelledby="t1">
-        <p class="cap" id="t1">El día hora por hora: lo que dice cada uno</p>
-        <table class="dia-zonas" id="dia-zonas"></table>
-        <p class="leyenda" style="margin-top:8px">Lecturas cada 3 horas; «—» es una lectura que falta. Columna marcada: la hora que se ve en el mapa. Reproduce el día para recorrerla.</p>
+    <!-- La historia: cada paso que entra en pantalla cambia el mapa -->
+    <div class="mv-historia" id="historia">
+      <section class="paso" data-capa="peligro" data-fecha="20240729" data-hora="13" data-izq="global" data-barrido aria-labelledby="p1">
+        <h2 id="p1">Mismo día, misma hora, misma escala.</h2>
+        <p id="p1-txt"></p>
+        <p class="p-guia">Arrastra la línea del mapa. A la izquierda, el pronóstico global (27 km); a la derecha, NW-1, nuestro modelo (3 km).</p>
       </section>
-      <section>
-        <p class="cap">Prueba medida por zona: junio de 2024, contra el WRF (modelo físico de 3 km)</p>
-        <table class="dato">
-          <thead><tr><th scope="col">Zona</th><th scope="col">Peligro detectado</th><th scope="col">Aviso correcto 10–16 h</th></tr></thead>
-          <tbody id="tabla"></tbody>
+
+      <section class="paso" data-capa="peligro" data-fecha="20240729" data-hora="13" data-izq="global" data-pines aria-labelledby="p2">
+        <h2 id="p2">En los distritos piloto, el pronóstico global no vio ni una hora de peligro.</h2>
+        <p>Junio de 2024 es el único mes con WRF, la simulación física del clima a 3 km que sirve de referencia. Contra él se mide cuántas horas de peligro ve cada uno:</p>
+        <table class="dato prueba-mv">
+          <thead><tr><th scope="col">Zona</th><th scope="col">Peligro detectado</th><th scope="col">Aviso correcto, 10 a.&nbsp;m.–4 p.&nbsp;m.</th></tr></thead>
+          <tbody id="tabla-zonas"></tbody>
         </table>
-        <p class="leyenda" style="margin-top:8px">Fuente: <code>experiments/logs/p2_zonas_piloto.txt</code>. Un solo miembro del modelo (t3c), umbrales de EE. UU. por calibrar, comparado con una simulación y no con incendios reales.</p>
+        <p class="p-fuente">Pronóstico global → NW-1. Fuente: <code>experiments/logs/p2_zonas_piloto.txt</code>. Un solo miembro del modelo (t3c), umbrales de EE.&nbsp;UU. por calibrar, comparado con una simulación y no con incendios reales.</p>
+      </section>
+
+      <section class="paso" id="paper" data-capa="humedad" data-dj="0" data-hora="13" data-izq="global" aria-labelledby="p3">
+        <h2 id="p3">¿Por qué no lo ve? En la cordillera, el pronóstico global ve borroso.</h2>
+        <p id="p3-txt">El estudio de la PUCP que dio origen al reto (Carhuancho et al., 2025) encontró que la cordillera es la región donde la IA se equivoca más, sobre todo en el viento. Ahí están Marcará, Carhuaz y Yungay.</p>
+        <table class="dato errores" id="tabla-errores"></table>
+        <p class="p-fuente" id="p3-fuente"></p>
+      </section>
+
+      <section class="paso" data-capa="humedad" data-dj="0" data-hora="13" data-izq="wrf" aria-labelledby="p4">
+        <h2 id="p4">A la izquierda, la referencia física. NW-1 se le parece.</h2>
+        <p id="p4-txt"></p>
+      </section>
+
+      <section class="paso" data-capa="error" data-dj="0" data-hora="13" data-izq="global" aria-labelledby="p5">
+        <h2 id="p5">Dónde todavía fallamos: en la montaña.</h2>
+        <p>El mapa muestra cuánto se aleja cada pronóstico del WRF, cuadro por cuadro y con la misma escala: a la izquierda el error del pronóstico global, a la derecha el de NW-1. Más oscuro, más error.</p>
+        <div class="grafico" id="g-altura"></div>
+        <details class="desplegable"><summary>Ver el error por hora del día</summary><div class="grafico" id="g-hora"></div></details>
+      </section>
+
+      <section class="paso" data-capa="viento" data-dj="1" data-hora="16" data-izq="wrf" aria-labelledby="p6">
+        <h2 id="p6">Con viento fuerte, todavía nos quedamos cortos.</h2>
+        <p id="p6-txt"></p>
+        <p>Por eso el Parte del día le dice a la brigada: si sopla fuerte, trate la tarde como peligrosa aunque el parte no la marque.</p>
+        <details class="desplegable"><summary>Ver cuánto se queda corto cada uno</summary><div class="grafico" id="g-viento"></div></details>
+      </section>
+
+      <section class="paso final" data-capa="peligro" data-fecha="20240729" data-hora="13" data-izq="global" data-libre aria-labelledby="p7">
+        <h2 id="p7">Ahora mira tú.</h2>
+        <p>Elige otra capa, otro día u otra hora en la ventana del mapa. Pasa el cursor sobre un cuadro, o tócalo, para leer sus valores.</p>
+        <p class="p-guia">El peligro existe para 33 días de julio y agosto de 2024, sin WRF: ahí se compara, no se mide. Humedad, temperatura, viento y error son de 3 días de junio con WRF: típico, ventoso y difícil.</p>
       </section>
     </div>
   </div>
-  <section class="paper" id="paper" aria-labelledby="t-paper">
-    <div class="paper-cab">
+
+  <section class="mv-cierre" aria-labelledby="t-cierre">
+    <h2 id="t-cierre">Lo que aportamos y lo que todavía no resolvemos</h2>
+    <div class="cierre-grid">
       <div>
-        <p class="antetitulo">Contraste con el paper base del reto</p>
-        <h2 class="titular" id="t-paper">Gratis, NW-1 y WRF, lado a lado.</h2>
-        <p class="bajada">El mismo formato que las figuras 8 a 11 de Carhuancho et al. (2025), el estudio de la PUCP que dio origen al reto. Junio de 2024, el único mes con WRF (la simulación física del clima a 3 km) para medir el acierto.</p>
+        <h3>Lo que aportamos</h3>
+        <ul class="aportes-mv" id="aportes"><li>Cargando las cifras del contraste…</li></ul>
+        <table class="dato ligero" id="ligero"></table>
+        <p class="p-fuente">Las cifras del paper son de su Tabla 8, medidas en otra máquina y con otra tarea: sirven para ver el orden de magnitud. Nuestra latencia: <code>experiments/logs/p3_latencia.txt</code>.</p>
       </div>
-      <div class="global">
-        <p class="cap">Error típico en junio de 2024</p>
-        <table class="dato compacta" id="pp-global"></table>
-        <p class="leyenda" id="pp-global-pie"></p>
-      </div>
-    </div>
-
-    <div class="controles" role="group" aria-label="Qué mostrar">
-      <div class="segmentado" id="pp-var" role="group" aria-label="Variable"></div>
-      <label class="campo">Día <select id="pp-dia-sel"></select></label>
-      <div class="segmentado" id="pp-hora" role="group" aria-label="Hora de Lima"></div>
-    </div>
-
-    <figure class="figura paneles-fig">
-      <div class="paneles">
-        <div class="panel-c"><p class="p-t">Gratis (GFS)<small>27 km, interpolado</small></p><canvas id="pp-gfs" width="280" height="560" role="img"></canvas></div>
-        <div class="panel-c"><p class="p-t">NW-1<small>nuestro modelo, 3 km</small></p><canvas id="pp-mod" width="280" height="560" role="img"></canvas></div>
-        <div class="panel-c"><p class="p-t">WRF<small>referencia física, 3 km</small></p><canvas id="pp-wrf" width="280" height="560" role="img"></canvas></div>
-        <div class="panel-c"><p class="p-t"><span id="pp-err-t">Error de NW-1</span><small id="pp-err-s">|NW-1 − WRF|</small></p><div class="mini-seg" id="pp-errde" role="group" aria-label="Error de cuál pronóstico"></div><canvas id="pp-err" width="280" height="560" role="img"></canvas></div>
-      </div>
-      <div class="paneles-info">
-        <figcaption class="pp-dia" id="pp-dia"></figcaption>
-        <div class="ley-paneles" id="pp-ley"></div>
-        <div class="lectura" id="pp-lectura" aria-live="polite"></div>
-      </div>
-    </figure>
-
-    <div class="graficos">
-      <section aria-labelledby="pp-g-hora-t"><p class="cap" id="pp-g-hora-t"></p><div class="grafico" id="pp-g-hora"></div>
-        <p class="leyenda">A las 19 h de Lima (00 UTC) el error del viento cae casi a cero en los dos: el WRF de los datos se reinicia desde el GFS. El peor momento del viento son las 16 h, justo la hora que importa para una quema.</p></section>
-      <section aria-labelledby="pp-g-alt-t"><p class="cap" id="pp-g-alt-t"></p><div class="grafico" id="pp-g-alt"></div>
-        <p class="leyenda">Como en el paper, la montaña es lo más difícil. NW-1 baja el error en todas las alturas; donde más falla el viento es entre 1 500 y 2 500 m, en las laderas.</p></section>
-    </div>
-
-    <div class="graficos">
-      <section aria-labelledby="pp-v-t"><p class="cap" id="pp-v-t">Con viento fuerte, ¿cuánto se queda corto cada uno?</p><div class="grafico" id="pp-g-viento"></div></section>
-      <section class="texto-viento"><p id="pp-viento-txt" style="font-size:18px"></p>
-        <p class="leyenda">Cada punto es cuánto le falta al viento predicho frente al del WRF (0 = igual que el WRF), según qué tan fuerte sopló en realidad.</p></section>
-    </div>
-
-    <h3 class="sub-paper">Lo que aportamos al trabajo del paper</h3>
-    <div class="aportes" id="pp-aportes"></div>
-    <p class="leyenda" style="margin-top:12px">Las notas son de la mezcla de modelos que enviamos a Kaggle (leaderboard público; <code>docs/modelo/HISTORIAL_LB.md</code>). El producto usa uno de sus miembros, t3c.</p>
-
-    <div class="graficos">
-      <section><h3 class="sub-paper">Ligero frente al WRF, en números</h3>
-        <table class="dato" id="pp-cifras"></table>
-        <p class="leyenda" style="margin-top:8px">Las cifras del paper son de su Tabla 8 y las midieron en otra máquina y con otra tarea: sirven para ver el orden de magnitud, no para comparar uno a uno. Nuestra latencia: <code>experiments/logs/p3_latencia.txt</code> (rama de Sophia).</p></section>
-      <section><h3 class="sub-paper">Lo que todavía no resolvemos</h3>
-        <ul class="limites">
-          <li><b>El viento fuerte se queda corto.</b> El aviso puede quedarse bajo en una tarde muy ventosa.</li>
+      <div>
+        <h3>Lo que todavía no resolvemos</h3>
+        <ul class="limites-mv">
+          <li><b>El viento fuerte se queda corto.</b> En una tarde muy ventosa, el aviso puede quedarse bajo.</li>
           <li><b>La evidencia es de junio.</b> Julio y agosto, el inicio de la temporada de quema, no tienen WRF para medir.</li>
           <li><b>Se compara con una simulación,</b> no con incendios reales.</li>
-          <li><b>No comparamos cifras con la Tabla 7 del paper:</b> el reto usa sus datos reprocesados.</li>
-        </ul></section>
+          <li><b>Los umbrales del semáforo están sin calibrar:</b> son cortes de EE.&nbsp;UU. (FFWI 20/40).</li>
+        </ul>
+      </div>
     </div>
-    <p class="fuente">Fuente: <code>experiments/p7_contraste_paper.py</code> → <code>prototipo/datos/paper.js</code> y <code>experiments/logs/p7_contraste_paper.txt</code>. Predicciones fuera de fold del miembro t3c (no vio esos días al entrenar). Carhuancho, Villanueva, Yarlequé, Principe y Castromonte (2025), <i>Artificial Intelligence in Geosciences</i> 6:100143.</p>
+    <p class="p-fuente" id="cita"></p>
   </section>
 
-  <p class="nota-pie">El mapa de arriba muestra julio y agosto de 2024, que no tienen WRF: ahí no se puede medir el acierto, solo comparar lo que dice cada uno. El contraste con el paper usa junio. Coordenadas de las zonas aproximadas.</p>
+  <p class="nota-pie">Prototipo, no afiliado a ninguna institución. NW-1 es el miembro t3c (U-Net, 5 semillas) del ensamble #24 de Kaggle. Peligro: <code>experiments/p2_zonas_piloto.py</code> → <code>datos/semaforo.js</code>. Contraste con el paper: <code>experiments/p7_contraste_paper.py</code> → <code>datos/paper.js</code>, predicciones fuera de fold (el modelo no vio esos días al entrenar). Coordenadas de las zonas aproximadas.</p>
 </main>
+
 <script src="datos/semaforo.js"></script>
-<script src="datos/paper.js"></script>
 <script src="comun.js"></script>
-<script src="contraste.js" defer></script>
-<script>
-(function () {
-  const { D, ICON, HORAS_DIA } = NW;
-  const $ = id => document.getElementById(id);
-  $("cabecera").innerHTML = NW.cabecera("mapa.html");
-  $("procedencia").innerHTML = NW.procedencia();
-  const ZONAS = [{ zona: "Yungay" }, { zona: "Carhuaz" }, { zona: "Marcará" }, { zona: "Huaraz", ref: true }];
-  const M = D.mapa_13h, FILAS = M.lats.length, COLS = M.lons.length;
-  const lat0 = M.lats[0], dLat = (M.lats[FILAS - 1] - lat0) / (FILAS - 1);
-  const lon0 = M.lons[0], dLon = (M.lons[COLS - 1] - lon0) / (COLS - 1);
-  const dias = Object.keys(M.dias).sort();
-  let fecha = dias.includes("20240729") ? "20240729" : dias[0];
-  let paso = HORAS_DIA.indexOf(13), activa = null, reloj = null;
-  const hora = () => HORAS_DIA[paso];
-
-  /* Tablas fijas */
-  $("fecha").innerHTML = dias.map(f => `<option value="${f}">${NW.fechaCorta(f)} · ${NW.diaSemana(f)}</option>`).join("");
-  const m = D.metricas_junio;
-  $("tabla").innerHTML = ZONAS.map(({ zona: z }) => `<tr><td>${z}${z === "Huaraz" ? "<small>referencia</small>" : ""}</td><td class="num">${m[z].peligro_detectado_gfs.toFixed(1)} → <span class="r">${m[z].peligro_detectado_modelo.toFixed(1)} %</span></td><td class="num">${m[z].acierto2_quema_gfs.toFixed(0)} → ${m[z].acierto2_quema_modelo.toFixed(0)} %</td></tr>`).join("");
-
-  /* Línea de tiempo y botón de reproducir */
-  $("linea").insertAdjacentHTML("beforeend", HORAS_DIA.map((h, i) =>
-    `<button type="button" data-paso="${i}" aria-pressed="false" aria-label="${h} horas, ${NW.momentoTexto(h)}">${ICON[NW.momento(h)]}${h} h</button>`).join(""));
-  $("linea").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { parar(); irA(+b.dataset.paso); }));
-  function botonPlay(rep) { $("play").innerHTML = (rep ? ICON.pausa : ICON.play) + (rep ? "Pausa" : "Ver el día"); $("play").setAttribute("aria-label", rep ? "Pausar" : "Reproducir el día"); }
-  function parar() { clearInterval(reloj); reloj = null; botonPlay(false); }
-  $("play").addEventListener("click", () => {
-    if (reloj) return parar();
-    if (paso === HORAS_DIA.length - 1) irA(0);
-    botonPlay(true);
-    reloj = setInterval(() => { if (paso >= HORAS_DIA.length - 1) return parar(); irA(paso + 1); }, 1400);
-  });
-
-  /* Pines y etiquetas de zona, ubicados en % del mapa */
-  function pos(lat, lon) {
-    const j = (lon - lon0) / dLon, i = (lat - lat0) / dLat;
-    return { x: (j + 0.5) / COLS * 100, y: (FILAS - 1 - i + 0.5) / FILAS * 100 };
-  }
-  $("zonas").innerHTML = ZONAS.map(({ zona: z, ref }) => {
-    const { x, y } = pos(D.zonas[z].lat, D.zonas[z].lon);
-    return `<span class="pin${ref ? " ref" : ""}" data-zona="${z}" style="left:${x}%;top:${y}%"></span>
-      <button class="etiqueta${ref ? " ref" : ""}" type="button" data-zona="${z}" aria-expanded="false"></button>`;
-  }).join("");
-  /* Etiquetas a la derecha de su pin (lado NW-1), escalonadas para que no se tapen, con guía al pin */
-  function colocar() {
-    const W = $("cortina").clientWidth, H = $("cortina").clientHeight;
-    let abajo = -Infinity;
-    /* Las etiquetas nunca tapan un punto: si no cabe a la derecha del punto, baja hasta dejar libres todos los puntos */
-    const puntos = ZONAS.map(({ zona: z }) => { const p = pos(D.zonas[z].lat, D.zonas[z].lon); return { x: p.x / 100 * W, y: p.y / 100 * H }; });
-    const tapa = (lx, ly, w, h) => puntos.some(q => q.x > lx - 10 && q.x < lx + w + 10 && q.y > ly - h / 2 - 10 && q.y < ly + h / 2 + 10);
-    const lineas = ZONAS.map(({ zona: z }, i) => {
-      const px = puntos[i].x, py = puntos[i].y;
-      const b = $("zonas").querySelector(`.etiqueta[data-zona="${z}"]`), w = b.offsetWidth, h = b.offsetHeight;
-      const lx = Math.min(px + 28, W - w - 4);
-      let ly = Math.max(py, abajo + h + 8);
-      while (tapa(lx, ly, w, h) && ly < H - h / 2 - 4) ly += 4;
-      abajo = ly;
-      b.style.left = lx + "px"; b.style.top = ly + "px";
-      return `<line x1="${px}" y1="${py}" x2="${lx}" y2="${ly}" stroke="rgba(236,232,225,.85)" stroke-width="1.5"/>`;
-    }).join("");
-    $("guias").setAttribute("viewBox", `0 0 ${W} ${H}`);
-    $("guias").innerHTML = lineas;
-  }
-  window.addEventListener("resize", colocar);
-  $("zonas").querySelectorAll(".etiqueta").forEach(b => {
-    b.addEventListener("pointerdown", e => e.stopPropagation());
-    b.addEventListener("click", () => { activa = activa === b.dataset.zona ? null : b.dataset.zona; pintarZonas(); });
-  });
-
-  function nivelZona(z, fuente) {
-    const r = NW.resumenDia(z, fecha, fuente, "archivo");
-    const x = r ? r.horas.find(y => y.h === hora()) : null;
-    return x && !x.falta ? x : null;
-  }
-  function pintarZonas() {
-    $("zonas").querySelectorAll(".etiqueta").forEach(b => {
-      const z = b.dataset.zona, x = nivelZona(z, "modelo"), n = x ? x.nivel : 0;
-      b.className = b.className.replace(/ n\d/g, "") + (x ? " n" + n : "");
-      b.innerHTML = `${z} ${x ? NW.marca(n) + "<small>NW-1</small>" + NW.nivelTexto(n) : "—"}`;
-      b.setAttribute("aria-label", `${z}: ${x ? NW.nivelTexto(n) + " según NW-1 a las " + hora() + " h" : "sin datos"}`);
-      b.setAttribute("aria-expanded", String(activa === z));
-    });
-    if (activa) {
-      const x = nivelZona(activa, "modelo"), g = nivelZona(activa, "gfs");
-      $("lectura").innerHTML = x
-        ? `<b>${activa} · ${hora()} h (${NW.momentoTexto(hora())})</b><div class="fila"><span class="nivel n${x.nivel}">${NW.marca(x.nivel)}NW-1: ${NW.nivelTexto(x.nivel)}</span><span class="nivel n${g.nivel}">${NW.marca(g.nivel)}Gratis: ${NW.nivelTexto(g.nivel)}</span><span>Humedad ${x.rh} % · viento ${x.v} km/h</span></div>`
-        : `<b>${activa}</b>: sin datos para este día.`;
-    } else if (!$("lectura").dataset.celda) {
-      $("lectura").innerHTML = `<b>Toca una zona</b> para ver su nivel a las ${hora()} h, o toca un cuadro del mapa para leerlo (13 h). La cortina se mueve desde su manija o con el control de arriba.`;
-    }
-  }
-
-  /* Mapas a las 13 h */
-  const COLOR = ["#1F3A31", "#D6A243", "#C04F47"];
-  function dibujar(id, grid) {
-    const cv = $(id), cx = cv.getContext("2d"), t = cv.width / COLS;
-    for (let i = 0; i < FILAS; i++) for (let j = 0; j < COLS; j++) { cx.fillStyle = COLOR[grid[i][j]]; cx.fillRect(j * t, (FILAS - 1 - i) * t, t, t); }
-  }
-  function cuenta(grid) { let n = 0; grid.forEach(f => f.forEach(v => { if (v >= 1) n++; })); return n; }
-
-  function pintarTablaDia() {
-    const cab = `<thead><tr><th scope="col"><span class="oculto">Zona</span></th><th scope="col"><span class="oculto">Fuente</span></th>${HORAS_DIA.map((h, i) => `<th scope="col" class="${i === paso ? "ahora" : ""}">${ICON[NW.momento(h)]}${h} h</th>`).join("")}</tr></thead>`;
-    const filas = ZONAS.map(({ zona: z, ref }) => {
-      const fila = fuente => {
-        const r = NW.resumenDia(z, fecha, fuente, "archivo");
-        return HORAS_DIA.map((h, i) => {
-          const x = r && r.horas.find(y => y.h === h && !y.falta);
-          return `<td class="${i === paso ? "ahora" : ""}">${x ? `<span class="cel n${x.nivel}" aria-hidden="true">${["Sin", "Ámbar", "Rojo"][x.nivel]}</span><span class="oculto">${NW.nivelTexto(x.nivel)}</span>` : "—"}</td>`;
-        }).join("");
-      };
-      return `<tr><th scope="row" rowspan="2">${z}<small>${ref ? "referencia" : "piloto"}</small></th><td class="fuente">NW-1</td>${fila("modelo")}</tr><tr><td class="fuente">Gratis</td>${fila("gfs")}</tr>`;
-    }).join("");
-    $("dia-zonas").innerHTML = cab + `<tbody>${filas}</tbody>`;
-  }
-
-  function irA(i) {
-    paso = i;
-    const h = hora(), trece = h === 13;
-    $("linea").style.setProperty("--paso", i);
-    $("linea").querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
-    $("cortina").classList.toggle("otra-hora", !trece);
-    $("aviso-hora").hidden = trece;
-    $("aviso-hora").textContent = `${h} h: el mapa completo es de las 13 h; ahora mira las etiquetas de cada zona.`;
-    $("esq-fecha").textContent = `${NW.fechaCorta(fecha)} 2024 · ${h} h`;
-    pintarZonas(); pintarTablaDia(); colocar();
-  }
-
-  function pintar() {
-    $("fecha").value = fecha;
-    const d = M.dias[fecha];
-    dibujar("gfs", d.gfs); dibujar("mod", d.modelo);
-    const total = FILAS * COLS;
-    $("conteo").innerHTML = `El ${NW.fechaLarga(fecha)}, a las 13 h, el pronóstico gratis marca peligro en <b class="num">${cuenta(d.gfs)}</b> de ${total} cuadros; NW-1, en <b class="num" style="color:var(--rojo)">${cuenta(d.modelo)}</b>.`;
-    irA(paso);
-  }
-
-  /* Cortina y lectura de cada cuadro con el cursor */
-  function cortar(v) {
-    $("cortina").style.setProperty("--corte", v + "%");
-    $("corte").setAttribute("aria-valuetext", v < 10 ? "todo NW-1" : v > 90 ? "todo gratis" : `${v} por ciento gratis`);
-  }
-  $("corte").addEventListener("input", e => cortar(e.target.value));
-  $("fecha").addEventListener("change", e => { parar(); fecha = e.target.value; pintar(); });
-  /* La cortina se arrastra solo desde su manija (o con el control deslizante); tocar el mapa lee el cuadro o la zona cercana */
-  const c = $("cortina");
-  function leerCuadro(e, verbo) {
-    const r = c.getBoundingClientRect(), j = Math.floor((e.clientX - r.left) / r.width * COLS), fi = Math.floor((e.clientY - r.top) / r.height * FILAS);
-    if (j < 0 || j >= COLS || fi < 0 || fi >= FILAS) return;
-    const i = FILAS - 1 - fi, d = M.dias[fecha], g = d.gfs[i][j], n = d.modelo[i][j];
-    $("lectura").dataset.celda = "1";
-    $("lectura").innerHTML = `<b>Cuadro de 3 km ${verbo} · 13 h</b><div class="fila"><span class="nivel n${n}">${NW.marca(n)}NW-1: ${NW.nivelTexto(n)}</span><span class="nivel n${g}">${NW.marca(g)}Gratis: ${NW.nivelTexto(g)}</span></div>`;
-  }
-  c.addEventListener("pointerdown", e => {
-    const r = c.getBoundingClientRect(), xl = +$("corte").value / 100 * r.width;
-    if (Math.abs(e.clientX - r.left - xl) <= 24) {
-      const mover = ev => { const v = Math.round(Math.min(100, Math.max(0, (ev.clientX - r.left) / r.width * 100))); $("corte").value = v; cortar(v); };
-      c.setPointerCapture(e.pointerId);
-      c.onpointermove = mover; c.onpointerup = () => { c.onpointermove = null; };
-      return;
-    }
-    const cerca = ZONAS.map(({ zona: z }) => { const p = pos(D.zonas[z].lat, D.zonas[z].lon); return { z, d: Math.hypot(e.clientX - r.left - p.x / 100 * r.width, e.clientY - r.top - p.y / 100 * r.height) }; }).sort((a, b) => a.d - b.d)[0];
-    if (cerca.d <= 36) { activa = cerca.z; delete $("lectura").dataset.celda; pintarZonas(); return; }
-    activa = null; pintarZonas(); leerCuadro(e, "que tocaste");
-  });
-  c.addEventListener("pointermove", e => {
-    if (e.pointerType !== "mouse" || e.buttons || activa) return;
-    leerCuadro(e, "bajo el cursor");
-  });
-  c.addEventListener("pointerleave", () => { delete $("lectura").dataset.celda; pintarZonas(); });
-
-  botonPlay(false); pintar(); cortar(25);
-  document.fonts && document.fonts.ready.then(colocar);
-})();
-</script>
+<script src="mapa.js"></script>
 </body>
 </html>
