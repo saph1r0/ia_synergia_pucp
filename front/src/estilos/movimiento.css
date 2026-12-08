@@ -90,3 +90,6 @@
 /* La foto de la vista que entra debe ser opaca: si no, la vieja se trasluce detrás durante el barrido */
 .pg-mapa > .pg-cuerpo{background:#14100D}
 .pg-vista > .pg-cuerpo{background:var(--fondo)}
+/* Mi zona y Parte en pantalla ancha (el escenario con el aparato): todo en carbón, sin franja que se funda en el papel */
+html:has(.escenario){background:#14100D}
+.pg-vista:has(.escenario),.pg-vista:has(.escenario) > .pg-cuerpo{background:#14100D}

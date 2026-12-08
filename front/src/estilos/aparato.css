@@ -4,7 +4,9 @@
 .app-cab{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;background:var(--nav-fondo);backdrop-filter:blur(10px);border-bottom:1px solid var(--linea)}
 .app-cab img{width:30px;height:19px}
 .app-cab b{font-size:17px;font-weight:750;letter-spacing:-.01em}
-.app-cab span{margin-left:auto;font-size:14px;font-weight:600;color:var(--tinta-3)}
+.app-cab span{margin-left:auto;font-size:14px;font-weight:600;color:#B9AB9C}
+/* La barra es carbón (--nav-fondo) desde la paleta Brasa: el texto va claro, como en .nav (ficha 06, contraste 4.5:1) */
+.app-cab{color:#F5EFE6;border-bottom-color:rgba(245,239,230,.08)}
 .marco-telefono .app-cab{height:106px;padding-top:50px}
 .marco-laptop .app-cab{padding:0 max(28px,calc((100% - 1120px) / 2 + 28px))}
 
@@ -53,11 +55,10 @@
 
 /* Paleta Brasa en Mi zona y el Parte: la barra sigue en una franja de carbón con luz de brasa, y el aparato
    queda a medio camino entre la franja y el papel (la app de adentro sigue clara: se lee al sol y en oficina) */
-.pg-vista:has(.escenario){overflow-x:clip}
+/* Sin franja que se funde en el papel (pedido del 7-dic: «ese degradado está horrible»): el escenario entero es
+   carbón, como la Ficha y el Mapa vivo. El aparato descansa sobre una sola luz de brasa en el piso; la app de adentro
+   sigue clara: se lee al sol y en oficina. */
 .escenario{position:relative;isolation:isolate}
-.escenario::before{content:"";position:absolute;z-index:-1;top:0;left:calc(50% - 50vw);width:100vw;height:clamp(330px,52vh,480px);
-  background:radial-gradient(38% 80% at 82% 100%,rgba(255,106,42,.3),transparent 70%),radial-gradient(30% 70% at 8% 0,rgba(255,181,71,.1),transparent 70%),linear-gradient(180deg,#14100D,#1A130F);
-  -webkit-mask-image:linear-gradient(180deg,#000 82%,transparent);mask-image:linear-gradient(180deg,#000 82%,transparent)}
 .esc-cab h1{color:#F5EFE6;font-weight:650;letter-spacing:-.04em}
 .esc-cab h1 em{color:#FF7A3D}
 .esc-cab p{color:#D3C8BB}
@@ -67,4 +68,9 @@
 .esc-cab .aparato button[aria-pressed="true"]{color:#14100D}
 .esc-cab .resalte{background:#FF6A2A;box-shadow:0 8px 24px -10px rgba(255,106,42,.8)}
 .esc-cab :focus-visible{outline-color:#FF8A55}
-.esc-escena::after{background:radial-gradient(closest-side,rgba(29,22,18,.22),transparent)}
+.esc-escena::after{bottom:-6px;width:min(82%,900px);height:90px;background:radial-gradient(closest-side,rgba(255,106,42,.2),rgba(255,106,42,.06) 55%,transparent)}
+.esc-escena::before{content:"";position:absolute;left:50%;bottom:14px;width:min(60%,640px);height:22px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none}
+.esc-pie{color:#B9AB9C}
+.esc-pie .enlace{color:#FF8A55}
+/* Sobre carbón, el teléfono necesita un canto de luz para no perderse en el fondo */
+.esc-escena .tel{box-shadow:inset 0 0 0 1.5px #4A4038,inset 0 0 0 4px #15191C,0 0 0 1px rgba(245,239,230,.16),0 44px 90px -30px rgba(0,0,0,.8),0 0 70px -10px rgba(255,106,42,.14)}
