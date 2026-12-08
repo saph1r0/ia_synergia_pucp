@@ -429,7 +429,7 @@ class UNetEDSR(nn.Module):
     ResNet). EDSR trabaja en la escala de píxeles 0–255: la entrada (normalizada, ~N(0,1)) se multiplica por 64 y los
     rasgos se dividen por 64 antes de la salida nueva (conv 3×3 + GELU + conv 1×1 iniciada en cero)."""
     def __init__(self, cin, preentrenado=True, drop=0.1, n_static=0, n_gfs17=0, c_gfs17=20, n_aux=0, dann=False,
-                 lc=0, var="edsr", **_):
+                 lc=0, var="edsr", canales=64, bloques=16, **_):
         super().__init__()
         self.lc = CabezaLocal(lc, c_gfs17) if lc else None
         self.static = nn.Parameter(torch.zeros(1, n_static, 70, 35)) if n_static else None
@@ -445,11 +445,14 @@ class UNetEDSR(nn.Module):
             self.head = nn.Sequential(nn.Conv2d(cin, 64, 3, padding=1), nn.ReLU(True))
             self.body = nn.Sequential(*[m for _ in range(18) for m in (nn.Conv2d(64, 64, 3, padding=1), nn.ReLU(True))])
         else:
-            self.head = nn.Sequential(nn.Conv2d(cin, 64, 3, padding=1))
-            self.body = nn.Sequential(*[_BloqueEDSR() for _ in range(16)], nn.Conv2d(64, 64, 3, padding=1))
+            c = canales                         # it. 284–285: otra profundidad o anchura (solo sin preentreno)
+            assert not preentrenado or (c, bloques) == (64, 16), "--sr-canales/--sr-bloques requieren --sin-preentreno"
+            self.head = nn.Sequential(nn.Conv2d(cin, c, 3, padding=1))
+            self.body = nn.Sequential(*[_BloqueEDSR(c) for _ in range(bloques)], nn.Conv2d(c, c, 3, padding=1))
         self.drop = nn.Dropout2d(drop)
-        self.dom = nn.Sequential(nn.LayerNorm(64), nn.Linear(64, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
-        self.cola = nn.Sequential(nn.Conv2d(64 + cin, 64, 3, padding=1), nn.GroupNorm(8, 64), nn.GELU())
+        cf = canales if var != "dncnn" else 64
+        self.dom = nn.Sequential(nn.LayerNorm(cf), nn.Linear(cf, 64), nn.GELU(), nn.Linear(64, 1)) if dann else None
+        self.cola = nn.Sequential(nn.Conv2d(cf + cin, 64, 3, padding=1), nn.GroupNorm(8, 64), nn.GELU())
         self.sal = nn.Conv2d(64, 4 + n_aux, 1)
         nn.init.zeros_(self.sal.weight); nn.init.zeros_(self.sal.bias)
         self.enc_nombres = ("head.", "body.")
@@ -1506,6 +1509,7 @@ def entrenar(Dt, args, semilla, evaluar=True):
                            **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
     elif getattr(args, "sr", ""):                             # it. 272: red de superresolución EDSR preentrenada
         net = UNetEDSR(Xa.shape[1], var=args.sr, preentrenado=not args.sin_preentreno, drop=args.drop,
+                       canales=getattr(args, "sr_canales", 64), bloques=getattr(args, "sr_bloques", 16),
                        n_static=args.static, n_gfs17=args.gfs17, c_gfs17=0 if Ga is None else Ga.shape[1],
                        dann=bool(getattr(args, "dann", 0.0)), lc=getattr(args, "lc", 0),
                        **({"n_aux": n_aux_de(args)} if n_aux_de(args) else {})).to(DEV)
@@ -1838,6 +1842,8 @@ def parser():
     ap.add_argument("--vit-fichas", default="18,10", help="it. 238: grilla de fichas del ViT (alto,ancho)")
     ap.add_argument("--rn-escala", type=int, default=2, choices=[1, 2, 3, 4],
                     help="it. 234: escala de la entrada de la ResNet (2 = duplicada, la de 217/225; 1 = sin duplicar)")
+    ap.add_argument("--sr-canales", type=int, default=64, help="it. 285: canales de la red residual a resolución completa")
+    ap.add_argument("--sr-bloques", type=int, default=16, help="it. 284: bloques residuales de la red a resolución completa")
     ap.add_argument("--sr", default="", choices=["", "edsr", "edsr4", "dncnn"], help="it. 272: red de superresolución EDSR preentrenada")
     ap.add_argument("--rn-dec", default="unet", choices=["unet", "fpn"], help="it. 256: decodificador de la ResNet")
     ap.add_argument("--rn-pesos", default="tv", choices=["tv", "a1", "gluon", "swsl"],

@@ -1,15 +1,4 @@
-bash experiments/colas/cola_enc.sh "--sr edsr4" F1,F2,F3 1 sr_edsr4_s1
-bash experiments/colas/cola_enc.sh "--sr edsr4" F1,F2,F3 2 sr_edsr4_s2
-EXTRA="--sin-preentreno" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_azar_s0
-bash experiments/colas/cola_enc.sh "--sr dncnn" F1,F2,F3 0 dncnn_s0
-bash experiments/colas/cola_gen.sh "--sr edsr --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --sobre ridge --ridge-in --ridge oof/nhw25_24h.npz" F1,F2,F3 0 sr_nhw_s0
-EXTRA="--sin-preentreno" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_azar_s1
-bash experiments/colas/cola_enc.sh "--sr dncnn" F1,F2,F3 1 dncnn_s1
-bash experiments/colas/cola_gen.sh "--sr edsr --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --sobre ridge --ridge-in --ridge oof/nhw25_24h.npz" F1,F2,F3 1 sr_nhw_s1
-EXTRA="--sin-preentreno" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_azar_s2
-bash experiments/colas/cola_enc.sh "--sr dncnn" F1,F2,F3 2 dncnn_s2
-bash experiments/colas/cola_gen.sh "--sr edsr --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --sobre ridge --ridge-in --ridge oof/nhw25_24h.npz" F1,F2,F3 2 sr_nhw_s2
-EXTRA="--drop 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_d1_s0
+EPOCAS=30 bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_edsr30_s2
 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_le3_s0
 EXTRA="--drop 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_d1_s1
 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_le3_s1
@@ -18,6 +7,12 @@ EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 s
 bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 5 sr_edsr_s5
 bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 6 sr_edsr_s6
 bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 7 sr_edsr_s7
+EXTRA="--sin-preentreno --sr-bloques 32" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_p32_s0
+EXTRA="--sin-preentreno --sr-canales 96" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_a96_s0
+EXTRA="--sin-preentreno --sr-bloques 32" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_p32_s1
+EXTRA="--sin-preentreno --sr-canales 96" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_a96_s1
+EXTRA="--sin-preentreno --sr-bloques 32" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_p32_s2
+EXTRA="--sin-preentreno --sr-canales 96" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_a96_s2
 EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 0 rn18rec_s0
 EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 1 rn18rec_s1
 EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 2 rn18rec_s2
