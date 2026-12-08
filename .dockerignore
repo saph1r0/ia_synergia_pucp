@@ -19,3 +19,5 @@ app/salidas/
 .venv/
 *.npz
 !models/t3c_contexto.npz
+front/node_modules/
+front/dist/

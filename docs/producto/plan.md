@@ -52,6 +52,7 @@ El núcleo es **el mismo modelo de Kaggle** (GFS → humedad, temperatura y vien
 ### F4 · Mensaje diario (canal)
 - A las 18:00, **solo si** mañana hay peligro en el distrito: el texto del aviso + el enlace a «Mi zona».
 - **Demo:** bot de Telegram. **Siguiente paso:** WhatsApp Cloud API.
+- **Decisión del 7-dic (equipo):** el aviso le llega al agricultor por **tres canales a la vez: la app, SMS y WhatsApp**. Cuando la municipalidad firma el parte, sale por los tres; la brigada y el perifoneo se suman si los marca. El SMS lleva su propio texto corto (sin tildes, para caber en 160 caracteres del alfabeto GSM). En el front (`front/src/paginas/Parte.jsx`) el envío por los tres canales es **simulado**: falta un proveedor de SMS y una cuenta de WhatsApp Business (con plantilla aprobada por Meta) [POR CONTRATAR].
 
 ### Reglas que valen para todas las funciones
 - Color + palabra + ícono (nunca solo color); botones ≥ 48 px; texto ≥ 16 px.

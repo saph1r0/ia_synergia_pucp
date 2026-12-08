@@ -1,0 +1,92 @@
+/* Nina Willay · movimiento (solo el front en React).
+   Tesis: el mapa es un solo objeto que atraviesa el producto. Al pasar de una vista a otra, lo que se queda
+   (la barra, el subrayado de la vista activa, la ventana del mapa) se mueve a su nuevo lugar; lo demás se
+   cruza rápido. Salida más corta que la llegada; curva de desaceleración de la casa (--salida). */
+
+/* El documento solo se anima al cambiar de vista (tipo «pagina»); en los cambios dentro de una vista se queda quieto */
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(*){animation-duration:.46s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+
+/* La barra se queda quieta; el subrayado se desliza entre enlaces */
+.nav{view-transition-name:nw-barra}
+::view-transition-old(nw-barra),::view-transition-new(nw-barra){animation:none}
+.nav nav a{position:relative}
+.nav nav a[aria-current]{box-shadow:none}
+.nav nav a .subrayado{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--brasa);box-shadow:0 0 12px rgba(255,106,42,.7);view-transition-name:nw-subrayado;pointer-events:none}
+::view-transition-group(nw-subrayado){animation-duration:.42s}
+
+/* La página: sale hacia arriba y se desvanece rápido; la nueva llega desde abajo. La barra y el mapa van encima */
+/* Cambio de vista: «la línea de fuego». La vista nueva sube desde abajo descubierta por un borde de brasa;
+   la anterior se hunde, se apaga y se desenfoca un poco. Barra, subrayado y mapa viajan por encima. */
+/* (React anima solo los límites <ViewTransition>: el cuerpo de la vista lleva enter="vt-barre" y exit="vt-hunde" en App.jsx.
+   La vista nueva ya empieza arriba, así que el borde se mide en alto de pantalla y no en el alto de toda la página.) */
+::view-transition-group(.vt-hunde),::view-transition-group(.vt-barre){animation:none}
+::view-transition-old(.vt-hunde){animation:.46s cubic-bezier(.4,0,.2,1) both nw-hunde;transform-origin:50% 0}
+::view-transition-new(.vt-barre){animation:.58s cubic-bezier(.65,0,.35,1) both nw-barre}
+@keyframes nw-hunde{to{transform:scale(.965) translateY(-12px);filter:brightness(.4) blur(3px);opacity:.55}}
+@keyframes nw-barre{from{clip-path:inset(100vh 0 0 0)}to{clip-path:inset(0 0 0 0)}}
+/* El borde: una línea de brasa fija fuera de la pantalla; solo se ve mientras sube con el barrido */
+.vt-brasa{position:fixed;left:0;right:0;bottom:-140px;height:2px;z-index:1;pointer-events:none;view-transition-name:nw-brasa;
+  background:linear-gradient(90deg,transparent,#FF6A2A 18%,#FFB547 50%,#FF6A2A 82%,transparent);box-shadow:0 0 18px 4px rgba(255,106,42,.55),0 0 60px 10px rgba(255,90,30,.25)}
+::view-transition-group(nw-brasa){animation:none;opacity:0}
+::view-transition-old(nw-brasa){display:none}
+::view-transition-new(nw-brasa){animation:none}
+:root:active-view-transition-type(pagina)::view-transition-group(nw-brasa){z-index:3;animation:.58s cubic-bezier(.65,0,.35,1) both nw-borde}
+@keyframes nw-borde{0%{transform:translateY(calc(100vh + 68px));opacity:1}82%{opacity:1}100%{transform:translateY(68px);opacity:0}}
+::view-transition-group(nw-barra),::view-transition-group(nw-subrayado){z-index:2}
+.vt-marca{position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none}
+::view-transition-old(.vt-marca),::view-transition-new(.vt-marca){animation:none;opacity:0}
+::view-transition-old(.vt-sale){animation:.16s cubic-bezier(.4,0,1,1) both nw-sale}
+::view-transition-new(.vt-entra){animation:.38s cubic-bezier(.16,1,.3,1) .05s both nw-entra}
+@keyframes nw-sale{to{opacity:0;transform:translateY(-8px)}}
+@keyframes nw-entra{from{opacity:0;transform:translateY(14px)}}
+
+/* Cambios dentro de una vista (otro día, otra zona): un cruce corto, sin desplazamiento */
+::view-transition-old(.vt-cambio){animation:.14s linear both nw-fuera}
+::view-transition-new(.vt-cambio){animation:.26s cubic-bezier(.16,1,.3,1) .04s both nw-dentro}
+@keyframes nw-fuera{to{opacity:0}}
+@keyframes nw-dentro{from{opacity:0;transform:translateY(6px)}}
+
+/* La ventana del mapa viaja entre vistas: el grupo se mueve y cambia de tamaño; las dos imágenes se funden */
+::view-transition-group(.vt-mapa){animation-duration:.62s}
+::view-transition-old(.vt-mapa),::view-transition-new(.vt-mapa){height:100%;object-fit:cover;animation-duration:.62s}
+
+/* Píldora deslizante de los selectores (Motion, layoutId): el botón activo deja su fondo a la píldora */
+.con-resalte{position:relative}
+.con-resalte > button,.con-resalte > a{position:relative;isolation:isolate}
+.con-resalte > [aria-pressed="true"],.con-resalte > [aria-selected="true"],.con-resalte > [aria-checked="true"]{background:transparent!important}
+.resalte{position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--tinta)}
+
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+  /* Movimiento reducido: el cambio de vista queda como un fundido corto, sin barrido ni línea */
+  ::view-transition-old(.vt-hunde){animation:.18s linear both nw-fuera!important}
+  ::view-transition-new(.vt-barre){animation:.22s linear both nw-aparece!important}
+  ::view-transition-group(nw-brasa){display:none}
+  @keyframes nw-aparece{from{opacity:0}}
+}
+
+/* El aparato: cada uno en su capa, para que el que entra y el que sale se crucen sin empujarse */
+.aparato-capa{position:absolute;inset:0}
+.lap{perspective:2400px}
+
+/* Día elegido de la semana del Parte: la píldora oscura se desliza de un día al otro */
+.con-pildora{position:relative;isolation:isolate}
+.ds.con-pildora[aria-current="date"]{background:transparent}
+.pildora{position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--tinta)}
+
+/* Ficha: el título de la ventana abre el Mapa vivo (la ventana viaja allá) */
+.v-ir{text-decoration:none;border-radius:8px;transition:color .18s var(--salida)}
+.v-ir svg{width:15px;height:15px;flex:none;opacity:.55;transition:transform .22s var(--salida),opacity .18s}
+.v-ir:hover svg{transform:translateX(3px);opacity:1}
+
+/* Rutas de archivo largas: se cortan en vez de empujar la página a lo ancho (teléfono) */
+.fuente code,.credito code{overflow-wrap:anywhere}
+
+/* Máscara de cada palabra de los títulos que entran (componentes/Entra.jsx) */
+.e-mascara{display:inline-block;overflow:hidden;vertical-align:top;padding:.12em 0 .1em;margin:-.12em 0 -.1em}
+.e-mascara > span{display:inline-block}
+
+/* La foto de la vista que entra debe ser opaca: si no, la vieja se trasluce detrás durante el barrido */
+.pg-mapa > .pg-cuerpo{background:#14100D}
+.pg-vista > .pg-cuerpo{background:var(--fondo)}

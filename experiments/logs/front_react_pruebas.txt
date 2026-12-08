@@ -1,0 +1,65 @@
+Nina Willay · front en React (front/, servido en /v2/) · pruebas del 7-dic-2026, Linux, Chrome sin cabeza vía CDP
+Rama: feat/reestructuracion-react. prototipo/ sigue intacto en /.
+
+Compilación (front/: npx vite build)
+  OK. Paquete principal 915 kB (196 kB gzip); paper.js aparte (2.2 MB, 241 kB gzip), se carga solo al pedir datos de junio.
+
+API local (uvicorn app.api:app --port 8011)
+  200 /v2/ · /v2/mi-zona · /v2/parte?fecha=20240729 · /v2/marca/simbolo.svg · /api/salud · /
+  404 /v2/nada.js (un recurso que falta sigue siendo 404)
+  /v2/agricultor.html?zona=Yungay → redirige a /v2/mi-zona?zona=Yungay&fecha=…
+
+Vistas, 1440×900 y 390×844: Ficha, Mi zona (escenario y teléfono), Parte del día (laptop y teléfono), Mapa vivo
+  Sin errores de consola. Sin desborde horizontal a 390 px (scrollWidth 390 en las cuatro).
+  Mi zona: elegir Marcará → aviso; título «Marcará · Mi zona · Nina Willay».
+  Parte (?marco=laptop&fecha=20240729): cambiar de día, Revisar y firmar → diálogo abierto → Firmar (simulado) → sello y registro.
+  Parte (?marco=telefono): pantalla de bloqueo con la notificación; al tocarla, el parte.
+  Mapa vivo (#paper): datos de junio cargados y ancla respetada.
+
+Transiciones de vista (document.startViewTransition, tipo «pagina» en cada clic interno)
+  Ficha → Mapa vivo: la ventana del mapa (nw-mapa) viaja de (188, 499) 340×680 a (142, 385) 370×741 y se funde.
+  Ficha → Mapa vivo → Parte → Mi zona: tres transiciones, las tres con tipo «pagina».
+  prefers-reduced-motion: reduce → animaciones de la transición con duración 0.
+
+Imagen Docker (docker build -t nina-willay:react .; docker run -p 7861:7860)
+  Etapa node:22-slim compila front/ y solo copia front/dist a la imagen final.
+  200 / · /v2/ · /v2/parte · /v2/mapa · /api/salud. Mapa vivo #paper con la tabla del contraste cargada.
+  /diseno/ da 404 porque la carpeta no tiene index.html (ya era así); la maqueta está en /diseno/exploracion-ihc.html.
+
+Pruebas de aceptación (.venv/bin/python -m pytest tests/test_aceptacion.py -q)
+  15 passed, 2 skipped. A3 ahora también revisa front/src (.jsx incluido).
+
+== 7-dic, noche · Rediseño «Brasa» de front/ con design-taste-frontend (tipo software) ==
+Paleta: portada en carbón (#14100D) con brasa (#FF6A2A); Mi zona, Parte y Mapa en papel cálido con acción #C2410C; barra de carbón en todas. Letra Host Grotesk (OFL, local en front/src/estilos/fuentes/).
+Portada: collage (texto + parte real del 29-jul-2024 + aviso de Don Teodoro) sobre foto del Huascarán con degradado; efecto grain-gradient (kit) en el marco; momentos del kit: liquid-type (revelación) y marquee-row (Es real); cuenta 0→86 % (acierto2_quema_modelo de Marcará, prototipo/datos/semaforo.json).
+Fotos de referencia (Wikimedia Commons, créditos en /v2/creditos.html): Huascarán (dominio público), Huascarán desde Yungay (CC BY 2.0), Cordillera Blanca (CC BY-SA 3.0), rastrojo quemado en Indonesia (CC BY-SA 4.0).
+Secciones a pantallas exactas a 1440x900: 900/900/1800/1800/1800/900/900/900 px.
+Ancho sin desborde: 320, 390, 768, 1024, 1280, 1440 en la portada; 390 en Mi zona, Parte y Mapa.
+Puerta del skill (gate.mjs): ronda 1 = 71 FAIL, ronda 2 = 45, ronda 3 = 31 abiertos + 4 excepciones (.taste-skill/waivers.json). Tras la ronda 3 se corrigieron además el desborde a 320 px, la barra sobre la portada en teléfono y el marco del arte a 390 px.
+pytest: 15 passed, 2 skipped.
+
+== 7-dic · Ficha sin cortes, encaje del scroll, cambio de vista «línea de fuego» y Brasa en las demás vistas ==
+Ficha
+- Fondo fijo único (.f-ambiente: carbón, 3 brasas que derivan 46–58 s, grano); las fotos se disuelven con máscaras: sin bandas planas entre secciones.
+- Encaje del scroll (≥1024 px y ≥680 px de alto): scroll-snap proximity; puntos medidos 0 900 1800 2700 3600 4500 5400 6300 7200 8100 9000 (1440x900).
+  Rueda simulada: 700→900, 300→900, 400→1800, 900→2700. (Desvío pedido por el usuario respecto de design-taste.)
+- Corregido: la clase «dos» chocaba con .dos{margin-top:56px} y corría cada sección 56 px.
+- Quitados por impeccable: rótulos sobre los títulos (6 .f-eti y la píldora de la portada; el lugar pasó a la bajada), texto con degradado en las cifras, mono en los dt, desenfoque decorativo.
+Cambio de vista
+- React solo anima límites <ViewTransition>: el cuerpo lleva enter="vt-barre" exit="vt-hunde". La vista vieja se hunde (.46 s, escala .965, se apaga);
+  la nueva sube con clip-path (.58 s) y una línea de brasa (nw-brasa) acompaña el borde. Fondo opaco en .pg-cuerpo de Mapa vivo y vistas con aparato.
+- Títulos de Mi zona, Parte y Mapa vivo suben por palabra (componentes/Entra.jsx) después del barrido (esperan transition.finished, tope 900 ms).
+- Movimiento reducido: fundido de .18/.22 s, sin barrido ni línea; títulos quietos. Cuadros revisados a 0.1x (Parte→Mapa, Mapa→Mi zona, Ficha→Mapa).
+- impeccable motion-capture no corrió («Motion did not settle»: el fondo de la Ficha y el mapa tienen animaciones continuas); se revisó con capturas propias.
+Paleta Brasa
+- Mi zona y Parte: franja de carbón con luz de brasa bajo el título; selector del aparato con píldora brasa; la app de adentro sigue clara.
+- Mapa vivo: entero en carbón (tokens propios en :root .pg-mapa); selección activa en brasa.
+Comprobaciones: sin scroll lateral a 320 (Ficha) y 390 (las 4 vistas); 1440 en las 4 vistas. pytest: 15 passed, 2 skipped.
+
+== 7-dic · Parte del día: el aviso sale por app, SMS y WhatsApp ==
+- Firmar envía (simulado) por los tres canales del agricultor, siempre juntos; «Además»: brigadas (marcada) y perifoneo.
+- Pestaña SMS con texto propio sin tildes y contador GSM 03.38 (160 / 153 por parte; 70 / 67 si hay letras fuera del alfabeto).
+  Caso 29-jul-2024 (3 distritos, 1 y 4 p. m.): 144 de 160 caracteres · 1 SMS. Peor caso armado a mano (miércoles, 3 lecturas): 158.
+- Diálogo de revisión con los textos de App y WhatsApp y del SMS; tras firmar, estado por canal («simulado») y el registro guarda canales y SMS (CSV con columna sms).
+- El servidor (/api/avisos) sigue guardando solo fecha, distritos y texto: canales y SMS quedan en el registro del navegador.
+- Sin scroll lateral a 390. pytest: 15 passed, 2 skipped.

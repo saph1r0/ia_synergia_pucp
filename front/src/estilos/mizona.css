@@ -1,0 +1,169 @@
+/* Nina Willay · Mi zona: «el mensaje, abierto». Se carga después de base.css y estilo.css.
+   La tarjeta del aviso es la misma pieza que la Ficha muestra en su portada, en grande y teñida por su nivel.
+   Una sola ventana de mapa (la quebrada alrededor de la chacra); el resto es la página de piedra. */
+
+main.mz{max-width:1120px;margin:0 auto;padding:0 28px}
+.mz .leyenda,.mz .nota-pie,.mz .tag{font-size:16px}
+.mz .enlace,.mz .boton{min-height:48px}
+.mz #nota-ubic{color:var(--tinta-2);margin-top:10px}
+.mz .elegir{max-width:560px;margin:0 auto}
+
+/* Barra: la chacra y el idioma */
+.mz-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:28px}
+.mz .mi-chacra{margin-top:0;flex:0 1 440px}
+.idioma{display:flex;padding:3px;border-radius:999px;background:var(--fondo-2);box-shadow:inset 0 0 0 1px var(--linea)}
+.idioma button{min-height:44px;padding:0 16px;border-radius:999px;font-size:15px;font-weight:650;color:var(--tinta-2);transition:background-color .2s var(--salida),color .2s var(--salida)}
+.idioma button:hover{color:var(--tinta)}
+.idioma button[aria-pressed="true"]{background:var(--tinta);color:var(--sobre-tinta)}
+#panel-runasimi{max-width:640px}
+
+/* Rejilla: el aviso a la izquierda, la quebrada y la semana a la derecha */
+.mz-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:56px;align-items:start;margin-top:24px}
+.mz-principal{min-width:0;max-width:620px}
+.mz-lado{position:sticky;top:92px;display:grid;gap:32px}
+
+/* La carta: el aviso tal como llega */
+.carta{--sec:var(--tinta-2);position:relative;border-radius:24px;padding:22px 26px 26px;background:var(--fondo-2)}
+.carta.peligro{--sec:#8A3A33;--fuerte:var(--rojo-texto);background:var(--rojo-tinte);box-shadow:inset 0 0 0 1px var(--rojo-tinte-2)}
+.carta.seguro{--sec:var(--verde-texto);--fuerte:var(--verde-texto);background:var(--verde-tinte);box-shadow:inset 0 0 0 1px var(--verde-borde)}
+.c-cab{display:flex;align-items:center;gap:12px}
+.c-marca{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--superficie);box-shadow:0 1px 2px rgba(28,26,23,.1)}
+.c-marca img{width:26px;height:17px}
+.c-de{display:grid;line-height:1.25}
+.c-de b{font-size:16px;font-weight:700}
+.c-de span{font-size:15px;color:var(--sec)}
+.c-cab .tag{margin-left:auto;border-color:var(--sec);color:var(--sec)}
+.c-fecha{font-size:17px;font-weight:600;letter-spacing:0;line-height:1.35;color:var(--sec);margin-top:22px}
+.c-palabra{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:28px;line-height:1.05;font-weight:800;letter-spacing:.005em;text-transform:uppercase;color:var(--fuerte,var(--tinta))}
+.c-palabra svg{width:30px;height:30px;flex:none}
+.c-horas{margin-top:12px;font-size:clamp(54px,8vw,96px);line-height:.96;font-weight:800;letter-spacing:-.045em;color:var(--tinta);text-wrap:balance}
+.c-frase{margin-top:14px;font-size:19px;line-height:1.45;color:var(--tinta);max-width:36ch}
+.c-frase b{font-weight:700;color:var(--fuerte,var(--tinta))}
+.c-falta{margin-top:10px;font-size:16px;color:var(--sec)}
+.c-escuchar{margin-top:22px;background:var(--superficie);color:var(--tinta);box-shadow:0 1px 2px rgba(28,26,23,.12)}
+.c-escuchar:hover{background:#fff}
+.c-escuchar svg{width:15px;height:15px}
+
+/* Tu día, lectura por lectura */
+.dia-linea,.hacer{margin-top:44px}
+.mz h2{font-size:21px;font-weight:720;letter-spacing:-.015em;line-height:1.2}
+.pista{position:relative;margin-top:16px;padding:34px 0 14px}
+.pista .quema{position:absolute;top:0;bottom:0;left:20%;right:20%;border-radius:18px;background:var(--fondo-2);display:flex;justify-content:center}
+.pista .quema span{margin-top:9px;font-size:13.5px;font-weight:600;color:var(--tinta-3)}
+.pista ol{position:relative;list-style:none;display:grid;grid-template-columns:repeat(5,1fr)}
+.pista ol::before{content:"";position:absolute;left:10%;right:10%;top:23px;height:2px;background:var(--linea-2)}
+.est{position:relative;display:grid;justify-items:center;gap:4px;text-align:center}
+.punto{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--verde-tinte);color:var(--verde-texto);box-shadow:0 0 0 4px var(--fondo),inset 0 0 0 2px var(--verde-borde);margin-bottom:6px}
+.punto svg{width:21px;height:21px}
+.est.p .punto{background:var(--rojo);color:var(--sobre-rojo);box-shadow:0 0 0 4px var(--fondo)}
+.est.f .punto{background:var(--fondo);box-shadow:0 0 0 4px var(--fondo),inset 0 0 0 2px var(--linea-2)}
+.pista .est:nth-child(n+2):nth-child(-n+4) .punto{box-shadow:0 0 0 4px var(--fondo-2),inset 0 0 0 2px var(--verde-borde)}
+.pista .est.p:nth-child(n+2):nth-child(-n+4) .punto{box-shadow:0 0 0 4px var(--fondo-2)}
+.pista .est.f:nth-child(n+2):nth-child(-n+4) .punto{box-shadow:0 0 0 4px var(--fondo-2),inset 0 0 0 2px var(--linea-2)}
+.est b{font-size:16px;font-weight:700;white-space:nowrap}
+.est .pal{font-size:14px;font-weight:650;color:var(--verde-texto)}
+.est.p .pal{color:var(--rojo-texto)}
+.est.f .pal{color:var(--tinta-3)}
+.dia-linea .leyenda{margin-top:10px}
+
+/* Qué hacer */
+.h-hecho{margin-top:10px;font-size:19px;font-weight:650;line-height:1.4}
+.hacer ul{list-style:none;margin-top:14px;border-top:1px solid var(--linea)}
+.hacer li{display:grid;grid-template-columns:28px 1fr;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--linea);font-size:18px}
+.hacer li svg{width:26px;height:26px;color:var(--tinta-2)}
+
+/* Acciones */
+.mz-acciones{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:32px}
+.mz-acciones .boton{min-height:52px}
+.mz-acciones .boton[aria-expanded="true"]{background:var(--tinta);color:var(--sobre-tinta);box-shadow:none}
+.mz-acciones .boton[aria-expanded="true"] svg{color:var(--sobre-tinta)}
+#estado:not(:empty){margin-top:10px}
+
+/* ¿Por qué? */
+.porque{margin-top:14px;border-radius:var(--r);background:var(--fondo-2);box-shadow:inset 0 0 0 1px var(--linea);padding:20px 22px}
+.porque h2{font-size:18px}
+.porque .leyenda{margin-top:10px;color:var(--tinta-2)}
+.medidores{list-style:none;margin-top:8px}
+.medidores li{display:grid;grid-template-columns:26px 1fr auto;grid-template-areas:"i et val" "i pal val" ". riel riel";column-gap:12px;row-gap:2px;align-items:center;padding:14px 0;border-bottom:1px solid var(--linea)}
+.medidores svg{grid-area:i;width:24px;height:24px;color:var(--tinta-2)}
+.m-et{grid-area:et;font-size:15px;color:var(--tinta-2)}
+.m-pal{grid-area:pal;font-size:20px;font-weight:720;line-height:1.15}
+.m-pal:empty{display:none}
+.m-val{grid-area:val;font-size:20px;font-weight:720}
+.m-riel{grid-area:riel;height:8px;margin-top:8px;border-radius:999px;background:var(--superficie);box-shadow:inset 0 0 0 1px var(--linea);overflow:hidden}
+.m-riel i{display:block;height:100%;border-radius:999px;background:var(--tinta-2)}
+
+/* La quebrada: la única ventana de mapa de la página */
+.quebrada{background:var(--noche);color:var(--noche-texto);border-radius:var(--r);box-shadow:var(--sombra);overflow:hidden}
+.q-barra{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:0 18px;background:var(--noche-2);border-bottom:1px solid var(--noche-linea);font-size:15px;font-weight:650}
+.q-fecha{font-family:var(--mono);font-size:12.5px;font-weight:400;color:var(--noche-texto-2)}
+.q-pozo{display:grid;place-items:center;padding:20px;background:var(--mapa-fondo)}
+.q-lienzo{position:relative;width:100%;max-width:300px;aspect-ratio:1;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--noche-linea)}
+.q-lienzo canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.q-pin{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--sobre-mapa);box-shadow:0 0 0 3px rgba(15,19,22,.75)}
+.q-pin b{position:absolute;left:20px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;white-space:nowrap;padding:3px 8px;border-radius:6px;background:var(--velo);color:var(--sobre-mapa)}
+.q-ley{display:flex;flex-wrap:wrap;gap:6px 16px;padding:14px 18px 0;font-size:14px;color:var(--noche-texto-2)}
+.q-ley span{display:inline-flex;align-items:center;gap:7px}
+.q-ley i{width:12px;height:12px;border-radius:3px}
+.q-ley .n0{background:var(--mapa-sin-ley)}.q-ley .n1{background:var(--ambar)}.q-ley .n2{background:var(--rojo)}
+.quebrada figcaption{padding:8px 18px 18px;font-size:14px;line-height:1.45;color:var(--noche-texto-2)}
+.q-vacio{padding:22px 18px;font-size:16px;color:var(--noche-texto-2)}
+
+/* Esta semana */
+.semana-mz h2{font-size:18px}
+.dias{list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.d{display:grid;justify-items:center;align-content:center;gap:2px;min-height:84px;padding:8px 0;border-radius:14px;text-decoration:none;color:var(--tinta);transition:box-shadow .15s var(--salida),transform .15s var(--salida)}
+.d .ds{font-size:13px;font-weight:650;text-transform:lowercase}
+.d b{font-size:19px;font-weight:760;line-height:1.1}
+.d .di{display:grid;place-items:center;height:20px;font-size:15px}
+.d .di svg{width:18px;height:18px}
+.d.p{background:var(--rojo-tinte)}.d.p .ds,.d.p .di{color:var(--rojo-texto)}
+.d.x{background:var(--verde-tinte)}.d.x .ds,.d.x .di{color:var(--verde-texto)}
+.d.sin{box-shadow:inset 0 0 0 1px var(--linea);color:var(--tinta-3)}
+a.d:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1.5px currentColor}
+.d.hoy,.d.hoy:hover{box-shadow:0 0 0 2px var(--fondo),0 0 0 4px var(--tinta)}
+.semana-mz .leyenda{margin-top:12px;color:var(--tinta-2)}
+
+/* Un solo momento de movimiento: las lecturas del día aparecen de izquierda a derecha */
+@media (prefers-reduced-motion:no-preference){
+  .pista ol::before{transform-origin:left;animation:mz-trazo .9s var(--salida) both}
+  .pista .punto{animation:mz-punto .6s var(--salida) both}
+  .pista .est:nth-child(2) .punto{animation-delay:.08s}.pista .est:nth-child(3) .punto{animation-delay:.16s}
+  .pista .est:nth-child(4) .punto{animation-delay:.24s}.pista .est:nth-child(5) .punto{animation-delay:.32s}
+}
+@media (prefers-reduced-motion:reduce){.idioma button,.d{transition:none}}
+@keyframes mz-trazo{from{transform:scaleX(.15)}}
+@keyframes mz-punto{from{transform:scale(.55)}}
+
+/* Responsivo */
+@media (max-width:980px){
+  .mz-grid{grid-template-columns:1fr;gap:44px}
+  .mz-principal{max-width:none}
+  .mz-lado{position:static;grid-template-columns:1fr 1fr;align-items:start}
+}
+@media (max-width:720px){
+  main.mz{padding:0 18px}
+  .mz-lado{grid-template-columns:1fr}
+  .mz-barra{flex-direction:column;align-items:stretch}
+  .mz .mi-chacra{flex:none}
+  .idioma{align-self:flex-start}
+  .carta{padding:20px 20px 22px;border-radius:20px}
+  .c-palabra{font-size:24px}
+  .c-palabra svg{width:26px;height:26px}
+  .c-frase{font-size:18px}
+  .c-escuchar{width:100%}
+  .mz-acciones{grid-template-columns:1fr}
+  .punto{width:42px;height:42px}
+  .pista ol::before{top:20px}
+  .est b{font-size:15px}
+  .est .pal{font-size:13px}
+  .pista .quema span{font-size:12.5px}
+  .hacer li{font-size:17px}
+  .d{min-height:76px}
+  .d b{font-size:17px}
+  .q-lienzo{max-width:280px}
+}
+
+/* ---------- Mi zona dentro del aparato ---------- */
+.en-marco .mz-barra{margin-top:20px}
+.en-marco .elegir{padding-top:24px}

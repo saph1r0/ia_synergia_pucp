@@ -23,9 +23,10 @@ from reglas import PROHIBIDO as TEXTOS_PROHIBIDOS  # una sola regla para la API,
 
 # --------------------------------------------------------------------- reglas de lenguaje (A3)
 def _textos_de_producto():
-    for carpeta in ("app", "output/diseno/v2", "prototipo"):
+    # front/src: el mismo producto en React (servido en /v2/); front/dist y node_modules son derivados y no se leen
+    for carpeta in ("app", "output/diseno/v2", "prototipo", "front/src"):
         for ruta in (RAIZ / carpeta).rglob("*"):
-            if ruta.suffix in {".py", ".html", ".js", ".md", ".json"} and "salidas" not in ruta.parts:
+            if ruta.suffix in {".py", ".html", ".js", ".jsx", ".md", ".json"} and "salidas" not in ruta.parts:
                 if ruta.name in {"acceptance.md", "test_aceptacion.py"}:
                     continue
                 yield ruta

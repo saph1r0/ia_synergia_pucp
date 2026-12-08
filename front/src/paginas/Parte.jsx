@@ -1,0 +1,504 @@
+/* Nina Willay · Parte del día (la Ing. Rosa). Porta prototipo/municipalidad.html con sus mismas reglas:
+   solo distritos con señal (A2), lecturas y no intervalos (E12), riesgo y alternativa (A3), el borrador se conserva
+   al cambiar de día (E8), un solo registro aunque se firme dos veces (E10), acierto ≠ confianza (E7), aviso de
+   calibración si el parte pide avisar casi todos los días (D2). El envío es simulado.
+   Movimiento: cambiar de día cruza el contenido; el día elegido se marca con una píldora que se desliza; la firma
+   cae como un sello; en el teléfono, la notificación de las 5 p. m. sube y deja ver el parte. */
+import { ViewTransition, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import * as NW from "../lib/nw.js";
+import { Icono, Marca } from "../lib/iconos.jsx";
+import { BASE, recurso, marcoActual } from "../lib/rutas.js";
+import { COLOR, M } from "../lib/lienzo.js";
+import EstadoDatos from "../componentes/EstadoDatos.jsx";
+import Escenario, { useEscenario, prefijoMarco, ponerDireccion } from "../componentes/Aparato.jsx";
+import Segmentado from "../componentes/Segmentado.jsx";
+import { CabeceraApp } from "../componentes/Nav.jsx";
+
+const ZONAS = [["Marcará", "Prov. Carhuaz"], ["Carhuaz", "Prov. Carhuaz"], ["Yungay", "Prov. Yungay"]];
+const CLAVE = "nina-willay-historial";
+const PER = "Guion de perifoneo";
+/* Pedido del 7-dic: cada parte firmado sale siempre por los tres canales del agricultor (la app, SMS y WhatsApp).
+   La brigada y el perifoneo se suman si la oficina los marca. El envío sigue simulado: no hay proveedor de SMS ni
+   cuenta de WhatsApp Business conectados. */
+const DIGITALES = [
+  { id: "app", nombre: "App Nina Willay", icono: "app", que: "Notificación en el teléfono y el aviso abierto en Mi zona" },
+  { id: "sms", nombre: "SMS", icono: "sms", que: "Texto corto: llega a cualquier celular, sin internet" },
+  { id: "wa", nombre: "WhatsApp", icono: "chat", que: "El mensaje completo, al número del suscriptor" },
+];
+const EXTRAS = [["Grupo de brigadas (WhatsApp)", "Brigadas"], [PER, "Perifoneo"]];
+const NO_QUEMAR = /puedes?\s+quemar|puede\s+quemar|quema\s+permitida/i;
+const iso = f => `${f.slice(0, 4)}-${f.slice(4, 6)}-${f.slice(6, 8)}`;
+const nombresDe = filas => NW.yLista(filas.map(f => f.zona));
+const horasDe = filas => [...new Set(filas.flatMap(f => f.r.senal.map(x => x.h)))].sort((a, b) => a - b);
+const leerHistorial = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch (e) { return []; } };
+
+/* SMS: un mensaje cuesta por segmento. Con el alfabeto GSM (GSM 03.38) caben 160 caracteres (153 si se parte);
+   una sola letra fuera de él (á, í, ó, ú) pasa todo a Unicode: 70 (67 si se parte). Por eso el SMS va sin esas tildes. */
+const GSM = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+const GSM_EXT = "^{}\\[~]|€";
+export function medirSms(t) {
+  let n = 0, gsm = true;
+  for (const c of t) { if (GSM.includes(c)) n++; else if (GSM_EXT.includes(c)) n += 2; else gsm = false; }
+  if (!gsm) n = [...t].length;
+  const uno = gsm ? 160 : 70, parte = gsm ? 153 : 67;
+  return { n, gsm, partes: n <= uno ? 1 : Math.ceil(n / parte), uno };
+}
+const sinTildes = t => t.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[–—]/g, "-").replace(/[áíóú]/g, c => ({ á: "a", í: "i", ó: "o", ú: "u" })[c]).replace(/[ÁÍÓÚ]/g, c => ({ Á: "A", Í: "I", Ó: "O", Ú: "U" })[c]);
+function textoSms(sel, fecha) {
+  if (!sel.length) return "";
+  const hs = horasDe(sel);
+  return sinTildes(`Nina Willay: ${nombresDe(sel)}, el ${NW.diaSemana(fecha)} ${+fecha.slice(6)}, ${NW.relojLista(hs)}: el fuego se escapa facil. No hagan fuego a esas horas; incorporen el rastrojo.`);
+}
+
+/* Textos propuestos */
+function propuesto(sel, fecha) {
+  if (!sel.length) return "";
+  const hs = horasDe(sel);
+  return `Vecinos de ${nombresDe(sel)}: el ${NW.fechaLarga(fecha)}, ${NW.lecturasReloj(hs)} ${hs.length > 1 ? "muestran" : "muestra"} aire seco y con viento: un fuego se escapa fácil. Eviten hacer fuego en esas horas; mejor, incorporen el rastrojo o hagan un cortafuego. No dejen ningún fuego solo. [Firma de la oficina de riesgo]`;
+}
+/* El guion se dice en voz alta: horas en palabras, frases cortas y la idea central repetida */
+const PALABRA = { 7: "siete", 10: "diez", 13: "una", 16: "cuatro", 19: "siete" };
+const periodo = h => h < 12 ? "de la mañana" : h < 19 ? "de la tarde" : "de la noche";
+function horasHabladas(hs) {
+  const grupos = [];
+  hs.forEach(h => { const g = grupos[grupos.length - 1]; if (g && g.p === periodo(h)) g.h.push(h); else grupos.push({ p: periodo(h), h: [h] }); });
+  return NW.yLista(grupos.map(g => `${NW.yLista(g.h.map(h => (h === 13 ? "a la " : "a las ") + PALABRA[h]))} ${g.p}`));
+}
+function guion(sel, fecha) {
+  if (!sel.length) return "";
+  const horas = horasHabladas(horasDe(sel)), dia = NW.fechaSinAnio(fecha);
+  return `Atención, vecinos de ${nombresDe(sel)}. Atención.\nEste ${dia}, ${horas}, el fuego de una quema se escapa fácil.\nEviten hacer fuego a esas horas. Mejor, incorporen el rastrojo a la tierra o hagan un cortafuego.\nNunca dejen un fuego solo.\nRepetimos: este ${NW.diaSemana(fecha)}, ${horas}, el fuego se escapa fácil.\n[Firma de la oficina de riesgo]`;
+}
+
+export default function Parte() {
+  const escenario = useEscenario();
+  if (escenario) return (
+    <Escenario pagina="parte" defecto="laptop" clave="nina-willay-aparato-parte" etiqueta="Ver el Parte del día en"
+      titulos={{ telefono: "Parte del día en un teléfono", laptop: "Parte del día en una laptop" }}
+      titulo={<>Así le llega el parte a <em>la Ing. Rosa.</em></>}
+      bajada="En la oficina lo revisa en la laptop; en el campo lo firma desde el teléfono. Elige el aparato: dentro de la pantalla todo funciona."
+      completa="Abrir el Parte del día a pantalla completa" pie="La Ing. Rosa es un personaje; los datos son salidas reales del modelo." />
+  );
+  return <App />;
+}
+
+function App() {
+  const marco = marcoActual();
+  const fechas = useMemo(() => NW.fechasDisponibles(), []);
+  const [fecha, setFecha] = useState(() => NW.fechaInicial(fechas, new URLSearchParams(location.search).get("fecha")));
+  const [borradores, setBorradores] = useState({});        // mensaje editado por fecha (E8)
+  const [borradoresPer, setBorradoresPer] = useState({});  // guion editado por fecha
+  const [borradoresSms, setBorradoresSms] = useState({});  // SMS editado por fecha
+  const [elegidos, setElegidos] = useState({});            // distritos que reciben el aviso, por fecha
+  const [extras, setExtras] = useState([EXTRAS[0][0]]);
+  const canales = [...DIGITALES.map(c => c.nombre), ...extras];
+  const [tab, setTab] = useState("msg");
+  const [historial, setHistorial] = useState(leerHistorial);
+  const [hist, setHist] = useState({ lista: [], donde: "en este navegador" });
+  const [recien, setRecien] = useState(false);
+  const [bloqueo, setBloqueo] = useState(marco === "telefono");
+  const [conf, setConf] = useState({ abierto: false, enviando: false, error: null });
+  const dialogo = useRef(null), firmaRef = useRef(null);
+
+  const filasDia = ZONAS.map(([zona, prov]) => ({ zona, prov, r: NW.resumenDia(zona, fecha), c: NW.aciertoHistorico(zona) }));
+  const conSenal = filasDia.filter(f => f.r && f.r.senal.length);
+  const elegidosHoy = elegidos[fecha] ?? conSenal.map(f => f.zona);
+  const sel = conSenal.filter(f => elegidosHoy.includes(f.zona));
+  const mensaje = borradores[fecha] ?? propuesto(sel, fecha);
+  const perifoneo = borradoresPer[fecha] ?? guion(sel, fecha);
+  const sms = borradoresSms[fecha] ?? textoSms(sel, fecha);
+  const medida = medirSms(sms.trim());
+  const o = NW.origen(fecha);
+
+  useEffect(() => { ponerDireccion(`${prefijoMarco()}fecha=${fecha}`); }, [fecha]);
+  const irA = f => startTransition(() => { setFecha(f); setRecien(false); });
+
+  /* ---------- Firma: el estado del parte y su único botón ---------- */
+  const duplicado = (fe, dist, txt) => { const k = [...dist].sort().join("|"); return historial.find(x => x.fecha === fe && [...(x.distritos || [])].sort().join("|") === k && x.texto === txt); };
+  const txt = mensaje.trim(), per = perifoneo.trim(), corto = sms.trim();
+  let motivo = "", firmado = null;
+  if (!conSenal.length) motivo = "Ningún distrito tiene señal este día: no hay aviso que firmar.";
+  else if (!sel.length) motivo = "Activa al menos un distrito con señal.";
+  else if (txt.length < 10) motivo = "Escribe el mensaje de la app y WhatsApp (mínimo 10 caracteres).";
+  else if (corto.length < 10) motivo = "Escribe el SMS (mínimo 10 caracteres).";
+  else if (NO_QUEMAR.test(txt) || NO_QUEMAR.test(corto) || (canales.includes(PER) && NO_QUEMAR.test(per))) motivo = "El texto no puede pedir ni permitir quemar: usa lenguaje de riesgo.";
+  else if (canales.includes(PER) && per.length < 10) motivo = "Escribe el guion de perifoneo o quita ese canal.";
+  else firmado = duplicado(fecha, sel.map(f => f.zona), txt);
+  const calma = !conSenal.length;
+  const estado = firmado ? "firmado" : calma ? "calma" : motivo ? "bloqueado" : "listo";
+
+  /* ---------- Registro (navegador + servidor si hay) ---------- */
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      let h = historial.map(x => ({ ...x, donde: x.donde || "navegador" })), donde = "en este navegador";
+      if (NW.API.servidor) {
+        try {
+          const srv = await fetch("/api/historial", { cache: "no-store" }).then(r => r.ok ? r.json() : []);
+          const vistos = new Set(h.map(x => x.id_servidor).filter(Boolean));
+          srv.filter(x => !vistos.has(x.id)).forEach(x => h.push({ cuando: new Date(x.creado_utc).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha: x.fecha_lima.replace(/-/g, ""), distritos: x.distritos, texto: x.texto, estado: x.estado, donde: "servidor", id_servidor: x.id }));
+          donde = "en este navegador y en el servidor (app/salidas/nina.sqlite)";
+        } catch (e) { donde = "en este navegador (el servidor no respondió)"; }
+      }
+      if (vivo) setHist({ lista: h, donde });
+    })();
+    return () => { vivo = false; };
+  }, [historial]);
+
+  const csv = () => {
+    const rows = [["registrado", "dia_del_aviso", "distritos", "canales", "estado", "donde", "texto_app_whatsapp", "sms", "perifoneo"], ...hist.lista.map(x => [x.cuando, iso(x.fecha), (x.distritos || []).join(" / "), (x.canales || []).join(" / "), "aprobado_simulado (no enviado)", x.donde, x.texto, x.sms || "", x.perifoneo || ""])];
+    const t = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + t], { type: "text/csv" }));
+    a.download = "historial_aprobaciones_simuladas_nina_willay.csv"; a.click();
+  };
+
+  const abrirConf = () => { setConf({ abierto: true, enviando: false, error: null }); dialogo.current?.showModal(); };
+  const cerrarConf = () => { dialogo.current?.close(); setConf(c => ({ ...c, abierto: false })); };
+  const firmar = async () => {
+    if (conf.enviando) return;                                   // doble clic: un solo registro (E10)
+    const dist = sel.map(f => f.zona);
+    if (duplicado(fecha, dist, txt)) { cerrarConf(); return; }
+    setConf(c => ({ ...c, enviando: true, error: null }));
+    let reg = { cuando: new Date().toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha, distritos: dist, canales, texto: txt, sms: corto, perifoneo: canales.includes(PER) ? per : "", estado: "aprobado_simulado", donde: "navegador" };
+    try {
+      if (NW.API.servidor && o.tipo === "producto") {
+        const r = await fetch("/api/avisos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fecha: iso(fecha), distritos: dist, texto: txt }) });
+        const b = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "El servidor rechazó la aprobación");
+        reg = { ...reg, donde: "servidor", id_servidor: b.id };
+      }
+      const h = [...leerHistorial(), reg]; localStorage.setItem(CLAVE, JSON.stringify(h));
+      cerrarConf();
+      setRecien(true); setHistorial(h);
+      setConf({ abierto: false, enviando: false, error: null });
+      requestAnimationFrame(() => firmaRef.current?.scrollIntoView({ block: "nearest", behavior: NW.quieto() ? "auto" : "smooth" }));
+    } catch (e) {
+      /* Fallo: el borrador queda intacto y se puede reintentar sin duplicar (E10) */
+      setConf({ abierto: true, enviando: false, error: e instanceof TypeError || !e.message ? "Sin conexión con el servidor" : e.message });
+    }
+  };
+
+  const restaurar = cual => cual === "mensaje"
+    ? setBorradores(b => { const n = { ...b }; delete n[fecha]; return n; })
+    : cual === "sms" ? setBorradoresSms(b => { const n = { ...b }; delete n[fecha]; return n; })
+    : setBorradoresPer(b => { const n = { ...b }; delete n[fecha]; return n; });
+
+  return (
+    <>
+      {marco && <CabeceraApp vista="Parte del día · Carhuaz" />}
+      <AnimatePresence>{bloqueo && <Bloqueo fecha={fecha} conSenal={conSenal} onAbrir={() => setBloqueo(false)} />}</AnimatePresence>
+
+      <main className="pd">
+        <div id="estado-datos"><EstadoDatos fecha={fecha} /></div>
+        <SemanaPd fecha={fecha} fechas={fechas} onDia={irA} />
+
+        <ViewTransition update="vt-cambio" default="none">
+          <div className="pd-grid">
+            <div className="pd-principal">
+              <Decision fecha={fecha} o={o} conSenal={conSenal} filasDia={filasDia} />
+
+              <section className="pd-dist" aria-labelledby="t-dist">
+                <div className="sec-cab"><h2 id="t-dist">Distritos</h2><p>El modelo mira el aire cada 3 horas. El aviso cuenta las lecturas de 10&nbsp;a.&nbsp;m., 1 y 4&nbsp;p.&nbsp;m.</p></div>
+                <div className="dist-cuerpo">
+                  <MapaPd fecha={fecha} />
+                  <ul className="filas">
+                    {filasDia.map(({ zona, prov, r, c }) => {
+                      if (!r) return <li key={zona} className="dfila apagada"><div className="f1"><div className="nom"><b>{zona}</b><small>{prov}</small></div><span className="nivel sin-dato">Sin lecturas este día</span></div></li>;
+                      const ok = conSenal.some(f => f.zona === zona), on = ok && elegidosHoy.includes(zona);
+                      return (
+                        <li key={zona} className={`dfila${ok ? "" : " apagada"}`}>
+                          <div className="f1">
+                            <div className="nom"><b>{zona}</b><small>{prov}</small></div>
+                            <span className={`nivel n${r.max}`}><Marca n={r.max} />{NW.nivelTexto(r.max)}</span>
+                            <label className="recibe"><input type="checkbox" role="switch" checked={on} disabled={!ok}
+                              onChange={e => setElegidos(el => ({ ...el, [fecha]: e.target.checked ? [...elegidosHoy, zona] : elegidosHoy.filter(z => z !== zona) }))} />
+                              <span className="sw" aria-hidden="true" /><span>{ok ? "Recibe aviso" : "Sin señal: no se avisa"}</span></label>
+                          </div>
+                          <div className="f2">
+                            <ol className="mini-pista" aria-label="Lecturas del día">{r.horas.map(x => (
+                              <li key={x.h} className={x.falta ? "f" : "n" + x.nivel}><span className="pt" aria-hidden="true" /><span className="h">{NW.relojLista([x.h])}</span><span className="oculto">: {x.falta ? "sin lectura" : NW.nivelTexto(x.nivel).toLowerCase()}</span></li>))}</ol>
+                            <span className="acierto num">{c ? <><b>{c.pct.toFixed(0)} %</b><small>acierto jun 2024</small></> : "—"}</span>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+                <p className="pie-sec"><b>Acierto</b>: lecturas de quema de junio de 2024 en que el aviso de 2 niveles coincidió con la simulación WRF (<code>experiments/logs/p2_zonas_piloto.txt</code>). Es una evaluación pasada, no la probabilidad de que este aviso acierte.</p>
+                <details className="ojo">
+                  <summary>En la cordillera, el modelo se queda corto con el viento fuerte</summary>
+                  <p>Estos distritos están en la zona donde el paper base del reto (PUCP, 2025) reporta más error, sobre todo en el viento. NW-1 también acierta menos el viento que la humedad o la temperatura. Si la brigada reporta viento fuerte, trate la tarde como peligrosa aunque el parte no la marque. <a href={`${BASE}mapa#paper`} target="_top">Ver el contraste con el paper</a> (<code>experiments/logs/p7_contraste_paper.txt</code>).</p>
+                </details>
+              </section>
+
+              <section className="aviso-pd" aria-labelledby="t-aviso">
+                <div className="sec-cab"><h2 id="t-aviso">El aviso</h2><p>Ya está redactado. Toca el texto para cambiarlo.</p></div>
+                <Pestanas tab={tab} onTab={setTab} />
+                <div className="pd-panel" role="tabpanel" id="panel-msg" aria-labelledby="tab-msg" hidden={tab !== "msg"}>
+                  <div className="burbuja">
+                    <p className="b-de"><img src={recurso("marca/icono-app.svg")} alt="" /><span><b>Nina Willay</b> · en la app y por WhatsApp</span></p>
+                    <label className="oculto" htmlFor="mensaje">Texto del mensaje</label>
+                    <Texto id="mensaje" rows={4} valor={mensaje} visible={tab === "msg"} onCambio={v => setBorradores(b => ({ ...b, [fecha]: v }))} />
+                  </div>
+                  <Borrador mio={borradores[fecha] != null} onRestaurar={() => restaurar("mensaje")} />
+                </div>
+                <div className="pd-panel" role="tabpanel" id="panel-sms" aria-labelledby="tab-sms" hidden={tab !== "sms"}>
+                  <div className="burbuja sms">
+                    <p className="b-de"><span className="b-ic"><Icono n="sms" /></span><span><b>SMS</b> · llega a cualquier celular, aunque no tenga internet</span></p>
+                    <label className="oculto" htmlFor="sms">Texto del SMS</label>
+                    <Texto id="sms" rows={3} valor={sms} visible={tab === "sms"} onCambio={v => setBorradoresSms(b => ({ ...b, [fecha]: v }))} />
+                    <p className={`sms-cuenta num${medida.partes > 1 ? " largo" : ""}`} aria-live="polite">
+                      <b>{medida.n}</b> de {medida.uno} caracteres · {medida.partes === 1 ? "1 SMS" : `${medida.partes} SMS por persona`}
+                      {!medida.gsm && <span> · tiene tildes o símbolos: cada SMS admite 70 caracteres</span>}
+                    </p>
+                  </div>
+                  <Borrador mio={borradoresSms[fecha] != null} onRestaurar={() => restaurar("sms")} />
+                </div>
+                <div className="pd-panel" role="tabpanel" id="panel-per" aria-labelledby="tab-per" hidden={tab !== "per"}>
+                  <div className="burbuja guion">
+                    <p className="b-de"><span className="b-ic"><Icono n="parlante" /></span><span><b>Guion de perifoneo</b> · para leer por el altavoz, dos veces</span></p>
+                    <label className="oculto" htmlFor="perifoneo">Guion de perifoneo</label>
+                    <Texto id="perifoneo" rows={6} valor={perifoneo} visible={tab === "per"} onCambio={v => setBorradoresPer(b => ({ ...b, [fecha]: v }))} />
+                  </div>
+                  <Borrador mio={borradoresPer[fecha] != null} onRestaurar={() => restaurar("perifoneo")} />
+                </div>
+                <div className="pd-panel" role="tabpanel" id="panel-qu" aria-labelledby="tab-qu" hidden={tab !== "qu"}>
+                  <p className="aviso-estado"><b>Runasimi (quechua de Áncash): pendiente.</b> El texto y el audio en quechua se validan con hablantes de Áncash antes de usarse. No mostramos una traducción sin validar.</p>
+                </div>
+              </section>
+            </div>
+
+            <aside className="pd-lado" aria-label="Firma del parte">
+              <div className="firma" data-estado={estado} ref={firmaRef}>
+                <p className="f-estado">{{ firmado: <><Icono n="bien" /><span>Parte firmado</span></>, listo: <><Icono n="sello" /><span>Listo para firmar</span></>,
+                  calma: <><Icono n="bien" /><span>Sin aviso que firmar</span></>, bloqueado: <><Icono n="pregunta" /><span>Falta un paso</span></> }[estado]}</p>
+                <dl className="f-resumen">
+                  {sel.length > 0 && <><div><dt>Avisa a</dt><dd>{nombresDe(sel)}</dd></div><div><dt>Lecturas</dt><dd>{NW.relojLista(horasDe(sel))}</dd></div></>}
+                  <div><dt>Día</dt><dd>{NW.fechaSinAnio(fecha)}</dd></div>
+                </dl>
+                {!firmado && !calma && <div className="f-canales">
+                  <p className="f-can-tit" id="t-can">Llega a los vecinos por los tres canales</p>
+                  <ul className="f-tres" aria-labelledby="t-can">
+                    {DIGITALES.map(c => <li key={c.id}><span className="f-ic"><Icono n={c.icono} /></span><span><b>{c.nombre}</b><small>{c.que}</small></span></li>)}
+                  </ul>
+                  <fieldset>
+                    <legend>Además</legend>
+                    {EXTRAS.map(([v, t]) => <label key={v} className="chip"><input type="checkbox" value={v} checked={extras.includes(v)}
+                      onChange={e => setExtras(cs => e.target.checked ? [...cs, v] : cs.filter(x => x !== v))} /><span>{t}</span></label>)}
+                  </fieldset>
+                </div>}
+                {!firmado && !calma && <button className="boton principal ancho" id="aprobar" type="button" disabled={!!motivo} onClick={abrirConf}><Icono n="sello" />Firmar y enviar</button>}
+                {!firmado && <p className="f-nota">{calma ? "Ningún distrito piloto tiene señal este día: el sistema no prepara aviso (regla A2). Mira otro día en la semana de arriba."
+                  : motivo ? <b>{motivo}</b> : "Envío simulado: la firma queda registrada con sus tres canales, pero ningún mensaje sale del sistema."}</p>}
+                {firmado && <div className="f-sello">
+                  <div className={`estampa${recien ? " golpe" : ""}`} aria-hidden="true"><span>Firmado</span><b className="num">{firmado.cuando}</b><small>simulado · no enviado</small></div>
+                  <ul className="f-salida" aria-label="Envío por canal">
+                    {DIGITALES.map((c, k) => <motion.li key={c.id} initial={recien ? { opacity: 0, x: -8 } : false} animate={{ opacity: 1, x: 0 }} transition={{ delay: recien ? .35 + k * .12 : 0, duration: .3 }}>
+                      <span className="f-ic"><Icono n={c.icono} /></span><b>{c.nombre}</b><span className="f-est">{c.id === "sms" ? `${medirSms(firmado.sms || "").partes} SMS c/u · ` : ""}simulado</span></motion.li>)}
+                    {(firmado.canales || []).filter(x => EXTRAS.some(([v]) => v === x)).map(x => <li key={x}><span className="f-ic"><Icono n={x === PER ? "parlante" : "chat"} /></span><b>{EXTRAS.find(([v]) => v === x)[1]}</b><span className="f-est">simulado</span></li>)}
+                  </ul>
+                  <p>Registrado {firmado.donde === "servidor" ? "en el servidor" : "en este navegador"}. Ningún mensaje salió del sistema: falta conectar un proveedor de SMS y una cuenta de WhatsApp Business. Si cambias el texto o los distritos, puedes firmar otra versión.</p>
+                  <a className="boton principal ancho" href={`${BASE}mi-zona?zona=${encodeURIComponent(sel[0].zona)}&fecha=${fecha}`} target="_top"><Icono n="ubicacion" />Ver cómo le llega a Don Teodoro</a>
+                  <button className="enlace" type="button" onClick={() => print()}><Icono n="imprimir" />Imprimir el parte</button>
+                </div>}
+              </div>
+            </aside>
+
+            <section className="registro" aria-labelledby="t-reg">
+              <div className="sec-cab reg-cab">
+                <h2 id="t-reg">Registro de partes firmados</h2>
+                <div className="reg-acciones">
+                  <button className="boton secundario" type="button" onClick={() => print()}><Icono n="imprimir" />Imprimir el parte</button>
+                  <button className="boton secundario" type="button" disabled={!hist.lista.length} onClick={csv}><Icono n="bajar" />Descargar CSV</button>
+                </div>
+              </div>
+              <ol className="reg-lista">
+                <AnimatePresence initial={false}>
+                  {hist.lista.length ? hist.lista.slice().reverse().map((x, k) => (
+                    <motion.li key={x.id_servidor || x.cuando + x.fecha + k} layout initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .36, ease: [0.16, 1, 0.3, 1] }}>
+                      <div className="r-cab"><b>Parte del {NW.fechaSinAnio(x.fecha)}</b><span className="sello mini">Aprobado · simulado</span></div>
+                      <p className="r-meta num">Firmado {x.cuando} · {(x.distritos || []).join(", ")} · {x.canales?.length ? (x.canales || []).map(c => EXTRAS.find(([v]) => v === c)?.[1] || c.replace("App Nina Willay", "App")).join(", ") + " · " : ""}{x.donde === "servidor" ? "servidor" : "navegador"}</p>
+                      <p className="r-texto">{x.texto.slice(0, 150)}{x.texto.length > 150 ? "…" : ""}</p>
+                    </motion.li>))
+                    : <li key="vacio" className="vacio"><b>Todavía no firmaste ningún parte.</b> Cuando lo hagas, queda aquí con la fecha, los distritos y el texto: es tu prueba de que avisaste.</li>}
+                </AnimatePresence>
+              </ol>
+              <p className="pie-sec">Ninguna fila prueba un envío ni una recepción: son aprobaciones simuladas. Se guardan {hist.donde}.</p>
+            </section>
+          </div>
+        </ViewTransition>
+
+        {/* Solo al imprimir: el texto del aviso, tal cual */}
+        <div className="imp-texto" id="imp-texto" aria-hidden="true">{mensaje}</div>
+        <p className="nota-pie">Prototipo, no afiliado a ninguna municipalidad. {o.texto} Lecturas cada 3 horas. Umbrales del semáforo por calibrar (D2). Coordenadas de las zonas aproximadas.</p>
+      </main>
+
+      <dialog ref={dialogo} aria-labelledby="t-conf" onClose={() => setConf(c => ({ ...c, abierto: false }))}>
+        <h2 id="t-conf">Revisa el parte antes de firmarlo</h2>
+        {conf.abierto && <dl className="revisar">
+          <dt>Día del aviso</dt><dd>{NW.fechaLarga(fecha)}</dd>
+          <dt>Distritos</dt><dd>{sel.map(f => `${f.zona} (${NW.lecturasReloj(f.r.senal)})`).join(", ")}</dd>
+          <dt>Canales</dt><dd>{canales.map(c => EXTRAS.find(([v]) => v === c)?.[1] || c).join(" · ")} <span className="leyenda">· simulado</span></dd>
+          <dt>Datos</dt><dd>{o.corto}</dd>
+          <dt>App y WhatsApp</dt><dd className="texto-rev">{mensaje}</dd>
+          <dt>SMS</dt><dd className="texto-rev">{sms}<span className="leyenda num"> · {medida.n} caracteres, {medida.partes === 1 ? "1 SMS" : `${medida.partes} SMS`} por persona</span></dd>
+          {canales.includes(PER) && <><dt>Perifoneo</dt><dd className="texto-rev">{perifoneo}</dd></>}
+        </dl>}
+        <p className="leyenda"><b>Simulación:</b> al firmar, el parte queda registrado como «aprobado, simulado» para la app, SMS y WhatsApp. No se envía ningún mensaje.</p>
+        {conf.error && <p className="leyenda error-envio" role="alert"><b>No se registró.</b> {conf.error}. Tu texto sigue aquí; puedes reintentar o volver a editar.</p>}
+        <div className="acciones">
+          <button className="boton" type="button" onClick={cerrarConf}>Volver a editar</button>
+          <button className="boton rojo" type="button" disabled={conf.enviando} onClick={firmar}>{conf.enviando ? "Registrando…" : conf.error ? "Reintentar" : "Firmar y enviar (simulado)"}</button>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+/* La semana: un día por ficha; tres cuadritos, uno por distrito, con su color. El día elegido lleva una píldora que se desliza. */
+function SemanaPd({ fecha, fechas, onDia }) {
+  const i = Math.max(0, fechas.indexOf(fecha)), ini = Math.floor(i / 7) * 7, ven = fechas.slice(ini, ini + 7);
+  let conAviso = 0;
+  const dias = ven.map(f => {
+    const rs = ZONAS.map(([z]) => NW.resumenDia(z, f)), n = rs.filter(r => r && r.senal.length).length;
+    if (n) conAviso++;
+    return { f, rs, n };
+  });
+  const muchos = ven.length >= 4 && conAviso / ven.length >= .7;
+  return (
+    <>
+      <nav className="semana-pd" aria-label="Día del parte">
+        <button className="sem-flecha atras" type="button" aria-label="Semana anterior" disabled={ini === 0} onClick={() => onDia(fechas[Math.max(0, ini - 7)])}><Icono n="flecha" /></button>
+        <ol className="sem-dias">{dias.map(({ f, rs, n }) => (
+          <li key={f}><button type="button" className={`ds${n ? " p" : ""} con-pildora`} aria-label={`${NW.fechaLarga(f)}: ${n ? `aviso en ${n} de ${ZONAS.length} distritos` : "sin aviso"}`}
+            aria-current={f === fecha ? "date" : undefined} onClick={() => onDia(f)}>
+            {f === fecha && <motion.span layoutId="dia-pd" className="pildora" transition={{ type: "spring", stiffness: 420, damping: 38 }} aria-hidden="true" />}
+            <span className="ds-dia">{NW.diaSemana(f).slice(0, 3)}</span><b className="num">{+f.slice(6)}</b>
+            <span className="ds-mk" aria-hidden="true">{rs.map((r, k) => <i key={k} className={`mk ${r ? "n" + r.max : "falta"}`} />)}</span>
+          </button></li>))}</ol>
+        <button className="sem-flecha" type="button" aria-label="Semana siguiente" disabled={ini + 7 >= fechas.length} onClick={() => onDia(fechas[Math.min(fechas.length - 1, ini + 7)])}><Icono n="flecha" /></button>
+      </nav>
+      {muchos && <p className="calibra">Esta semana el parte pide avisar <b>{conAviso} de {ven.length} días</b>. Los umbrales del aviso todavía se calibran: un aviso diario deja de creerse.</p>}
+    </>
+  );
+}
+
+/* La decisión, arriba */
+function Decision({ fecha, o, conSenal, filasDia }) {
+  const cab = <p className="d-fecha">Parte del {NW.fechaLarga(fecha)} <span className="tag">{o.tipo === "producto" ? "Modelo" : "Archivo 2024"}</span></p>;
+  if (!conSenal.length) return (
+    <header className="decision calma" aria-live="polite">{cab}<h1>No hay a quién avisar.</h1>
+      <p className="d-sub">Ninguna lectura de quema (10&nbsp;a.&nbsp;m., 1 y 4&nbsp;p.&nbsp;m.) pasa el umbral en los distritos piloto. No significa que no haya riesgo: un fuego siempre puede escaparse.</p></header>
+  );
+  /* Distritos agrupados por sus lecturas con señal, en el orden de la lista */
+  const grupos = new Map();
+  conSenal.forEach(f => { const k = f.r.senal.map(x => x.h).join(","); grupos.set(k, [...(grupos.get(k) || []), f]); });
+  const punto = t => /\.$/.test(t) ? t : t + ".";
+  const horas = grupos.size === 1 ? punto(`Tarde peligrosa en ${NW.lecturasReloj(conSenal[0].r.senal)}`)
+    : punto(`Tarde peligrosa: ${[...grupos.values()].map(g => `${nombresDe(g)} en ${NW.lecturasReloj(g[0].r.senal)}`).join("; ")}`);
+  const sin = filasDia.filter(f => !(f.r && f.r.senal.length)).map(f => f.zona);
+  const f = conSenal.reduce((a, b) => (b.r.peor.nivel > a.r.peor.nivel || (b.r.peor.nivel === a.r.peor.nivel && b.r.peor.rh < a.r.peor.rh) ? b : a));
+  const p = f.r.peor;
+  return (
+    <header className="decision" aria-live="polite">{cab}<h1>Toca avisar a <em>{nombresDe(conSenal)}.</em></h1>
+      <p className="d-sub">{horas}{sin.length ? ` ${NW.yLista(sin)} sin señal elevada.` : ""} El aviso ya está redactado: revísalo y fírmalo.</p>
+      <p className="d-pico"><Icono n="fuego" /><span>Lo más fuerte: <b>{f.zona}, {NW.relojLista([p.h])}</b> · humedad {Math.round(p.rh)} % ({NW.palabrasRH(p.rh)}), viento {Math.round(p.v)} km/h ({NW.palabrasViento(p.v)}).</span></p>
+    </header>
+  );
+}
+
+/* Mapa: la 1 p. m. (el prototipo solo trae esa hora), con los distritos rotulados en el mismo lienzo */
+function pintarCeldas(cv, dia) {
+  const m = M, cx = cv.getContext("2d"), filas = m.lats.length, cols = m.lons.length, t = cv.width / cols;
+  for (let i = 0; i < filas; i++) for (let j = 0; j < cols; j++) { cx.fillStyle = COLOR[dia.modelo[i][j]]; cx.fillRect(j * t, (filas - 1 - i) * t, Math.ceil(t), Math.ceil(t)); }
+  return { cx, filas, cols, t };
+}
+function MapaPd({ fecha }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const m = M, dia = m.dias[fecha], cv = ref.current, cx = cv.getContext("2d");
+    cx.fillStyle = "#ECE7DF"; cx.fillRect(0, 0, cv.width, cv.height);
+    if (!dia) {
+      cx.fillStyle = "#4D4842"; cx.font = "500 22px Archivo, sans-serif";
+      ["El mapa de la 1 p. m. solo", "existe para el archivo de 2024.", "", "La lista de distritos sí usa", "la salida del modelo de este día."].forEach((l, i) => cx.fillText(l, 26, 60 + i * 32));
+      return;
+    }
+    const { filas, t } = pintarCeldas(cv, dia);
+    const lat0 = m.lats[0], dLat = (m.lats[filas - 1] - lat0) / (filas - 1), lon0 = m.lons[0], dLon = (m.lons[m.lons.length - 1] - lon0) / (m.lons.length - 1);
+    const dibujar = () => {
+      cx.font = "700 19px Archivo, sans-serif";
+      let abajo = -Infinity;
+      ZONAS.map(([z]) => { const zz = NW.D.zonas[z]; return { z, px: ((zz.lon - lon0) / dLon + 0.5) * t, py: (filas - 1 - (zz.lat - lat0) / dLat + 0.5) * t }; })
+        .sort((a, b) => a.py - b.py).forEach(({ z, px, py }) => {
+          const tw = cx.measureText(z).width, ly = Math.max(py, abajo + 38); abajo = ly;
+          const lx = Math.min(px + 30, cv.width - tw - 26);
+          cx.strokeStyle = "rgba(236,232,225,.9)"; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(lx, ly); cx.stroke();
+          cx.fillStyle = "#F7F4EE"; cx.beginPath(); cx.arc(px, py, 8, 0, 7); cx.fill(); cx.strokeStyle = "rgba(15,19,22,.8)"; cx.lineWidth = 4; cx.stroke();
+          cx.fillStyle = "rgba(15,19,22,.92)"; cx.beginPath(); cx.roundRect ? cx.roundRect(lx, ly - 17, tw + 20, 34, 8) : cx.rect(lx, ly - 17, tw + 20, 34); cx.fill();
+          cx.fillStyle = "#F7F4EE"; cx.fillText(z, lx + 10, ly + 7);
+        });
+    };
+    /* Los rótulos esperan a la fuente de la casa para no salir en la del sistema */
+    (document.fonts ? document.fonts.load("700 19px Archivo") : Promise.resolve()).then(dibujar, dibujar);
+  }, [fecha]);
+  return (
+    <figure className="mapa-pd">
+      <div className="m-cab"><span>Cuadros de 3 km</span><span className="mono">1 p. m.</span></div>
+      <ViewTransition name="nw-mapa" share="vt-mapa"><canvas ref={ref} width="420" height="840" role="img" aria-label="Mapa del dominio del modelo con el nivel de peligro por cuadro a la 1 p. m." /></ViewTransition>
+      <figcaption><span><i className="mk n2" />Rojo</span><span><i className="mk n1" />Ámbar</span><span><i className="mk n0 sin" />Verde</span></figcaption>
+    </figure>
+  );
+}
+
+/* Pestañas del aviso: flechas para moverse; la píldora se desliza a la elegida */
+function Pestanas({ tab, onTab }) {
+  const T = [["msg", "App y WhatsApp", "panel-msg"], ["sms", "SMS", "panel-sms"], ["per", "Perifoneo", "panel-per"], ["qu", "Runasimi", "panel-qu"]];
+  const refs = useRef({});
+  return (
+    <div className="pestanas con-resalte" role="tablist" aria-label="Versión del aviso">
+      {T.map(([k, t, panel], i) => (
+        <button key={k} ref={el => (refs.current[k] = el)} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={panel} tabIndex={tab === k ? 0 : -1}
+          onClick={() => onTab(k)}
+          onKeyDown={e => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return; e.preventDefault(); const n = T[(i + d + T.length) % T.length][0]; onTab(n); refs.current[n]?.focus(); }}>
+          {tab === k && <motion.span layoutId="tab-pd" className="resalte" transition={{ type: "spring", stiffness: 420, damping: 36 }} aria-hidden="true" />}
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* El texto crece con lo que tiene: nada de barras dentro de la burbuja */
+function Texto({ id, rows, valor, visible, onCambio }) {
+  const ref = useRef(null);
+  const ajustar = () => { const t = ref.current; if (t && t.offsetParent) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; } };
+  useLayoutEffect(ajustar, [valor, visible]);
+  useEffect(() => { addEventListener("resize", ajustar); return () => removeEventListener("resize", ajustar); }, []);
+  return <textarea ref={ref} id={id} rows={rows} spellCheck="true" value={valor} onChange={e => onCambio(e.target.value)} />;
+}
+const Borrador = ({ mio, onRestaurar }) => (
+  <p className="borrador" aria-live="polite">{mio && <><Icono n="lapiz" /><span>Texto tuyo, conservado aunque cambies de día. Revisa que nombre a los distritos correctos.</span> <button type="button" className="enlace" onClick={onRestaurar}>Usar el texto propuesto</button></>}</p>
+);
+
+/* Teléfono del escenario: la pantalla de bloqueo con la notificación de las 5 p. m. (simulada) */
+function Bloqueo({ fecha, conSenal, onAbrir }) {
+  const ref = useRef(null);
+  const antes = new Date(Date.UTC(+fecha.slice(0, 4), +fecha.slice(4, 6) - 1, +fecha.slice(6, 8) - 1));
+  const fAntes = `${antes.getUTCFullYear()}${String(antes.getUTCMonth() + 1).padStart(2, "0")}${String(antes.getUTCDate()).padStart(2, "0")}`;
+  useEffect(() => { const dia = M.dias[fecha]; if (dia) pintarCeldas(ref.current, dia); }, []);
+  useEffect(() => { document.documentElement.classList.add("bloqueado"); return () => document.documentElement.classList.remove("bloqueado"); }, []);
+  return (
+    <motion.div className="bloqueo" exit={{ y: "-100%", opacity: .6, transition: { duration: .56, ease: [.7, 0, .25, 1] } }}>
+      <canvas className="bl-fondo" ref={ref} width="140" height="280" aria-hidden="true" />
+      <div className="bl-reloj"><span>{NW.fechaSinAnio(fAntes)}</span><b>5:00</b></div>
+      <button className="bl-noti" type="button" onClick={onAbrir}>
+        <img src={recurso("marca/icono-app.svg")} alt="" />
+        <span className="bl-txt"><span className="bl-app">Nina Willay<small>ahora</small></span><b>Tu parte del {NW.fechaSinAnio(fecha)} está listo</b>
+          <span>{conSenal.length ? `Toca avisar a ${nombresDe(conSenal)}. Revísalo y fírmalo.` : "Ningún distrito piloto tiene señal: no hay aviso que firmar."}</span></span>
+      </button>
+      <p className="bl-pie">Notificación simulada · tócala para abrir el parte</p>
+    </motion.div>
+  );
+}

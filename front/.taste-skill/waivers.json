@@ -1,0 +1,6 @@
+[
+  {"check": "overlap-text", "target": "div.lienzo.solo-nw > input.rango", "reason": "El deslizador transparente cubre todo el mapa a propósito: se arrastra sobre el mapa para mover la cortina; los rótulos Nina Willay y Global quedan visibles debajo."},
+  {"check": "field-label", "target": "div.lienzo.solo-nw > input.rango", "reason": "El control es el propio mapa: sus nombres visibles son los rótulos Nina Willay y Global sobre él y los dos botones del interruptor que hacen lo mismo."},
+  {"check": "run-on", "target": "h2#t-revela", "reason": "Es una sola oración, Presentamos Nina Willay.; el color marca el nombre del producto, no una segunda oración gris."},
+  {"check": "heading-scale", "target": "h2#t-tamano", "reason": "Las cifras 396, 95 % y 4 son datos en dígitos (altura de mayúscula) ya bajo el tamaño del h2; el chequeo compara contra la altura x del título."}
+]
