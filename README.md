@@ -1,11 +1,56 @@
 # Nina Willay · aviso del fuego por quema agrícola
 
 **Equipo SynergIA · Hackathon IA PUCP 2026**
-Video pitch: **[POR COMPLETAR]** · Producto: **en local** ([Ejecutar en local](#ejecutar-en-local) o con Docker; sin despliegue público) · Integrantes: **[POR COMPLETAR]**
+Integrantes: Angelo Josue Quispe Suarez · Mauricio Andres Cornejo Alvarez · Jesús Alberto Alfaro Buiza · Sophia Alejandra Esteba Feria
+
+Video pitch: **[POR COMPLETAR: enlace]** · Producto: **se ejecuta en local**, con Docker o con Python ([Inicio rápido](#inicio-rápido)); no hay despliegue público · Reporte: [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
 
 Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. El servidor **calcula solo** el pronóstico al arrancar y cada día a las 5 p. m. de Lima, con el GFS real de Open-Meteo. Prepara el aviso para que la municipalidad lo revise y lo firme. Al firmar, el aviso **sale por Telegram** si hay un bot configurado, y queda listo para que la oficina lo mande **por WhatsApp o SMS desde su propio teléfono** con un toque. Sin token de bot no se envía ningún mensaje.
 
 El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global GFS (27 km) en humedad, temperatura y viento a 3 km, por hora, en el dominio de la Cordillera Blanca. Aquí corre el **miembro t3c** del ensamble #24 con sus 5 semillas (`models/f_t3c_s0..4.pt`). Ver [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) para cifras, límites y decisiones.
+
+## Inicio rápido
+
+Para el pronóstico de mañana hace falta internet: el servidor lo descarga de Open-Meteo al arrancar. Sin internet, la app abre igual con los avisos de julio de 2024 que vienen en el repositorio. El clon pesa unos 300 MB, porque incluye los pesos del modelo.
+
+```bash
+git clone https://github.com/saph1r0/ia_synergia_pucp.git
+cd ia_synergia_pucp
+```
+
+### Opción A · Docker (recomendada)
+
+No depende de tu versión de Python ni de Node.
+
+```bash
+docker build -t nina-willay .
+docker run --rm -p 8000:7860 nina-willay
+```
+
+Abre `http://127.0.0.1:8000`. La primera construcción tarda unos minutos, porque descarga torch para CPU y compila el front.
+
+### Opción B · Python 3.10 y Node 22
+
+Las versiones fijadas en `requirements.txt` (torch 2.2.0, numpy 1.26) **no se instalan en Python 3.13 o posterior**. Si tu sistema trae otro Python, crea el entorno con [uv](https://docs.astral.sh/uv/): `uv venv --python 3.10 .venv`.
+
+```bash
+python3.10 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install torch==2.2.0 --index-url https://download.pytorch.org/whl/cpu   # torch solo para CPU (evita bajar CUDA)
+pip install -r requirements.txt
+cd front && npm ci && npm run build && cd ..                # sin este paso, / muestra la versión en HTML
+python -m uvicorn app.api:app --port 8000
+```
+
+Abre `http://127.0.0.1:8000`.
+
+### Qué probar en tres minutos
+
+1. **Ficha** (`/`): el problema, la evidencia (el pronóstico global frente al modelo) y el producto.
+2. **Parte del día** (`/parte`), la vista de la municipalidad: elige un día, revisa el texto propuesto y pulsa «Firmar y enviar». Sin token de Telegram no sale ningún mensaje; el parte queda firmado en el registro y listo para WhatsApp o SMS. Si escribes «puedes quemar» en el texto, el servidor no deja firmar.
+3. **Mi zona** (`/mi-zona`), la vista del agricultor en el teléfono (mejor con la vista de dispositivo del navegador, a 375 px): las horas de peligro, qué hacer en lugar de quemar y por qué.
+4. **Mapa vivo** (`/mapa`): arrastra la cortina para comparar el pronóstico global (27 km) con el modelo (3 km), el mismo día y hora.
+
+Para ver el día de la demo: `/parte?fecha=2024-07-29` y `/mi-zona?zona=Marcar%C3%A1&fecha=2024-07-29`.
 
 ## Qué hay en este repositorio
 
@@ -26,27 +71,17 @@ El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global
 | `prototipo/` | Las mismas cuatro vistas en HTML, servidas en `/v1/` (`index.html`, `agricultor.html`, `municipalidad.html`, `mapa.html`). |
 | `output/diseno/v2/` | Maqueta IHC: `exploracion-ihc.html` (institucional) y `mi-zona.html`. La API la sirve en `/diseno/`. |
 | `models/` | Pesos de las 5 semillas de t3c y el contexto congelado. |
-| `supabase/migrations/` | Esquema para Supabase (Postgres). **Aún no aplicado.** |
+| `supabase/migrations/` | Esquema opcional para Supabase (Postgres), probado en Supabase local. Sin Supabase, la app usa SQLite. |
 | `tests/` | Pruebas de aceptación (`docs/producto/acceptance.md`). |
 | `experiments/` | Entrenamiento y análisis del equipo (no lo necesita el producto). |
 | `docs/` | Documentos del proyecto: plan, aceptación, análisis, registro del modelo y referencias. Índice en `docs/README.md`. |
 
-## Ejecutar en local
+## Ejecutar en local: detalles
 
-Requisitos: Python 3.10 y unos 2 GB de disco (torch CPU). Desde la raíz del repositorio:
+Requisitos de la opción B: Python 3.10, Node 22 y unos 2 GB de disco (torch CPU). Los avisos de julio de 2024 ya vienen en `app/salidas/`. Para generar otro día pasado (descarga el GFS de Open-Meteo):
 
 ```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-# 1) Opcional: los avisos de julio de 2024 ya vienen en app/salidas/. Para otro día pasado (descarga el GFS de Open-Meteo):
 python app/producto.py --fecha 2024-07-16
-
-# 2) Compilar el front en React (Node 22). Sin este paso, / muestra la versión en HTML de prototipo/
-cd front && npm ci && npm run build && cd ..
-
-# 3) Levantar la API y la interfaz
-python -m uvicorn app.api:app --port 8000
 ```
 
 **El pronóstico de mañana se calcula solo.** Al arrancar, si no hay un pronóstico en vivo de menos de 6 h, el servidor descarga el GFS de Open-Meteo y corre el modelo en segundo plano (necesita internet; en la prueba del 8-dic tardó 2.9 s la descarga y 0.9 s el modelo, `experiments/logs/auto_whatsapp_sms_prueba.txt`). Después lo repite cada día a las 17:00 de Lima, una hora antes del parte de las 18:00. Mi zona y el Parte del día abren en el pronóstico más nuevo, sin apretar ningún botón. `GET /api/salud` dice si está calculando y cuándo toca el próximo. Para apagarlo: `NINA_AUTO=0`.
@@ -63,11 +98,10 @@ Abrir en el navegador:
 Verificar el núcleo y las pruebas:
 
 ```bash
-python app/nucleo.py --verificar-congelado     # sin data/: reproduce las predicciones de la submission
-python -m pytest tests/ -v -m "not lenta"      # pruebas rápidas
+python -m pytest tests/ -v -m "not lenta"      # pruebas rápidas: 28 pasan desde un clon limpio
 ```
 
-El núcleo verificado tiene diferencia máxima de 1.3·10⁻⁴ frente a las predicciones de entrenamiento (`experiments/logs/nucleo_verificar.txt`).
+El núcleo del producto corre sin la carpeta `data/`: usa el contexto congelado `models/t3c_contexto.npz`. Su equivalencia con las predicciones de la submission se comprobó con `python app/nucleo.py --verificar-congelado`: la diferencia máxima es 1.3·10⁻⁴ en las 5 semillas (`experiments/logs/nucleo_verificar_congelado_refactor.txt`). Para repetir esa comprobación hacen falta `data/test.npz` de Kaggle y las predicciones de referencia `experiments/oof/f_t3c_s*.npz`, que no están en el repositorio.
 
 ### Canales del aviso
 
@@ -128,6 +162,7 @@ Ninguna clave va en el código; todo va en `.env` (no se sube) o en los secretos
 | Parte | Estado |
 |---|---|
 | Modelo t3c en local, sin `data/` | Hecho (puerta de equivalencia pasa) |
+| Instrucciones de este README desde un clon limpio | Probadas el 8-dic con Docker y con Python 3.10: todas las vistas responden y las pruebas pasan (`experiments/logs/entrega_clon_limpio.txt`) |
 | Aviso de punta a punta desde GFS real | Hecho (`app/producto.py`) |
 | Interfaz del pitch en React (`front/`: Ficha, Mi zona, Parte del día, Mapa vivo) | Hecha y conectada a la API: recarga de avisos, cálculo con GFS real, firma completa en el servidor (`experiments/logs/integracion_back_react.txt`) |
 | Mapas fieles a la salida del modelo | 0 de 80 850 cuadros distintos al regenerarlos (`experiments/logs/fidelidad_mapas.txt`) |
@@ -142,4 +177,4 @@ Ninguna clave va en el código; todo va en `.env` (no se sube) o en los secretos
 | Generar aviso en vivo (`POST /api/generar`) | Hecho en local; el candado evita dos descargas a la vez (también con el cálculo automático) |
 | Despliegue público | **No se hace** (8-dic): Hugging Face exige PRO para Spaces con Docker (respuesta 402 al crearlo). El producto se entrega para ejecutarse en local o con Docker (`experiments/logs/docker_imagen_prueba.txt`); `deploy/construir_space.sh` queda listo por si el equipo contrata un host |
 | Quechua | Mecanismo listo (plantillas, botón en Mi zona, enlace `&idioma=qu`, «Reglas del quechua» en el Parte). **Faltan las frases del hablante** y los audios |
-| Notebook reproducible de entrenamiento (`train/`) | Pendiente |
+| Notebook reproducible de entrenamiento | `train/submission_notebook.ipynb`: entrena con solo la data oficial y genera `submission.csv`. **[POR COMPLETAR: actualizarlo a la submission final de Kaggle]** |

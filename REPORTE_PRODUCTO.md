@@ -1,7 +1,7 @@
 # Reporte del producto · SynergIA (Nina Willay)
 
-**Integrantes:** [POR COMPLETAR: nombres de los integrantes del equipo]
-**Producto:** se ejecuta en local, con Python o con Docker (ver README.md, «Ejecutar en local»). No hay despliegue público (ver §6).
+**Integrantes:** Angelo Josue Quispe Suarez, Mauricio Andres Cornejo Alvarez, Jesús Alberto Alfaro Buiza, Sophia Alejandra Esteba Feria
+**Producto:** se ejecuta en local, con Docker o con Python (ver README.md, «Inicio rápido»). No hay despliegue público (ver §6).
 **Video pitch:** [POR COMPLETAR: enlace]
 
 ---
@@ -12,21 +12,23 @@ El modelo es una **U-Net residual**: corrige el pronóstico GFS de 27 km interpo
 
 | | |
 |---|---|
-| Arquitectura | U-Net residual con codificador del GFS 17 × 13 (miembro t3c del ensamble #24). **El modelo del producto se actualizará al de la entrega final de Kaggle** [POR COMPLETAR por Mauricio, después del cierre del front y el back] |
+| Arquitectura | U-Net residual con codificador del GFS 17 × 13 (miembro t3c del ensamble #24; el producto carga sus pesos `models/f_t3c_s0..4.pt`) |
 | Parámetros / tamaño de los pesos | 3 753 358 por semilla · 5 semillas · unos 72 MB |
 | Score en el leaderboard público | **0.52100** para el ensamble #24 completo (`docs/modelo/HISTORIAL_LB.md`). El miembro t3c solo no tiene marcador propio |
 | Score en tu validación local | t3c, una semilla: F2 **0.4717**, F3 **0.4766** (`experiments/oof/f_t3c_s0_log.txt`) |
-| Tiempo de inferencia (72 h de pronóstico, 5 semillas) y hardware | **6.3 s en CPU** y 0.7 s en GPU Apple (MPS), en una Mac de desarrollo (`experiments/logs/p3_latencia.txt`). Dentro de la imagen Docker del despliegue, en CPU (Intel i7-13650HX): **3.7 s** del modelo y 35.5 s de descarga del GFS (`experiments/logs/docker_imagen_prueba.txt`). En el cálculo automático del 8-dic, para 48 h: 0.9 s del modelo y 2.9 s de descarga (`experiments/logs/auto_whatsapp_sms_prueba.txt`). En un host gratuito será más lento; **[POR MEDIR en el host]** |
+| Tiempo de inferencia (72 h de pronóstico, 5 semillas) y hardware | **6.3 s en CPU** y 0.7 s en GPU Apple (MPS), en una Mac de desarrollo (`experiments/logs/p3_latencia.txt`). Dentro de la imagen Docker del despliegue, en CPU (Intel i7-13650HX): **3.7 s** del modelo y 35.5 s de descarga del GFS (`experiments/logs/docker_imagen_prueba.txt`). En el cálculo automático del 8-dic, para 48 h: 0.9 s del modelo y 2.9 s de descarga (`experiments/logs/auto_whatsapp_sms_prueba.txt`). |
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
 Usuario final: **agricultor o ganadero** de Marcará y Yungay (Áncash) que quema pasto o rastrojo entre julio y octubre para preparar su tierra. Hoy decide si quema sin información sobre cuándo el fuego se escapa, porque el pronóstico gratuito no muestra el peligro local: en junio de 2024, el GFS no detectó ninguna hora de peligro en Marcará, Carhuaz ni Yungay (0 %). Con el producto recibe, la tarde anterior, un aviso por zona que dice a qué horas el fuego se escapa fácil, con una alternativa. Le llega al grupo de Telegram o WhatsApp de su comunidad y lo puede abrir en su teléfono (Mi zona).
 
-Cliente que paga: la **oficina de gestión del riesgo de desastres de la Municipalidad Provincial de Carhuaz** [POR VERIFICAR: nombre exacto de la oficina y del cargo]. Decide qué distritos reciben aviso y dónde enviar brigada. El producto le muestra las zonas, el texto propuesto, el acierto histórico de cada zona (junio de 2024 contra el WRF; no es la probabilidad de que un aviso acierte) y un registro de lo aprobado. **No hay usuarios entrevistados ni validados**; los perfiles son una hipótesis del equipo.
+Cliente que paga: la **oficina de gestión del riesgo de desastres de la Municipalidad Provincial de Carhuaz** (el nombre exacto de la oficina y del cargo está por confirmar con la municipalidad). Decide qué distritos reciben aviso y dónde enviar brigada. El producto le muestra las zonas, el texto propuesto, el acierto histórico de cada zona (junio de 2024 contra el WRF; no es la probabilidad de que un aviso acierte) y un registro de lo aprobado. **No hay usuarios entrevistados ni validados**; los perfiles son una hipótesis del equipo.
 
 ## 3. ¿Cuál es la propuesta de valor del producto?
 
-Permite avisar a tiempo sobre las tardes con mayor riesgo de que una quema se escape, en vez de avisar todos los días o no avisar. En las zonas piloto, el modelo detecta **65 % a 86 %** de las horas de peligro del WRF de junio de 2024, frente al **0 %** del GFS gratuito (`experiments/logs/p2_zonas_piloto.txt`). Eso es evidencia contra una simulación, no contra incendios reales. **No cuantificamos costos evitados**: no hay cifras de incendios escapados en la zona [POR VERIFICAR].
+Permite avisar a tiempo sobre las tardes con mayor riesgo de que una quema se escape, en vez de avisar todos los días o no avisar. En las zonas piloto, el modelo detecta **65 % a 86 %** de las horas de peligro del WRF de junio de 2024, frente al **0 %** del GFS gratuito (`experiments/logs/p2_zonas_piloto.txt`). Eso es evidencia contra una simulación, no contra incendios reales.
+
+**Estimación económica (no medida):** avisar a 1 000 personas cada tarde durante los 120 días de la temporada seca costaría unos **S/ 15 700 al año** si se enviara por la API de WhatsApp. La pérdida medible por incendios en Áncash en 2024 es de **S/ 2.1 a 3.0 millones** como cota inferior (4 vidas y 57 ha de cultivos; no incluye las 8 590 ha de cobertura natural). El servicio se paga si evita entre el 0.5 % y el 0.75 % de esa pérdida, es decir, **2 o 3 de los 396 incendios** del año, suponiendo un daño igual por incendio (`docs/producto/analisis/producto_analisis_economico.md` §4.3). Por Telegram o con el envío manual por WhatsApp y SMS el costo por mensaje es cero. No tenemos cifras de incendios escapados por zona, así que el ahorro real no está medido.
 
 ## 4. ¿Por qué tu producto es diferente a algo usual?
 
@@ -46,21 +48,21 @@ Una app de clima muestra temperatura y lluvia. Nina Willay responde a una pregun
    - La versión en HTML de las mismas vistas sigue en `/v1/` (`prototipo/`). Si la API no responde, la interfaz muestra la última consulta guardada y lo dice.
 7. **Canales:** al firmar, `app/canal_telegram.py` manda el aviso por Telegram con un enlace a Mi zona por distrito; antes vuelve a aplicar las reglas (solo distritos con señal; nunca un texto que permita quemar) y no envía dos veces el mismo aviso. **Se probó con un bot real el 8-dic.** WhatsApp y SMS (`app/canal_manual.py`) quedan listos para enviarse desde el teléfono de la oficina (enlace oficial `wa.me` y la app de mensajes), y la persona confirma «Ya lo envié», que queda en el historial (`experiments/logs/auto_whatsapp_sms_prueba.txt`).
 
-**Verificación:** 26 pruebas automáticas pasan (`tests/test_aceptacion.py`, `python -m pytest tests/ -m "not lenta"`). La lista de aceptación (`docs/producto/acceptance.md` §7) tiene 33 casos y 32 cumplen con evidencia en la versión HTML (pruebas automáticas, `curl` y recorridos en el navegador a 375, 390 y 1440 px). El front en React se probó de punta a punta en el navegador (`experiments/logs/integracion_back_react.txt`), y los mapas que pinta coinciden celda por celda con la salida del modelo (0 de 80 850 celdas distintas, `experiments/logs/fidelidad_mapas.txt`). Falta E1 (que un agricultor entienda el aviso solo), que requiere personas reales.
+**Verificación:** 28 pruebas automáticas pasan desde un clon limpio (`tests/test_aceptacion.py`, `python -m pytest tests/ -m "not lenta"`). La lista de aceptación (`docs/producto/acceptance.md` §7) tiene 33 casos y 32 cumplen con evidencia en la versión HTML (pruebas automáticas, `curl` y recorridos en el navegador a 375, 390 y 1440 px). El front en React se probó de punta a punta en el navegador (`experiments/logs/integracion_back_react.txt`), y los mapas que pinta coinciden celda por celda con la salida del modelo (0 de 80 850 celdas distintas, `experiments/logs/fidelidad_mapas.txt`). Falta E1 (que un agricultor entienda el aviso solo), que requiere personas reales.
 
 No usamos LLM. El texto se escribe con plantillas, para que ninguna cifra la cambie un generador de lenguaje.
 
 ## 6. Limitaciones y próximos pasos
 
 - **Umbrales sin calibrar (D2).** Con los cortes actuales hay señal elevada en **46.5 %** de las lecturas de julio–agosto en Marcará (46 de 99; Carhuaz 45.5 %, Yungay 36.4 %; `experiments/logs/p5_senal_julio_agosto.txt`). Un aviso casi diario pierde credibilidad. Próximo paso: calibrar con incendios reportados o subir el umbral del aviso.
-- **Solo un miembro del ensamble.** La versión en vivo usa t3c (5 semillas), no los 16 modelos del #24. La diferencia de score no está medida con el ensamble en el producto. **Próximo paso inmediato:** poner en el producto el modelo de la entrega final de Kaggle [POR COMPLETAR por Mauricio].
+- **Solo un miembro del ensamble.** La versión en vivo usa t3c (5 semillas), no los 16 modelos del #24. La diferencia de score no está medida con el ensamble en el producto. **Próximo paso inmediato:** llevar al producto el ensamble completo de la entrega final de Kaggle.
 - **Julio–agosto no tiene referencia WRF**: no podemos medir el acierto en la temporada de quema. La evidencia es de junio de 2024.
 - **Diciembre a abril está fuera de temporada**: el modelo se entrenó con febrero a junio. El aviso lo marca así.
-- **Zonas aproximadas**: cajas de ±0.06° (~13 km) alrededor de coordenadas aproximadas [POR VERIFICAR]. No son límites distritales.
+- **Zonas aproximadas**: cajas de ±0.06° (~13 km) alrededor de coordenadas aproximadas, que hay que verificar con los límites oficiales. No son límites distritales.
 - **No da lluvia, ráfagas ni humedad del combustible.** La velocidad del viento se deriva de U y V.
 - **Sin validación con usuarios**: no hay entrevistas ni pruebas con agricultores. La claridad de los textos no está probada. El guion de 5 minutos por persona está listo (`docs/producto/prueba_con_personas.md`); no se simuló.
 - **Quechua:** el botón, las plantillas y las reglas de diseño están hechos, pero faltan las frases y los audios de un hablante de quechua de Áncash. Hasta entonces, la app dice «pronto». No usamos traducción automática (`docs/producto/quechua_pendiente.md`). La prioridad son los hablantes de castellano; el quechua va debajo y solo si la persona lo pide.
-- **Envíos:** Telegram sale solo. WhatsApp y SMS los envía la persona desde su teléfono, porque su envío automático (Cloud API de Meta, proveedor de SMS) se cobra por mensaje [POR VERIFICAR las tarifas para Perú]; ese costo lo pagaría la municipalidad a escala. La notificación de la app y el perifoneo siguen simulados.
+- **Envíos:** Telegram sale solo. WhatsApp y SMS los envía la persona desde su teléfono, porque su envío automático (Cloud API de Meta, proveedor de SMS) se cobra por mensaje (tarifas para Perú por confirmar); ese costo lo pagaría la municipalidad a escala. La notificación de la app y el perifoneo siguen simulados.
 - **Arequipa fuera de cobertura**: el dominio es Áncash / Cordillera Blanca.
 - **Base de datos:** las firmas van a SQLite. En un host gratuito, el disco se borra al reiniciar y el historial se pierde; para uso real hace falta una base persistente (el esquema de Supabase está listo y probado en local: `experiments/logs/p6_operador_supabase.txt`).
 - **Escala:** el cálculo no crece con la población. El modelo corre una vez por región en segundos y entrega todo el dominio de 3 km, así que sumar distritos dentro del dominio cuesta casi cero. Lo que crece es el reparto, y por eso se priorizan canales de uno a muchos (un mensaje por grupo o canal de distrito, perifoneo y radio). Llevarlo a otra región exige un WRF de entrenamiento de esa zona.

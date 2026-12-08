@@ -1,0 +1,23 @@
+# Prueba de las instrucciones del README desde un clon limpio (8-dic-2026, Linux, CPU)
+# Rama entrega/docs-producto (= modern_v1 + documentos). Clon superficial, sin data/ ni .env.
+
+## Opción B · Python 3.10 (uv) + torch CPU + requirements.txt + npm ci && npm run build (Node v26.13.1)
+Python 3.10.22
+28 passed, 1 skipped, 3 deselected, 3 warnings in 1.83s
+/ -> 200
+/mi-zona -> 200
+/parte -> 200
+/mapa -> 200
+/v1/ -> 200
+/api/salud -> 200
+/api/aviso?fecha=2024-07-29 -> 200
+
+## Opción A · docker build + docker run -p 8000:7860
+build=0
+/ -> 200
+/mi-zona -> 200
+/parte -> 200
+/mapa -> 200
+/api/salud -> 200
+/api/aviso?fecha=2024-07-29 -> 200
+{"ok":true,"avisos_disponibles":["2024-07-15","2024-07-29","2026-12-09"],"telegram":false,"auto":{"activo":true,"calculando":false,"hora_lima":17,"ultimo_utc":"2026-12-08T23:38:39+00:00","ultima_fecha":"2026-12-09","proximo_utc":"2026-12-09T22:00:00+00:00","error":null}}
