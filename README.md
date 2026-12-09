@@ -11,7 +11,7 @@ El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global
 
 ## Inicio rápido
 
-Para el pronóstico de mañana hace falta internet: el servidor lo descarga de Open-Meteo al arrancar. Sin internet, la app abre igual con los avisos de julio de 2024 que vienen en el repositorio. El clon pesa unos 300 MB, porque incluye los pesos del modelo.
+Funciona en **Windows y Linux** (también en macOS). Para el pronóstico de mañana hace falta internet: el servidor lo descarga de Open-Meteo al arrancar. Sin internet, la app abre igual con los avisos de julio de 2024 que vienen en el repositorio. El clon pesa unos 300 MB, porque incluye los pesos del modelo.
 
 ```bash
 git clone https://github.com/saph1r0/ia_synergia_pucp.git
@@ -20,7 +20,7 @@ cd ia_synergia_pucp
 
 ### Opción A · Docker (recomendada)
 
-No depende de tu versión de Python ni de Node.
+No depende de tu versión de Python ni de Node. Los mismos comandos sirven en Linux y en Windows (con [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto, en PowerShell).
 
 ```bash
 docker build -t nina-willay .
@@ -29,19 +29,72 @@ docker run --rm -p 8000:7860 nina-willay
 
 Abre `http://127.0.0.1:8000`. La primera construcción tarda unos minutos, porque descarga torch para CPU y compila el front.
 
-### Opción B · Python 3.10 y Node 22
+### Opción B · Python 3.10 y Node 22, sin Docker
 
-Las versiones fijadas en `requirements.txt` (torch 2.2.0, numpy 1.26) **no se instalan en Python 3.13 o posterior**. Si tu sistema trae otro Python, crea el entorno con [uv](https://docs.astral.sh/uv/): `uv venv --python 3.10 .venv`.
+Requisitos:
+
+- **Python 3.10.** Las versiones fijadas en `requirements.txt` (torch 2.2.0, numpy 1.26) **no se instalan en Python 3.13 o posterior**.
+- **Node 22**, para compilar el front.
+- **Unos 2 GB de disco**, sobre todo para torch.
+- No hace falta GPU: el modelo corre en CPU en pocos segundos.
+
+Si no tienes Python 3.10, la forma más simple de crear el entorno es [uv](https://docs.astral.sh/uv/): `uv venv --python 3.10 .venv`. Con eso te saltas el paso 1 de tu sistema.
+
+#### Linux (o macOS)
 
 ```bash
-python3.10 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-pip install torch==2.2.0 --index-url https://download.pytorch.org/whl/cpu   # torch solo para CPU (evita bajar CUDA)
+# 1. Entorno con Python 3.10
+python3.10 -m venv .venv
+source .venv/bin/activate
+
+# 2. Dependencias (torch solo para CPU, sin descargar CUDA)
+pip install torch==2.2.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
-cd front && npm ci && npm run build && cd ..                # sin este paso, / muestra la versión en HTML
+
+# 3. Front en React (sin este paso, / muestra la versión en HTML)
+cd front && npm ci && npm run build && cd ..
+
+# 4. Servidor
 python -m uvicorn app.api:app --port 8000
 ```
 
-Abre `http://127.0.0.1:8000`.
+En Ubuntu o Debian, si no tienes Python 3.10: `sudo apt install python3.10 python3.10-venv` (en versiones nuevas viene del PPA *deadsnakes*) o usa uv.
+
+#### Windows (PowerShell)
+
+Instala [Python 3.10](https://www.python.org/downloads/release/python-31011/) (marca «Add python.exe to PATH»), [Node 22 LTS](https://nodejs.org/) y [Git](https://git-scm.com/download/win). Después, en PowerShell, desde la carpeta del repositorio:
+
+```powershell
+# 1. Entorno con Python 3.10 (py es el lanzador de Python para Windows)
+py -3.10 -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass   # permite activar el entorno solo en esta ventana
+.venv\Scripts\Activate.ps1
+
+# 2. Dependencias (torch solo para CPU, sin descargar CUDA)
+pip install torch==2.2.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+
+# 3. Front en React (sin este paso, / muestra la versión en HTML)
+cd front; npm ci; npm run build; cd ..
+
+# 4. Servidor
+python -m uvicorn app.api:app --port 8000
+```
+
+En `cmd.exe`, en lugar de PowerShell, el entorno se activa con `.venv\Scripts\activate.bat` y los comandos del paso 3 se separan con `&&`.
+
+Abre `http://127.0.0.1:8000`. La próxima vez basta con activar el entorno (`source .venv/bin/activate` en Linux, o `.venv\Scripts\Activate.ps1` en Windows) y correr el paso 4.
+
+#### Problemas frecuentes
+
+| Síntoma | Causa y arreglo |
+|---|---|
+| `No matching distribution found for torch==2.2.0` o error al compilar numpy | El entorno no es Python 3.10. Bórralo (`.venv`) y créalo con 3.10 o con uv |
+| Windows: «la ejecución de scripts está deshabilitada» al activar | Falta el `Set-ExecutionPolicy -Scope Process ...` de arriba, o usa `cmd.exe` con `activate.bat` |
+| `/` muestra la versión en HTML en lugar de la de React | No se compiló el front (paso 3) |
+| El puerto 8000 está ocupado | Usa otro: `--port 8080`, y abre `http://127.0.0.1:8080` |
+| No aparece el pronóstico de mañana | Hace falta internet para Open-Meteo. Sin internet se ven los avisos de julio de 2024 del repositorio |
+| No quieres que calcule al arrancar | Apágalo con `NINA_AUTO=0`: `NINA_AUTO=0 python -m uvicorn ...` en Linux, o `$env:NINA_AUTO="0"` antes del paso 4 en PowerShell |
 
 ### Qué probar en tres minutos
 
@@ -75,12 +128,11 @@ Para ver el día de la demo: `/parte?fecha=2024-07-29` y `/mi-zona?zona=Marcar%C
 | `experiments/` | Código del modelo: `m7_unet_residual.py` (todas las redes), `m10_ensamble.py` (mezcla), `colas/armar_final.sh` (armado de las finales) y el registro en `docs/modelo/`. |
 | `supabase/migrations/` | Esquema opcional para Supabase (Postgres), probado en Supabase local. Sin Supabase, la app usa SQLite. |
 | `tests/` | Pruebas de aceptación (`docs/producto/acceptance.md`). |
-| `experiments/` | Entrenamiento y análisis del equipo (no lo necesita el producto). |
 | `docs/` | Documentos del proyecto: plan, aceptación, análisis, registro del modelo y referencias. Índice en `docs/README.md`. |
 
 ## Ejecutar en local: detalles
 
-Requisitos de la opción B: Python 3.10, Node 22 y unos 2 GB de disco (torch CPU). Los avisos de julio de 2024 ya vienen en `app/salidas/`. Para generar otro día pasado (descarga el GFS de Open-Meteo):
+Con el entorno activado (opción B). Los avisos de julio de 2024 ya vienen en `app/salidas/`. Para generar otro día pasado (descarga el GFS de Open-Meteo):
 
 ```bash
 python app/producto.py --fecha 2024-07-16
