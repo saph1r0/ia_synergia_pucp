@@ -7,7 +7,7 @@ Video pitch: **[POR COMPLETAR: enlace]** · Producto: **se ejecuta en local**, c
 
 Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. El servidor **calcula solo** el pronóstico al arrancar y cada día a las 5 p. m. de Lima, con el GFS real de Open-Meteo. Prepara el aviso para que la municipalidad lo revise y lo firme. Al firmar, el aviso **sale por Telegram** si hay un bot configurado, y queda listo para que la oficina lo mande **por WhatsApp o SMS desde su propio teléfono** con un toque. Sin token de bot no se envía ningún mensaje.
 
-El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global GFS (27 km) en humedad, temperatura y viento a 3 km, por hora, en el dominio de la Cordillera Blanca. Aquí corre el **miembro t3c** del ensamble #24 con sus 5 semillas (`models/f_t3c_s0..4.pt`). Ver [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) para cifras, límites y decisiones.
+El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global GFS (27 km) en humedad, temperatura y viento a 3 km, por hora, en el dominio de la Cordillera Blanca. Aquí corren **dos miembros de las submissions finales de Kaggle** (#44, LB público 0.52455, y #45, LB 0.52450): **rht** para humedad y temperatura y **vesp** para el viento, con 5 semillas cada uno (`models/f_rht_s0..4.pt` y `models/f_vesp_s0..4.pt`). La mezcla completa tiene 25 miembros (ver [Modelo de Kaggle](#modelo-de-kaggle)). Ver [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) para cifras, límites y decisiones.
 
 ## Inicio rápido
 
@@ -56,7 +56,7 @@ Para ver el día de la demo: `/parte?fecha=2024-07-29` y `/mi-zona?zona=Marcar%C
 
 | Ruta | Qué es |
 |---|---|
-| `app/nucleo.py` | Inferencia del modelo. `predecir_t3c_congelado()` corre sin la carpeta `data/`. |
+| `app/nucleo.py` | Inferencia del modelo: `predecir()` corre rht (RH, T) y vesp (U, V) sin la carpeta `data/`. |
 | `app/congelar_contexto.py` | Genera `models/t3c_contexto.npz` (medias, desviaciones y límites del train; 0.01 MB). Se corre una vez, con `data/`. |
 | `app/producto.py` | GFS → modelo → nivel por zona → aviso del día. |
 | `app/semaforo.py` | Índice FFWI, cortes de nivel (D2) y zonas piloto. Única fuente; los experimentos la importan de aquí. |
@@ -70,7 +70,9 @@ Para ver el día de la demo: `/parte?fecha=2024-07-29` y `/mi-zona?zona=Marcar%C
 | `front/` | Interfaz del pitch en React, servida en `/`: Ficha, Mi zona (`/mi-zona`, teléfono), Parte del día (`/parte`) y Mapa vivo (`/mapa`). Lee la misma API. |
 | `prototipo/` | Las mismas cuatro vistas en HTML, servidas en `/v1/` (`index.html`, `agricultor.html`, `municipalidad.html`, `mapa.html`). |
 | `output/diseno/v2/` | Maqueta IHC: `exploracion-ihc.html` (institucional) y `mi-zona.html`. La API la sirve en `/diseno/`. |
-| `models/` | Pesos de las 5 semillas de t3c y el contexto congelado. |
+| `models/` | Pesos del producto (rht y vesp, 5 semillas cada uno), t3c (referencia de la puerta de equivalencia) y el contexto congelado. |
+| `train/submission_notebook.ipynb` | Notebook reproducible de las finales #45 y #44, con las salidas guardadas. |
+| `experiments/` | Código del modelo: `m7_unet_residual.py` (todas las redes), `m10_ensamble.py` (mezcla), `colas/armar_final.sh` (armado de las finales) y el registro en `docs/modelo/`. |
 | `supabase/migrations/` | Esquema opcional para Supabase (Postgres), probado en Supabase local. Sin Supabase, la app usa SQLite. |
 | `tests/` | Pruebas de aceptación (`docs/producto/acceptance.md`). |
 | `experiments/` | Entrenamiento y análisis del equipo (no lo necesita el producto). |
@@ -98,10 +100,10 @@ Abrir en el navegador:
 Verificar el núcleo y las pruebas:
 
 ```bash
-python -m pytest tests/ -v -m "not lenta"      # pruebas rápidas: 28 pasan desde un clon limpio
+python -m pytest tests/ -v -m "not lenta"      # pruebas rápidas: 46 pasan y 1 se salta (8-dic)
 ```
 
-El núcleo del producto corre sin la carpeta `data/`: usa el contexto congelado `models/t3c_contexto.npz`. Su equivalencia con las predicciones de la submission se comprobó con `python app/nucleo.py --verificar-congelado`: la diferencia máxima es 1.3·10⁻⁴ en las 5 semillas (`experiments/logs/nucleo_verificar_congelado_refactor.txt`). Para repetir esa comprobación hacen falta `data/test.npz` de Kaggle y las predicciones de referencia `experiments/oof/f_t3c_s*.npz`, que no están en el repositorio.
+El núcleo del producto corre sin la carpeta `data/`: usa el contexto congelado `models/t3c_contexto.npz`, que sirve igual para rht y vesp porque tienen la misma receta y la misma entrada que t3c. Con t3c, su equivalencia con las predicciones de la submission se comprobó con `python app/nucleo.py --verificar-congelado`: la diferencia máxima es 1.3·10⁻⁴ en las 5 semillas (`experiments/logs/nucleo_verificar_congelado_refactor.txt`). Para repetir esa comprobación hacen falta `data/test.npz` de Kaggle y las predicciones de referencia `experiments/oof/f_t3c_s*.npz`, que no están en el repositorio.
 
 ### Canales del aviso
 
@@ -126,13 +128,38 @@ Los enlaces a Mi zona usan `NINA_ENLACE`. Sin ella apuntan a la dirección del s
 ## Límites que debes conocer
 
 - **Los umbrales no están calibrados** (D2). El semáforo usa FFWI con cortes 20 y 40, tomados como ilustrativos. Con ellos hay señal elevada en 46.5 % de las lecturas de julio–agosto en Marcará (46 de 99; Carhuaz 45.5 %, Yungay 36.4 %; `experiments/logs/p5_senal_julio_agosto.txt`). Un aviso que sale casi todos los días pierde credibilidad; por eso la interfaz lo rotula como «umbrales por calibrar».
-- **Solo el miembro t3c** del ensamble #24. El ensamble completo tiene 16 modelos y sus pesos no están en `models/`.
+- **Dos miembros, no la mezcla completa.** El producto usa rht y vesp (10 redes); la final de Kaggle mezcla 25 miembros con más de 150 redes, demasiado para responder en CPU. Los pesos de `models/f_rht_s*.pt` y `models/f_vesp_s*.pt` vienen de una corrida con la misma receta, data y semillas que los de la mezcla, pero no son los mismos bits: los checkpoints exactos de la mezcla no se guardaron. Frente a las predicciones de la mezcla difieren en promedio 1.1 % de RH, 0.12 K y 0.2 m/s, menos que la dispersión entre semillas (`experiments/logs/nucleo_verificar_final_rht_vesp.txt`).
 - **Julio–agosto no tiene WRF de referencia**: no se puede medir el acierto en esas fechas. La evidencia es de junio de 2024.
 - **Fuera de temporada** (diciembre a abril): el modelo se entrenó con datos de febrero a junio, y el aviso lo indica.
 - **Las zonas son aproximadas** (cajas de ±0.06°, ~13 km) y no son límites distritales. Las coordenadas están por verificar.
 - **No da lluvia, ráfagas ni humedad del combustible.** La velocidad del viento se deriva de U y V.
 - **Quechua:** el mecanismo está listo, pero sin frases. En Mi zona, el botón «Quechua» está al lado de «Escuchar el aviso» y agrega el aviso en quechua **debajo** del castellano, que sigue siendo el principal. Las frases fijas viven en `app/plantillas/runasimi.json`, y un hablante de quechua de Áncash las llena desde el Parte del día con «Reglas del quechua». Mientras falte una frase o el nombre de quien validó, la app dice «pronto». No hay traducción automática. El audio en quechua espera las grabaciones del hablante.
 - **Envíos:** Telegram envía de verdad (probado el 8-dic con el bot de la demo). WhatsApp y SMS los envía la persona desde su teléfono; la app no los manda sola. La app y el perifoneo siguen simulados. En la base, la firma sigue con el estado `aprobado_simulado`.
+
+## Modelo de Kaggle
+
+| Final | Qué es | LB público |
+|---|---|---|
+| **#44** | #43 + EDSR (cuerpo con 0.3× lr, 40 épocas) | **0.52455** (6.º de 90 al cierre del público) |
+| **#45** | #44 + EDSR con relieve como entrada | **0.52450** (mejor en validación local: +0.000335 sobre el #44 en 46 días, mejora F1, F2 y F3) |
+
+Las dos son una **mezcla por variable de 25 miembros**, entrenados solo con la data oficial:
+
+- **U-Net residuales sobre el GFS**: t3c, rht, vesp, b3, u2, u3, t3sn, y las variantes con cabeza lineal local (`lc4`).
+- **U-Net con codificador preentrenado**: ResNet-18 y ResNet-34 (ImageNet, torchvision).
+- **EDSR de superresolución preentrenada** (DIV2K): cinco variantes.
+- **FNO** (operador neuronal de Fourier).
+- **Núcleos lineales por píxel y hora** (`nh24*`, ridge con recencia).
+
+Sobre la mezcla van una mezcla propia a las 00 UTC (cuando el WRF se reinicia), especialistas por hora a las 03, 09, 12, 18 y 21 UTC, correcciones de sesgo de RH y T, y un estiramiento del viento. Los pesos preentrenados son públicos, y la organización autorizó usarlos por escrito (WhatsApp, 7-dic; `docs/modelo/registor.md`). El GFS de Open-Meteo solo entra en el producto, nunca en el entrenamiento.
+
+| Qué | Dónde |
+|---|---|
+| Notebook reproducible, con salidas | `train/submission_notebook.ipynb`: entrena desde cero rht y vesp (los del producto), arma el `submission.csv` del #45 y del #44 y lo compara con lo enviado |
+| Receta de cada miembro y su peso | `docs/modelo/RECETAS_FINAL_45.md` (generada con `experiments/recetas_final.py`) |
+| Armado de las finales | `experiments/colas/armar_final.sh 45` (y `44`); pesos de la mezcla en `submissions/sub_45_mezcla*.json` |
+| Historial de las 45 submissions | `docs/modelo/HISTORIAL_LB.md`; detalle de cada iteración en `docs/modelo/registor.md` |
+| Pesos | En `models/`: los del producto (rht y vesp) y t3c, ~15 MB por semilla. Los demás miembros suman varios GB, quedan en las máquinas del equipo y se pueden pedir; el notebook y las recetas permiten reentrenarlos |
 
 ## Datos y reentrenamiento
 
@@ -161,7 +188,7 @@ Ninguna clave va en el código; todo va en `.env` (no se sube) o en los secretos
 
 | Parte | Estado |
 |---|---|
-| Modelo t3c en local, sin `data/` | Hecho (puerta de equivalencia pasa) |
+| Núcleo rht + vesp en local, sin `data/` | Hecho; pruebas rápidas y lentas pasan (8-dic) |
 | Instrucciones de este README desde un clon limpio | Probadas el 8-dic con Docker y con Python 3.10: todas las vistas responden y las pruebas pasan (`experiments/logs/entrega_clon_limpio.txt`) |
 | Aviso de punta a punta desde GFS real | Hecho (`app/producto.py`) |
 | Interfaz del pitch en React (`front/`: Ficha, Mi zona, Parte del día, Mapa vivo) | Hecha y conectada a la API: recarga de avisos, cálculo con GFS real, firma completa en el servidor (`experiments/logs/integracion_back_react.txt`) |

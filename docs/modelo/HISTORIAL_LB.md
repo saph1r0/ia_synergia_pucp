@@ -58,6 +58,8 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 | 44 | **#43 + EDSR con el cuerpo a 0.3 × lr y 40 épocas** (it. 289; 5 semillas; `experiments/colas/armar_mas.sh`). Juez 46 días +0.000457 sobre el #43, mejora F1, F2 y F3 | **0.52455** | **+0.00018 sobre el #43: mejor LB público** |
 | 45 | **#44 + EDSR con relieve (DEM) como entrada** (it. 298; 5 semillas). Juez 46 días +0.000335 sobre el #44, mejora F1, F2 y F3; el mejor en validación (cribado del ensamble 0.5198 · 0.5059) | 0.52450 | ≈ (−0.00005 frente al #44: ruido) |
 
+**Finales elegidas (8-dic):** **#44** (mejor LB público, 0.52455) y **#45** (mejor en validación local, 0.52450). Se arman con `experiments/colas/armar_final.sh 44|45`; el rearmado del #45 es idéntico al CSV enviado (`experiments/logs/armar_final_45_verificacion.txt`). Recetas: `docs/modelo/RECETAS_FINAL_45.md`.
+
 ## Dónde está el detalle
 
 - `docs/modelo/registor.md`: registro cronológico de cada experimento y submission, con la regla de aceptación escrita antes de correr.

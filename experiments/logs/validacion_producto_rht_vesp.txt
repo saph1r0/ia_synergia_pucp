@@ -1,0 +1,4 @@
+Núcleo del producto (rht para RH y T, vesp para U y V), predicciones fuera de fold con 5 semillas
+oof: experiments/oof/rht_5s_only.npz + experiments/oof/f_vesp_uv5.npz (las que juzgó la mezcla)
+F2 horas 120 | score 0.4989 | RMSE {'RH': 8.64, 'T': 0.857, 'U': 1.553, 'V': 1.396}
+F3 horas 112 | score 0.4981 | RMSE {'RH': 8.753, 'T': 0.807, 'U': 1.526, 'V': 1.465}
