@@ -57,3 +57,6 @@ front/dist/
 # Marcadores del despachador de tareas (experiments/colas/despachador.sh)
 experiments/colas/.parar
 experiments/colas/.cerrojo/
+
+# Salidas del notebook de entrega (train/submission_notebook.ipynb)
+submissions/nb_sub_*

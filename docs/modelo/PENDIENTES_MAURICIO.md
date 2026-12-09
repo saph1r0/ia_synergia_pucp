@@ -4,6 +4,14 @@
 > El producto, el README y el reporte ya están en `main`. Lo que queda abajo es la parte del modelo, que cierras tú.
 > Trabaja sobre `main` (no sobre `feat/mau-sophi` sin unirla antes; ver §5).
 
+> **Estado al 8-dic, ~20:15 de Lima (hecho en `main`):**
+> - [ ] §1 Marcar las finales **#44 y #45** en la pestaña *Submissions* de Kaggle: **lo hace Mauricio en la web** (la CLI no puede).
+> - [x] §6 `feat/mau-sophi` unida a `main` (6 conflictos resueltos); pruebas rápidas 46 pasan y 1 se salta, lentas 3 pasan y 1 se salta; vistas `/`, `/parte`, `/mi-zona`, `/mapa` y `/v1/` responden; generación en vivo con GFS real.
+> - [x] §2 Receta de las finales (`experiments/colas/armar_final.sh`, rearmado del #45 idéntico al enviado), recetas de los 25 miembros (`docs/modelo/RECETAS_FINAL_45.md`), filas #40–#45 en `HISTORIAL_LB.md`. Pesos: en el repo solo los del producto (decisión del 8-dic); el resto queda en las máquinas.
+> - [x] §3 `train/submission_notebook.ipynb` apunta a `main` y a las finales, con salidas guardadas: entrena rht y vesp desde cero y arma #45 y #44.
+> - [x] §4 Opción nueva: el producto pasa a **rht + vesp** (t3c tiene peso 0 en las finales). Autorización de los pesos preentrenados citada en el reporte.
+> - [x] §5 README y reporte actualizados (sin tocar el enlace del video).
+
 ## 0. Estado de Kaggle (consultado con la CLI a las 18:57 de Lima)
 
 | # | Qué es | LB público |
