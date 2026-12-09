@@ -24,7 +24,7 @@ No depende de tu versión de Python ni de Node. Los mismos comandos sirven en Li
 
 ```bash
 docker build -t nina-willay .
-docker run --rm -p 8000:7860 nina-willay
+docker run --rm -e PORT=8000 -p 8000:8000 nina-willay
 ```
 
 Abre `http://127.0.0.1:8000`. La primera construcción tarda unos minutos, porque descarga torch para CPU y compila el front.

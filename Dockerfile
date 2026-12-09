@@ -31,5 +31,7 @@ COPY output/diseno/v2/ output/diseno/v2/
 COPY --from=front /src/front/dist/ front/dist/
 # Hugging Face ejecuta el contenedor con un usuario sin privilegios: la BD local y los avisos necesitan escritura
 RUN mkdir -p app/salidas && chmod -R 777 app/salidas
+# Puerto interno: 7860 por defecto (Hugging Face). En local, `-e PORT=8000 -p 8000:8000` hace que el enlace del log sea el correcto
+ENV PORT=7860
 EXPOSE 7860
-CMD ["python", "-m", "uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "7860"]
+CMD ["sh", "-c", "exec python -m uvicorn app.api:app --host 0.0.0.0 --port ${PORT}"]
