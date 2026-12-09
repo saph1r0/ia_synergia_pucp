@@ -2,7 +2,7 @@
 
 **Integrantes:** Angelo Josue Quispe Suarez, Mauricio Andres Cornejo Alvarez, Jesús Alberto Alfaro Buiza, Sophia Alejandra Esteba Feria
 **Producto:** se ejecuta en local, con Docker o con Python (ver README.md, «Inicio rápido»). No hay despliegue público (ver §6).
-**Video pitch:** [POR COMPLETAR: enlace]
+**Video pitch:** https://www.youtube.com/watch?v=jXtNaPbQZ-Q
 
 ---
 

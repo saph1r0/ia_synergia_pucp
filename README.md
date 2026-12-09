@@ -3,7 +3,7 @@
 **Equipo SynergIA · Hackathon IA PUCP 2026**
 Integrantes: Angelo Josue Quispe Suarez · Mauricio Andres Cornejo Alvarez · Jesús Alberto Alfaro Buiza · Sophia Alejandra Esteba Feria
 
-Video pitch: **[POR COMPLETAR: enlace]** · Producto: **se ejecuta en local**, con Docker o con Python ([Inicio rápido](#inicio-rápido)); no hay despliegue público · Reporte: [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
+Video pitch: **[YouTube](https://www.youtube.com/watch?v=jXtNaPbQZ-Q)** · Producto: **se ejecuta en local**, con Docker o con Python ([Inicio rápido](#inicio-rápido)); no hay despliegue público · Reporte: [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
 
 Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. El servidor **calcula solo** el pronóstico al arrancar y cada día a las 5 p. m. de Lima, con el GFS real de Open-Meteo. Prepara el aviso para que la municipalidad lo revise y lo firme. Al firmar, el aviso **sale por Telegram** si hay un bot configurado, y queda listo para que la oficina lo mande **por WhatsApp o SMS desde su propio teléfono** con un toque. Sin token de bot no se envía ningún mensaje.
 
