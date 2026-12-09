@@ -1,0 +1,24 @@
+folds usados: ['F2', 'F3']
+método de pesos: simplex | grupos: ninguno | recal viento: False | IW lambda: None
+ENSAMBLE (fuera de fold) folds [0.5193, 0.5056] CV 0.5125 ± 0.0097 | F3 0.5056 | RMSE [8.501, 0.805, 1.502, 1.387]
+pesos finales: {"RH": {"t3c": 0.0, "b3": 0.01, "u3": 0.0, "u2": 0.0, "vesp": 0.0, "rht": 0.269, "fno": 0.0, "fno_u2": 0.0, "fno_u2w": 0.0943, "fno_an": 0.0, "lc4": 0.1198, "vesp_lc4": 0.0, "an_lc4": 0.0, "nh24w": 0.0, "nh24vw": 0.0, "nh24k6w": 0.0727
+CSV submissions/sub_44_mezcla_tmp.csv (646800 filas). Media por variable: {'RH': 55.16999816894531, 'T': 282.0, 'U': -1.0700000524520874, 'V': -0.5699999928474426}
+SANIDAD global OK | corr. con la global del #20: [0.99902, 0.9996, 0.99592, 0.99474]
+F1: 14 horas de 00 UTC
+F2: 15 horas de 00 UTC
+F3: 14 horas de 00 UTC
+pesos 00 UTC RH: fno_u2w 0.114, nhw_lc4_sn 0.014, h00 0.565, n00 0.308
+pesos 00 UTC T: fno_u2w 0.035, lc4 0.004, sr_le340 0.014, ridge_w 0.077, analogos 0.028, h00 0.061, n00 0.782
+pesos 00 UTC U: fno_u2w 0.001, fno_an 0.006, lc4 0.002, nh24vw 0.004, h00 0.316, n00 0.671
+pesos 00 UTC V: u2 0.035, nh24vw 0.001, nhw_lc4_sn 0.004, h00 0.344, n00 0.615
+00 UTC dentro de la muestra (46 días):  0.9153
+test: 33 horas de 00 UTC
+filas de 00 UTC cambiadas: 80850 de 646800 | RMS del cambio {'RH': 2.6553240730132988, 'T': 0.2521040541737866, 'U': 0.36748380611122017, 'V': 0.2656027914999511} | SANIDAD OK
+Guardado submissions/sub_44_mezcla_00.csv
+03 UTC α (RH, T, U, V) = [0.414, 0.3, 0.353, 0.363]
+03 UTC: 80850 filas; RMS del cambio {'RH': 1.2901, 'T': 0.0887, 'U': 0.2234, 'V': 0.1843}
+SANIDAD OK
+Guardado submissions/sub_44_mezcla.csv
+U λ -0.037 RMS del cambio 0.07357330632531858
+V λ -0.034 RMS del cambio 0.047394424096513774
+Guardado submissions/sub_44.csv

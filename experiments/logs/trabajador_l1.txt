@@ -28,3 +28,153 @@
 06:03 COLA_ENC_sr_edsr_s1_TERMINADA
 06:03 l1 toma: bash experiments/colas/cola_gen.sh "--wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --sobre ridge --ridge-in --ridge oof/nhw25_24h.npz --vida-media 60" F1,F2,F3 1 nhwrec_s1
 06:03 inicia nhwrec_s1
+06:28 fin nhwrec_s1: F1: base (ridge) 0.4720 -> + U-Net 0.4656 | por semilla [0.4656] | RMSE [10.106, 0.926, 1.575, 1.466] | curva [(5, 0.4771), (10, 0.4807), (15, 0.4813), (20, 0.4761), (25, 0.4656)] | 422s F2: base (ridge) 0.4508 -> + U-Net 0.4391 | por semilla [0.4391] | RMSE [10.139, 1.032, 1.678, 1.498] | curva [(5, 0.4497), (10, 0.4507), (15, 0.4538), (20, 0.4497), (25, 0.4391)] | 494s F3: base (ridge) 0.4281 -> + U-Net 0.4533 | por semilla [0.4533] | RMSE [9.619, 0.927, 1.647, 1.552] | curva [(5, 0.4322), (10, 0.4372), (15, 0.4453), (20, 0.4523), (25, 0.4533)] | 566s CV base 0.4503 -> + U-Net 0.4527 ± 0.0133 | por fold [0.4656, 0.4391, 0.4533] Guardado oof/nhwrec_s1.npz 
+06:28 COLA_GEN_nhwrec_s1_TERMINADA
+06:28 l1 toma: bash experiments/colas/cola_enc.sh "--sr edsr" final 0 sr_edsr_fin_s0
+06:28 inicia sr_edsr_fin_s0
+06:36 fin sr_edsr_fin_s0: Guardado oof/sr_edsr_fin_s0_test.npz 
+06:36 COLA_ENC_sr_edsr_fin_s0_TERMINADA
+06:36 l1 toma: bash experiments/colas/cola_enc.sh "--sr edsr" final 4 sr_edsr_fin_s4
+06:36 inicia sr_edsr_fin_s4
+06:44 fin sr_edsr_fin_s4: Guardado oof/sr_edsr_fin_s4_test.npz 
+06:44 COLA_ENC_sr_edsr_fin_s4_TERMINADA
+06:44 l1 toma: bash experiments/colas/cola_enc.sh "--sr edsr4" F1,F2,F3 0 sr_edsr4_s0
+06:44 inicia sr_edsr4_s0
+07:02 fin sr_edsr4_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4776 | por semilla [0.4776] | RMSE [9.716, 0.939, 1.566, 1.393] | curva [(5, -0.0341), (10, 0.1693), (15, 0.3543), (20, 0.4456), (25, 0.4776)] | 307s F2: base (gfs) -0.1232 -> + U-Net 0.4642 | por semilla [0.4642] | RMSE [9.645, 0.966, 1.627, 1.435] | curva [(5, -0.0439), (10, 0.2182), (15, 0.4023), (20, 0.4583), (25, 0.4642)] | 361s F3: base (gfs) -0.1325 -> + U-Net 0.4677 | por semilla [0.4677] | RMSE [9.714, 0.896, 1.583, 1.505] | curva [(5, -0.0184), (10, 0.2565), (15, 0.4108), (20, 0.4574), (25, 0.4677)] | 411s CV base -0.1193 -> + U-Net 0.4698 ± 0.0069 | por fold [0.4776, 0.4642, 0.4677] Guardado oof/sr_edsr4_s0.npz 
+07:02 COLA_ENC_sr_edsr4_s0_TERMINADA
+07:02 l1 toma: bash experiments/colas/cola_enc.sh "--sr edsr4" F1,F2,F3 1 sr_edsr4_s1
+07:02 inicia sr_edsr4_s1
+07:20 fin sr_edsr4_s1: F1: base (gfs) -0.1023 -> + U-Net 0.4679 | por semilla [0.4679] | RMSE [10.17, 0.954, 1.592, 1.401] | curva [(5, -0.015), (10, 0.181), (15, 0.343), (20, 0.4316), (25, 0.4679)] | 308s F2: base (gfs) -0.1232 -> + U-Net 0.4688 | por semilla [0.4688] | RMSE [9.499, 0.967, 1.599, 1.429] | curva [(5, -0.0422), (10, 0.2194), (15, 0.3992), (20, 0.4585), (25, 0.4688)] | 360s F3: base (gfs) -0.1325 -> + U-Net 0.4720 | por semilla [0.472] | RMSE [9.428, 0.881, 1.587, 1.505] | curva [(5, -0.0314), (10, 0.2519), (15, 0.4139), (20, 0.4621), (25, 0.472)] | 411s CV base -0.1193 -> + U-Net 0.4696 ± 0.0021 | por fold [0.4679, 0.4688, 0.472] Guardado oof/sr_edsr4_s1.npz 
+07:20 COLA_ENC_sr_edsr4_s1_TERMINADA
+07:20 l1 toma: bash experiments/colas/cola_gen.sh "--sr edsr --wd 0.05 --drop 0.3 --ema 0.999 --epocas 25 --gfs17 16 --lc 4 --feats gfs_ventana,hora --sobre ridge --ridge-in --ridge oof/nhw25_24h.npz" F1,F2,F3 0 sr_nhw_s0
+07:20 inicia sr_nhw_s0
+07:39 fin sr_nhw_s0: F1: base (ridge) 0.4720 -> + U-Net 0.4628 | por semilla [0.4628] | RMSE [9.249, 0.919, 1.617, 1.535] | curva [(5, 0.4744), (10, 0.473), (15, 0.4708), (20, 0.4675), (25, 0.4628)] | 316s F2: base (ridge) 0.4508 -> + U-Net 0.4342 | por semilla [0.4342] | RMSE [10.95, 0.975, 1.67, 1.536] | curva [(5, 0.452), (10, 0.4451), (15, 0.4404), (20, 0.4372), (25, 0.4342)] | 367s F3: base (ridge) 0.4281 -> + U-Net 0.4287 | por semilla [0.4287] | RMSE [9.507, 1.052, 1.684, 1.611] | curva [(5, 0.428), (10, 0.4282), (15, 0.4292), (20, 0.43), (25, 0.4287)] | 426s CV base 0.4503 -> + U-Net 0.4419 ± 0.0183 | por fold [0.4628, 0.4342, 0.4287] Guardado oof/sr_nhw_s0.npz 
+07:39 COLA_GEN_sr_nhw_s0_TERMINADA
+07:39 l1 toma: bash experiments/colas/cola_enc.sh "--sr dncnn" F1,F2,F3 1 dncnn_s1
+07:39 inicia dncnn_s1
+07:50 fin dncnn_s1: F1: base (gfs) -0.1023 -> + U-Net 0.4460 | por semilla [0.446] | RMSE [10.387, 1.013, 1.648, 1.462] | curva [(5, -0.0128), (10, 0.1551), (15, 0.3212), (20, 0.4097), (25, 0.446)] | 189s F2: base (gfs) -0.1232 -> + U-Net 0.4440 | por semilla [0.444] | RMSE [9.757, 1.024, 1.686, 1.49] | curva [(5, -0.014), (10, 0.2223), (15, 0.3824), (20, 0.4319), (25, 0.444)] | 219s F3: base (gfs) -0.1325 -> + U-Net 0.4290 | por semilla [0.429] | RMSE [9.843, 1.024, 1.693, 1.603] | curva [(5, 0.0187), (10, 0.2592), (15, 0.3784), (20, 0.4169), (25, 0.429)] | 254s CV base -0.1193 -> + U-Net 0.4397 ± 0.0093 | por fold [0.446, 0.444, 0.429] Guardado oof/dncnn_s1.npz 
+07:50 COLA_ENC_dncnn_s1_TERMINADA
+07:50 l1 toma: EXTRA="--sin-preentreno" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_azar_s2
+07:50 inicia sr_azar_s2
+08:08 fin sr_azar_s2: F1: base (gfs) -0.1023 -> + U-Net 0.4835 | por semilla [0.4835] | RMSE [9.56, 0.917, 1.558, 1.383] | curva [(5, -0.0303), (10, 0.1567), (15, 0.3465), (20, 0.4487), (25, 0.4835)] | 308s F2: base (gfs) -0.1232 -> + U-Net 0.4677 | por semilla [0.4677] | RMSE [9.641, 0.938, 1.612, 1.447] | curva [(5, -0.0152), (10, 0.2244), (15, 0.3986), (20, 0.4597), (25, 0.4677)] | 360s F3: base (gfs) -0.1325 -> + U-Net 0.4712 | por semilla [0.4712] | RMSE [9.792, 0.873, 1.573, 1.501] | curva [(5, -0.0035), (10, 0.2621), (15, 0.4099), (20, 0.4597), (25, 0.4712)] | 410s CV base -0.1193 -> + U-Net 0.4742 ± 0.0083 | por fold [0.4835, 0.4677, 0.4712] Guardado oof/sr_azar_s2.npz 
+08:08 COLA_ENC_sr_azar_s2_TERMINADA
+08:08 l1 toma: EPOCAS=30 bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_edsr30_s1
+08:08 inicia sr_edsr30_s1
+08:30 fin sr_edsr30_s1: F1: base (gfs) -0.1023 -> + U-Net 0.4900 | por semilla [0.49] | RMSE [9.557, 0.874, 1.55, 1.381] | curva [(5, -0.0344), (10, 0.1781), (15, 0.3581), (20, 0.4455), (25, 0.4805), (30, 0.49)] | 368s F2: base (gfs) -0.1232 -> + U-Net 0.4583 | por semilla [0.4583] | RMSE [9.844, 0.957, 1.663, 1.449] | curva [(5, -0.0557), (10, 0.1864), (15, 0.3808), (20, 0.4516), (25, 0.4654), (30, 0.4583)] | 432s F3: base (gfs) -0.1325 -> + U-Net 0.4681 | por semilla [0.4681] | RMSE [9.515, 0.887, 1.596, 1.517] | curva [(5, -0.0156), (10, 0.2503), (15, 0.4009), (20, 0.4525), (25, 0.4678), (30, 0.4681)] | 493s CV base -0.1193 -> + U-Net 0.4721 ± 0.0162 | por fold [0.49, 0.4583, 0.4681] Guardado oof/sr_edsr30_s1.npz 
+08:30 COLA_ENC_sr_edsr30_s1_TERMINADA
+08:30 l1 toma: EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_le3_s1
+08:30 inicia sr_le3_s1
+08:48 fin sr_le3_s1: F1: base (gfs) -0.1023 -> + U-Net 0.4780 | por semilla [0.478] | RMSE [9.586, 0.928, 1.57, 1.408] | curva [(5, -0.0453), (10, 0.1358), (15, 0.3375), (20, 0.4412), (25, 0.478)] | 310s F2: base (gfs) -0.1232 -> + U-Net 0.4710 | por semilla [0.471] | RMSE [9.46, 0.956, 1.613, 1.415] | curva [(5, -0.0397), (10, 0.2173), (15, 0.4078), (20, 0.465), (25, 0.471)] | 364s F3: base (gfs) -0.1325 -> + U-Net 0.4724 | por semilla [0.4724] | RMSE [9.262, 0.904, 1.585, 1.494] | curva [(5, -0.0274), (10, 0.2636), (15, 0.4207), (20, 0.4645), (25, 0.4724)] | 416s CV base -0.1193 -> + U-Net 0.4738 ± 0.0037 | por fold [0.478, 0.471, 0.4724] Guardado oof/sr_le3_s1.npz 
+08:48 COLA_ENC_sr_le3_s1_TERMINADA
+08:48 l1 toma: EPOCAS=30 bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 4 sr_edsr30_s4
+08:48 inicia sr_edsr30_s4
+09:10 fin sr_edsr30_s4: F1: base (gfs) -0.1023 -> + U-Net 0.4923 | por semilla [0.4923] | RMSE [9.533, 0.878, 1.539, 1.367] | curva [(5, -0.0475), (10, 0.1246), (15, 0.3295), (20, 0.4418), (25, 0.4835), (30, 0.4923)] | 368s F2: base (gfs) -0.1232 -> + U-Net 0.4724 | por semilla [0.4724] | RMSE [9.37, 0.922, 1.633, 1.429] | curva [(5, -0.0306), (10, 0.2173), (15, 0.4035), (20, 0.4668), (25, 0.4782), (30, 0.4724)] | 433s F3: base (gfs) -0.1325 -> + U-Net 0.4688 | por semilla [0.4688] | RMSE [9.829, 0.877, 1.591, 1.5] | curva [(5, -0.0337), (10, 0.2422), (15, 0.409), (20, 0.4593), (25, 0.4702), (30, 0.4688)] | 493s CV base -0.1193 -> + U-Net 0.4778 ± 0.0126 | por fold [0.4923, 0.4724, 0.4688] Guardado oof/sr_edsr30_s4.npz 
+09:10 COLA_ENC_sr_edsr30_s4_TERMINADA
+09:10 l1 toma: EPOCAS=30 bash experiments/colas/cola_enc.sh "--sr edsr" final 3 sr_edsr30_fin_s3
+09:10 inicia sr_edsr30_fin_s3
+09:19 fin sr_edsr30_fin_s3: Guardado oof/sr_edsr30_fin_s3_test.npz 
+09:19 COLA_ENC_sr_edsr30_fin_s3_TERMINADA
+09:19 l1 toma: bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 7 sr_edsr_s7
+09:19 inicia sr_edsr_s7
+09:38 fin sr_edsr_s7: F1: base (gfs) -0.1023 -> + U-Net 0.4811 | por semilla [0.4811] | RMSE [9.674, 0.91, 1.564, 1.398] | curva [(5, -0.0403), (10, 0.1496), (15, 0.3443), (20, 0.4469), (25, 0.4811)] | 309s F2: base (gfs) -0.1232 -> + U-Net 0.4525 | por semilla [0.4525] | RMSE [9.824, 1.022, 1.631, 1.459] | curva [(5, -0.042), (10, 0.2104), (15, 0.3766), (20, 0.439), (25, 0.4525)] | 363s F3: base (gfs) -0.1325 -> + U-Net 0.4714 | por semilla [0.4714] | RMSE [9.562, 0.891, 1.58, 1.495] | curva [(5, -0.0115), (10, 0.2847), (15, 0.4258), (20, 0.4644), (25, 0.4714)] | 414s CV base -0.1193 -> + U-Net 0.4683 ± 0.0145 | por fold [0.4811, 0.4525, 0.4714] Guardado oof/sr_edsr_s7.npz 
+09:38 COLA_ENC_sr_edsr_s7_TERMINADA
+09:38 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_le330_s0
+09:38 inicia sr_le330_s0
+09:59 fin sr_le330_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4952 | por semilla [0.4952] | RMSE [9.404, 0.86, 1.544, 1.367] | curva [(5, -0.0479), (10, 0.1283), (15, 0.3431), (20, 0.4515), (25, 0.4884), (30, 0.4952)] | 372s F2: base (gfs) -0.1232 -> + U-Net 0.4700 | por semilla [0.47] | RMSE [9.525, 0.937, 1.615, 1.435] | curva [(5, -0.0408), (10, 0.2061), (15, 0.4029), (20, 0.4662), (25, 0.4755), (30, 0.47)] | 436s F3: base (gfs) -0.1325 -> + U-Net 0.4736 | por semilla [0.4736] | RMSE [9.441, 0.876, 1.585, 1.497] | curva [(5, -0.0338), (10, 0.2501), (15, 0.4191), (20, 0.466), (25, 0.475), (30, 0.4736)] | 500s CV base -0.1193 -> + U-Net 0.4796 ± 0.0137 | por fold [0.4952, 0.47, 0.4736] Guardado oof/sr_le330_s0.npz 
+09:59 COLA_ENC_sr_le330_s0_TERMINADA
+09:59 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le330_s2
+09:59 inicia sr_le330_s2
+10:21 fin sr_le330_s2: F1: base (gfs) -0.1023 -> + U-Net 0.4955 | por semilla [0.4955] | RMSE [9.153, 0.877, 1.527, 1.382] | curva [(5, -0.0438), (10, 0.1441), (15, 0.3478), (20, 0.453), (25, 0.489), (30, 0.4955)] | 373s F2: base (gfs) -0.1232 -> + U-Net 0.4657 | por semilla [0.4657] | RMSE [9.704, 0.952, 1.625, 1.433] | curva [(5, -0.0444), (10, 0.2089), (15, 0.3956), (20, 0.4577), (25, 0.4698), (30, 0.4657)] | 437s F3: base (gfs) -0.1325 -> + U-Net 0.4738 | por semilla [0.4738] | RMSE [9.742, 0.874, 1.576, 1.48] | curva [(5, -0.0413), (10, 0.2638), (15, 0.4186), (20, 0.464), (25, 0.4744), (30, 0.4738)] | 499s CV base -0.1193 -> + U-Net 0.4783 ± 0.0154 | por fold [0.4955, 0.4657, 0.4738] Guardado oof/sr_le330_s2.npz 
+10:21 COLA_ENC_sr_le330_s2_TERMINADA
+10:21 l1 toma: EXTRA="--sin-preentreno --sr-bloques 32" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_p32_s2
+10:21 inicia sr_p32_s2
+10:54 fin sr_p32_s2: F1: base (gfs) -0.1023 -> + U-Net 0.4868 | por semilla [0.4868] | RMSE [9.47, 0.909, 1.552, 1.378] | curva [(5, -0.0345), (10, 0.1394), (15, 0.3391), (20, 0.4494), (25, 0.4868)] | 551s F2: base (gfs) -0.1232 -> + U-Net 0.4626 | por semilla [0.4626] | RMSE [9.857, 0.949, 1.642, 1.437] | curva [(5, -0.0191), (10, 0.2205), (15, 0.4016), (20, 0.4594), (25, 0.4626)] | 653s F3: base (gfs) -0.1325 -> + U-Net 0.4732 | por semilla [0.4732] | RMSE [9.628, 0.878, 1.587, 1.482] | curva [(5, -0.0114), (10, 0.2603), (15, 0.4154), (20, 0.4647), (25, 0.4732)] | 749s CV base -0.1193 -> + U-Net 0.4742 ± 0.0121 | por fold [0.4868, 0.4626, 0.4732] Guardado oof/sr_p32_s2.npz 
+10:54 COLA_ENC_sr_p32_s2_TERMINADA
+10:54 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" final 0 sr_le330_fin_s0
+10:54 inicia sr_le330_fin_s0
+11:04 fin sr_le330_fin_s0: Guardado oof/sr_le330_fin_s0_test.npz 
+11:04 COLA_ENC_sr_le330_fin_s0_TERMINADA
+11:04 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" final 1 sr_le330_fin_s1
+11:04 inicia sr_le330_fin_s1
+11:13 fin sr_le330_fin_s1: Guardado oof/sr_le330_fin_s1_test.npz 
+11:13 COLA_ENC_sr_le330_fin_s1_TERMINADA
+11:13 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" final 4 sr_le330_fin_s4
+11:13 inicia sr_le330_fin_s4
+11:23 fin sr_le330_fin_s4: Guardado oof/sr_le330_fin_s4_test.npz 
+11:23 COLA_ENC_sr_le330_fin_s4_TERMINADA
+11:23 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 1 sr_le130_s1
+11:23 inicia sr_le130_s1
+11:45 fin sr_le130_s1: F1: base (gfs) -0.1023 -> + U-Net 0.4753 | por semilla [0.4753] | RMSE [9.886, 0.923, 1.58, 1.404] | curva [(5, -0.0479), (10, 0.1157), (15, 0.303), (20, 0.4138), (25, 0.4597), (30, 0.4753)] | 374s F2: base (gfs) -0.1232 -> + U-Net 0.4628 | por semilla [0.4628] | RMSE [9.848, 0.959, 1.634, 1.432] | curva [(5, -0.0448), (10, 0.1772), (15, 0.3743), (20, 0.4492), (25, 0.4646), (30, 0.4628)] | 440s F3: base (gfs) -0.1325 -> + U-Net 0.4659 | por semilla [0.4659] | RMSE [9.612, 0.901, 1.602, 1.509] | curva [(5, -0.044), (10, 0.208), (15, 0.3853), (20, 0.4451), (25, 0.4625), (30, 0.4659)] | 501s CV base -0.1193 -> + U-Net 0.4680 ± 0.0065 | por fold [0.4753, 0.4628, 0.4659] Guardado oof/sr_le130_s1.npz 
+11:45 COLA_ENC_sr_le130_s1_TERMINADA
+11:45 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le130_s2
+11:45 inicia sr_le130_s2
+12:07 fin sr_le130_s2: F1: base (gfs) -0.1023 -> + U-Net 0.4856 | por semilla [0.4856] | RMSE [9.555, 0.889, 1.553, 1.4] | curva [(5, -0.0436), (10, 0.1196), (15, 0.3148), (20, 0.4292), (25, 0.4735), (30, 0.4856)] | 374s F2: base (gfs) -0.1232 -> + U-Net 0.4711 | por semilla [0.4711] | RMSE [9.424, 0.94, 1.611, 1.435] | curva [(5, -0.0413), (10, 0.1842), (15, 0.3787), (20, 0.4529), (25, 0.4705), (30, 0.4711)] | 440s F3: base (gfs) -0.1325 -> + U-Net 0.4682 | por semilla [0.4682] | RMSE [9.626, 0.89, 1.592, 1.508] | curva [(5, -0.0326), (10, 0.227), (15, 0.3923), (20, 0.4482), (25, 0.4648), (30, 0.4682)] | 501s CV base -0.1193 -> + U-Net 0.4750 ± 0.0093 | por fold [0.4856, 0.4711, 0.4682] Guardado oof/sr_le130_s2.npz 
+12:07 COLA_ENC_sr_le130_s2_TERMINADA
+12:07 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3 --drop 0.1" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_le330d1_s0
+12:07 inicia sr_le330d1_s0
+12:29 fin sr_le330d1_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4902 | por semilla [0.4902] | RMSE [9.407, 0.869, 1.549, 1.397] | curva [(5, -0.0478), (10, 0.1304), (15, 0.3352), (20, 0.4432), (25, 0.483), (30, 0.4902)] | 374s F2: base (gfs) -0.1232 -> + U-Net 0.4735 | por semilla [0.4735] | RMSE [9.399, 0.935, 1.605, 1.426] | curva [(5, -0.0447), (10, 0.1952), (15, 0.3962), (20, 0.4671), (25, 0.4791), (30, 0.4735)] | 438s F3: base (gfs) -0.1325 -> + U-Net 0.4779 | por semilla [0.4779] | RMSE [9.461, 0.866, 1.568, 1.483] | curva [(5, -0.0355), (10, 0.2365), (15, 0.4131), (20, 0.4675), (25, 0.4789), (30, 0.4779)] | 500s CV base -0.1193 -> + U-Net 0.4806 ± 0.0087 | por fold [0.4902, 0.4735, 0.4779] Guardado oof/sr_le330d1_s0.npz 
+12:29 COLA_ENC_sr_le330d1_s0_TERMINADA
+12:29 l1 toma: EPOCAS=40 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 3 sr_le340_s3
+12:29 inicia sr_le340_s3
+12:58 fin sr_le340_s3: F1: base (gfs) -0.1023 -> + U-Net 0.4904 | por semilla [0.4904] | RMSE [9.274, 0.851, 1.558, 1.418] | curva [(5, -0.0485), (10, 0.1295), (15, 0.3341), (20, 0.4438), (25, 0.486), (30, 0.497), (35, 0.49 F2: base (gfs) -0.1232 -> + U-Net 0.4529 | por semilla [0.4529] | RMSE [9.789, 0.944, 1.681, 1.498] | curva [(5, -0.0419), (10, 0.1993), (15, 0.3965), (20, 0.4655), (25, 0.4779), (30, 0.4722), (35, 0. F3: base (gfs) -0.1325 -> + U-Net 0.4636 | por semilla [0.4636] | RMSE [9.761, 0.899, 1.609, 1.513] | curva [(5, -0.0383), (10, 0.2475), (15, 0.4184), (20, 0.4643), (25, 0.4733), (30, 0.4726), (35, 0. CV base -0.1193 -> + U-Net 0.4689 ± 0.0193 | por fold [0.4904, 0.4529, 0.4636] Guardado oof/sr_le340_s3.npz 
+12:58 COLA_ENC_sr_le340_s3_TERMINADA
+12:58 l1 toma: EPOCAS=40 EXTRA="--lr-enc 0.3" bash experiments/colas/cola_enc.sh "--sr edsr" final 4 sr_le340_fin_s4
+12:58 inicia sr_le340_fin_s4
+13:11 fin sr_le340_fin_s4: Guardado oof/sr_le340_fin_s4_test.npz 
+13:11 COLA_ENC_sr_le340_fin_s4_TERMINADA
+13:11 l1 toma: EXTRA="--vida-media 60" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 1 rn18rec_s1
+13:11 inicia rn18rec_s1
+13:25 fin rn18rec_s1: F1: base (gfs) -0.1023 -> + U-Net 0.4993 | por semilla [0.4993] | RMSE [9.578, 0.827, 1.521, 1.37] | curva [(5, 0.1354), (10, 0.3347), (15, 0.4448), (20, 0.4908), (25, 0.4993)] | 240s F2: base (gfs) -0.1232 -> + U-Net 0.4807 | por semilla [0.4807] | RMSE [8.958, 0.913, 1.605, 1.425] | curva [(5, 0.1708), (10, 0.3836), (15, 0.4705), (20, 0.4873), (25, 0.4807)] | 282s F3: base (gfs) -0.1325 -> + U-Net 0.4732 | por semilla [0.4732] | RMSE [8.981, 0.867, 1.614, 1.525] | curva [(5, 0.2073), (10, 0.4067), (15, 0.4704), (20, 0.481), (25, 0.4732)] | 326s CV base -0.1193 -> + U-Net 0.4844 ± 0.0134 | por fold [0.4993, 0.4807, 0.4732] Guardado oof/rn18rec_s1.npz 
+13:25 COLA_RN_rn18rec_s1_TERMINADA
+13:25 l1 toma: EXTRA="--rn-dec fpn" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 2 rn34fpn_s2
+13:25 inicia rn34fpn_s2
+13:48 fin rn34fpn_s2: F1: base (gfs) -0.1023 -> + U-Net 0.4778 | por semilla [0.4778] | RMSE [10.111, 0.849, 1.583, 1.435] | curva [(5, 0.1327), (10, 0.3397), (15, 0.4439), (20, 0.4779), (25, 0.4778)] | 379s F2: base (gfs) -0.1232 -> + U-Net 0.4721 | por semilla [0.4721] | RMSE [9.485, 0.917, 1.633, 1.427] | curva [(5, 0.1751), (10, 0.3862), (15, 0.4656), (20, 0.479), (25, 0.4721)] | 448s F3: base (gfs) -0.1325 -> + U-Net 0.4732 | por semilla [0.4732] | RMSE [9.331, 0.866, 1.583, 1.521] | curva [(5, 0.1959), (10, 0.3991), (15, 0.4677), (20, 0.4796), (25, 0.4732)] | 516s CV base -0.1193 -> + U-Net 0.4744 ± 0.0030 | por fold [0.4778, 0.4721, 0.4732] Guardado oof/rn34fpn_s2.npz 
+13:48 COLA_RN_rn34fpn_s2_TERMINADA
+13:48 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3 --wd 0.01" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_le330w1_s0
+13:48 inicia sr_le330w1_s0
+14:10 fin sr_le330w1_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4943 | por semilla [0.4943] | RMSE [9.276, 0.864, 1.549, 1.379] | curva [(5, -0.048), (10, 0.1234), (15, 0.3343), (20, 0.4457), (25, 0.4858), (30, 0.4943)] | 375s F2: base (gfs) -0.1232 -> + U-Net 0.4662 | por semilla [0.4662] | RMSE [9.798, 0.94, 1.619, 1.438] | curva [(5, -0.0442), (10, 0.1903), (15, 0.3932), (20, 0.4627), (25, 0.4724), (30, 0.4662)] | 441s F3: base (gfs) -0.1325 -> + U-Net 0.4728 | por semilla [0.4728] | RMSE [9.54, 0.88, 1.579, 1.496] | curva [(5, -0.0325), (10, 0.2497), (15, 0.4162), (20, 0.4652), (25, 0.4747), (30, 0.4728)] | 506s CV base -0.1193 -> + U-Net 0.4778 ± 0.0147 | por fold [0.4943, 0.4662, 0.4728] Guardado oof/sr_le330w1_s0.npz 
+14:10 COLA_ENC_sr_le330w1_s0_TERMINADA
+14:10 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3 --gfs17 0" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_le330g0_s0
+14:10 inicia sr_le330g0_s0
+14:31 fin sr_le330g0_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4767 | por semilla [0.4767] | RMSE [9.865, 0.906, 1.591, 1.401] | curva [(5, -0.0499), (10, 0.1111), (15, 0.3122), (20, 0.4241), (25, 0.4661), (30, 0.4767)] | 358s F2: base (gfs) -0.1232 -> + U-Net 0.4730 | por semilla [0.473] | RMSE [9.389, 0.924, 1.617, 1.434] | curva [(5, -0.0441), (10, 0.1976), (15, 0.3928), (20, 0.4617), (25, 0.4759), (30, 0.473)] | 422s F3: base (gfs) -0.1325 -> + U-Net 0.4637 | por semilla [0.4637] | RMSE [9.673, 0.89, 1.625, 1.516] | curva [(5, -0.0321), (10, 0.2453), (15, 0.4092), (20, 0.4558), (25, 0.465), (30, 0.4637)] | 480s CV base -0.1193 -> + U-Net 0.4711 ± 0.0067 | por fold [0.4767, 0.473, 0.4637] Guardado oof/sr_le330g0_s0.npz 
+14:31 COLA_ENC_sr_le330g0_s0_TERMINADA
+14:31 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3 --gfs17 0" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le330g0_s2
+14:31 inicia sr_le330g0_s2
+14:52 fin sr_le330g0_s2: F1: base (gfs) -0.1023 -> + U-Net 0.4830 | por semilla [0.483] | RMSE [9.697, 0.888, 1.573, 1.395] | curva [(5, -0.0439), (10, 0.1443), (15, 0.3419), (20, 0.4406), (25, 0.4758), (30, 0.483)] | 360s F2: base (gfs) -0.1232 -> + U-Net 0.4720 | por semilla [0.472] | RMSE [9.512, 0.936, 1.611, 1.424] | curva [(5, -0.0364), (10, 0.2085), (15, 0.3938), (20, 0.4603), (25, 0.4747), (30, 0.472)] | 422s F3: base (gfs) -0.1325 -> + U-Net 0.4626 | por semilla [0.4626] | RMSE [9.826, 0.894, 1.627, 1.506] | curva [(5, -0.033), (10, 0.2569), (15, 0.4139), (20, 0.457), (25, 0.4647), (30, 0.4626)] | 480s CV base -0.1193 -> + U-Net 0.4725 ± 0.0102 | por fold [0.483, 0.472, 0.4626] Guardado oof/sr_le330g0_s2.npz 
+14:52 COLA_ENC_sr_le330g0_s2_TERMINADA
+14:52 l1 toma: EXTRA="--rn-escala 3" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34x3_s0
+14:53 inicia rn34x3_s0
+15:21 fin rn34x3_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4906 | por semilla [0.4906] | RMSE [9.532, 0.841, 1.55, 1.409] | curva [(5, 0.13), (10, 0.3209), (15, 0.4314), (20, 0.4828), (25, 0.4906)] | 479s F2: base (gfs) -0.1232 -> + U-Net 0.4759 | por semilla [0.4759] | RMSE [9.185, 0.945, 1.605, 1.414] | curva [(5, 0.1627), (10, 0.3718), (15, 0.4596), (20, 0.4803), (25, 0.4759)] | 568s F3: base (gfs) -0.1325 -> + U-Net 0.4712 | por semilla [0.4712] | RMSE [9.484, 0.86, 1.6, 1.518] | curva [(5, 0.1881), (10, 0.3883), (15, 0.4601), (20, 0.4751), (25, 0.4712)] | 660s CV base -0.1193 -> + U-Net 0.4792 ± 0.0102 | por fold [0.4906, 0.4759, 0.4712] Guardado oof/rn34x3_s0.npz 
+15:21 COLA_RN_rn34x3_s0_TERMINADA
+15:21 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3 --feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 3 sr_le330dem_s3
+15:21 inicia sr_le330dem_s3
+15:44 fin sr_le330dem_s3: F1: base (gfs) -0.1023 -> + U-Net 0.5021 | por semilla [0.5021] | RMSE [8.97, 0.84, 1.534, 1.374] | curva [(5, 0.0184), (10, 0.2239), (15, 0.3905), (20, 0.4732), (25, 0.5003), (30, 0.5021)] | 391s F2: base (gfs) -0.1232 -> + U-Net 0.4655 | por semilla [0.4655] | RMSE [9.612, 0.933, 1.626, 1.46] | curva [(5, 0.0384), (10, 0.2845), (15, 0.4312), (20, 0.4735), (25, 0.4747), (30, 0.4655)] | 466s F3: base (gfs) -0.1325 -> + U-Net 0.4729 | por semilla [0.4729] | RMSE [9.488, 0.853, 1.602, 1.51] | curva [(5, 0.059), (10, 0.3131), (15, 0.438), (20, 0.4722), (25, 0.4767), (30, 0.4729)] | 527s CV base -0.1193 -> + U-Net 0.4802 ± 0.0193 | por fold [0.5021, 0.4655, 0.4729] Guardado oof/sr_le330dem_s3.npz 
+15:44 COLA_ENC_sr_le330dem_s3_TERMINADA
+15:44 l1 toma: EPOCAS=30 EXTRA="--lr-enc 0.3 --feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" final 3 sr_le330dem_fin_s3
+15:44 inicia sr_le330dem_fin_s3
+15:54 fin sr_le330dem_fin_s3: Guardado oof/sr_le330dem_fin_s3_test.npz 
+15:54 COLA_ENC_sr_le330dem_fin_s3_TERMINADA
+15:54 l1 toma: EPOCAS=30 EXTRA="--feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 0 sr_edsr30dem_s0
+15:54 inicia sr_edsr30dem_s0
+16:17 fin sr_edsr30dem_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4969 | por semilla [0.4969] | RMSE [9.419, 0.835, 1.536, 1.384] | curva [(5, 0.0189), (10, 0.224), (15, 0.3833), (20, 0.4647), (25, 0.4942), (30, 0.4969)] | 380s F2: base (gfs) -0.1232 -> + U-Net 0.4615 | por semilla [0.4615] | RMSE [9.532, 0.968, 1.626, 1.465] | curva [(5, 0.034), (10, 0.2744), (15, 0.4154), (20, 0.461), (25, 0.4675), (30, 0.4615)] | 454s F3: base (gfs) -0.1325 -> + U-Net 0.4752 | por semilla [0.4752] | RMSE [9.43, 0.854, 1.59, 1.504] | curva [(5, 0.0605), (10, 0.3067), (15, 0.4306), (20, 0.4709), (25, 0.4788), (30, 0.4752)] | 515s CV base -0.1193 -> + U-Net 0.4779 ± 0.0179 | por fold [0.4969, 0.4615, 0.4752] Guardado oof/sr_edsr30dem_s0.npz 
+16:17 COLA_ENC_sr_edsr30dem_s0_TERMINADA
+16:17 l1 toma: EPOCAS=40 EXTRA="--lr-enc 0.3 --feats gfs_ventana,dem,hora" bash experiments/colas/cola_enc.sh "--sr edsr" F1,F2,F3 2 sr_le340dem_s2
+16:17 inicia sr_le340dem_s2
+16:47 fin sr_le340dem_s2: F1: base (gfs) -0.1023 -> + U-Net 0.4858 | por semilla [0.4858] | RMSE [9.324, 0.857, 1.571, 1.435] | curva [(5, 0.004), (10, 0.2042), (15, 0.373), (20, 0.4631), (25, 0.4956), (30, 0.5003), (35, 0.494 F2: base (gfs) -0.1232 -> + U-Net 0.4601 | por semilla [0.4601] | RMSE [9.645, 0.924, 1.68, 1.471] | curva [(5, 0.0219), (10, 0.276), (15, 0.4289), (20, 0.4796), (25, 0.486), (30, 0.4785), (35, 0.4683 F3: base (gfs) -0.1325 -> + U-Net 0.4635 | por semilla [0.4635] | RMSE [9.581, 0.869, 1.637, 1.537] | curva [(5, 0.0459), (10, 0.3044), (15, 0.436), (20, 0.4736), (25, 0.4798), (30, 0.4763), (35, 0.46 CV base -0.1193 -> + U-Net 0.4698 ± 0.0140 | por fold [0.4858, 0.4601, 0.4635] Guardado oof/sr_le340dem_s2.npz 
+16:47 COLA_ENC_sr_le340dem_s2_TERMINADA
+16:47 l1 toma: EXTRA="--lc 4" bash experiments/colas/cola_rn.sh 18 F1,F2,F3 0 rn18lc_s0
+16:47 inicia rn18lc_s0
+17:02 fin rn18lc_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4856 | por semilla [0.4856] | RMSE [9.625, 0.858, 1.572, 1.411] | curva [(5, 0.1668), (10, 0.3467), (15, 0.4405), (20, 0.4787), (25, 0.4856)] | 257s F2: base (gfs) -0.1232 -> + U-Net 0.4639 | por semilla [0.4639] | RMSE [9.599, 0.922, 1.66, 1.46] | curva [(5, 0.2229), (10, 0.4027), (15, 0.4639), (20, 0.472), (25, 0.4639)] | 304s F3: base (gfs) -0.1325 -> + U-Net 0.4668 | por semilla [0.4668] | RMSE [9.07, 0.879, 1.622, 1.552] | curva [(5, 0.2343), (10, 0.4081), (15, 0.4601), (20, 0.4707), (25, 0.4668)] | 346s CV base -0.1193 -> + U-Net 0.4721 ± 0.0118 | por fold [0.4856, 0.4639, 0.4668] Guardado oof/rn18lc_s0.npz 
+17:02 COLA_RN_rn18lc_s0_TERMINADA
+17:02 l1 toma: EXTRA="--ajuste-fino 30,3,2e-4" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 0 rn34af_s0
+17:02 inicia rn34af_s0
+17:21 fin rn34af_s0: F1: base (gfs) -0.1023 -> + U-Net 0.4907 | por semilla [0.4907] | RMSE [9.705, 0.842, 1.527, 1.413] | curva [(5, 0.1324), (10, 0.3302), (15, 0.4361), (20, 0.4829), (25, 0.4913), ('af3', 0.4907)] | 325 F2: base (gfs) -0.1232 -> + U-Net 0.4713 | por semilla [0.4713] | RMSE [9.271, 0.931, 1.631, 1.439] | curva [(5, 0.1682), (10, 0.3789), (15, 0.4625), (20, 0.4806), (25, 0.4733), ('af3', 0.4713)] | 376 F3: base (gfs) -0.1325 -> + U-Net 0.4700 | por semilla [0.47] | RMSE [9.337, 0.867, 1.615, 1.523] | curva [(5, 0.1915), (10, 0.3945), (15, 0.4641), (20, 0.4779), (25, 0.4714), ('af3', 0.47)] | 420s CV base -0.1193 -> + U-Net 0.4773 ± 0.0116 | por fold [0.4907, 0.4713, 0.47] Guardado oof/rn34af_s0.npz 
+17:21 COLA_RN_rn34af_s0_TERMINADA
+17:21 l1 toma: EXTRA="--drop 0.1" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34d1_s1
+17:21 inicia rn34d1_s1
+17:39 fin rn34d1_s1: F1: base (gfs) -0.1023 -> + U-Net 0.4905 | por semilla [0.4905] | RMSE [9.812, 0.844, 1.543, 1.39] | curva [(5, 0.1296), (10, 0.3293), (15, 0.4388), (20, 0.4828), (25, 0.4905)] | 302s F2: base (gfs) -0.1232 -> + U-Net 0.4754 | por semilla [0.4754] | RMSE [9.258, 0.927, 1.621, 1.418] | curva [(5, 0.1703), (10, 0.3847), (15, 0.4639), (20, 0.4813), (25, 0.4754)] | 354s F3: base (gfs) -0.1325 -> + U-Net 0.4709 | por semilla [0.4709] | RMSE [9.127, 0.869, 1.608, 1.535] | curva [(5, 0.1962), (10, 0.3988), (15, 0.4663), (20, 0.4777), (25, 0.4709)] | 407s CV base -0.1193 -> + U-Net 0.4789 ± 0.0103 | por fold [0.4905, 0.4754, 0.4709] Guardado oof/rn34d1_s1.npz 
+17:39 COLA_RN_rn34d1_s1_TERMINADA
+17:39 l1 toma: EXTRA="--lote 8" bash experiments/colas/cola_rn.sh 34 F1,F2,F3 1 rn34b8_s1
+17:39 inicia rn34b8_s1
+18:05 fin rn34b8_s1: F1: base (gfs) -0.1023 -> + U-Net 0.4799 | por semilla [0.4799] | RMSE [9.619, 0.847, 1.592, 1.455] | curva [(5, 0.2935), (10, 0.4593), (15, 0.4961), (20, 0.4935), (25, 0.4799)] | 440s F2: base (gfs) -0.1232 -> + U-Net 0.4561 | por semilla [0.4561] | RMSE [9.926, 0.954, 1.653, 1.471] | curva [(5, 0.3394), (10, 0.4691), (15, 0.4783), (20, 0.4669), (25, 0.4561)] | 524s F3: base (gfs) -0.1325 -> + U-Net 0.4541 | por semilla [0.4541] | RMSE [9.559, 0.887, 1.65, 1.588] | curva [(5, 0.3578), (10, 0.4639), (15, 0.4736), (20, 0.4655), (25, 0.4541)] | 592s CV base -0.1193 -> + U-Net 0.4633 ± 0.0143 | por fold [0.4799, 0.4561, 0.4541] Guardado oof/rn34b8_s1.npz 
+18:05 COLA_RN_rn34b8_s1_TERMINADA

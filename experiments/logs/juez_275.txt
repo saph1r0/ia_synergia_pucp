@@ -1,0 +1,6 @@
+oof/sr_edsr_8s.npz semillas [0, 1, 2, 3, 4, 5, 6, 7] 343 horas
+F1 U-Net 0.4783 F2 U-Net 0.4632 F3 U-Net 0.4661 
+F1 U-Net 0.4811 F2 U-Net 0.4631 F3 U-Net 0.4764 
+F1 U-Net 0.4811 F2 U-Net 0.4525 F3 U-Net 0.4714 
+juez (sr_edsr=oof/sr_edsr_8s.npz,oof/sr_edsr_8s.npz) encima del #37: alfa   horas [3]: Δ F1 +0.01076  Δ F2 +0.01134  Δ F3 +0.00605 | 46 días Δ +0.009428 IC90 [+0.0080, +0.0106] P(Δ>0) 1.00 -> PASA | 00 UTC 0.8971→0.9123; 03 UTC 0.5288→0.5452
+09:42 275 listo

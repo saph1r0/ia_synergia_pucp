@@ -1,0 +1,5 @@
+oof/sr_edsr40_5s.npz semillas [0, 1, 2, 3, 4] 343 horas
+F1 U-Net 0.4987 F2 U-Net 0.4426 F3 U-Net 0.4716 
+F1 U-Net 0.4850 F2 U-Net 0.4442 F3 U-Net 0.4650 
+juez (sr_edsr40=oof/sr_edsr40_5s.npz,oof/sr_edsr40_5s.npz) encima del #41: alfa   horas [3]: Δ F1 +0.01330  Δ F2 +0.01072  Δ F3 +0.00683 | 46 días Δ +0.010274 IC90 [+0.0087, +0.0116] P(Δ>0) 1.00 -> PASA | 00 UTC 0.8971→0.9123; 03 UTC 0.5288→0.5462
+08:05 282 listo

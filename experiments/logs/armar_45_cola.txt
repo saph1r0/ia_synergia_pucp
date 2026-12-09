@@ -1,0 +1,10 @@
+oof/sr_le330dem_5s.npz semillas [0, 1, 2, 3, 4] 343 horas
+oof/sr_le330dem_fin_test.npz semillas 5 | partes ['oof/sr_le330dem_fin_s0_test.npz:1', 'oof/sr_le330dem_fin_s1_test.npz:1', 'oof/sr_le330dem_fin_s2_test.npz:1', 'oof/sr_le330dem_fin_s3_test.npz:1', 'oof/sr_le330dem_fin_s4_test.npz:1']
+F1 U-Net 0.5021 F2 U-Net 0.4655 F3 U-Net 0.4729 
+F1 U-Net 0.4941 F2 U-Net 0.4703 F3 U-Net 0.4775 
+juez (sr_le330dem=oof/sr_le330dem_5s.npz,oof/sr_le330dem_5s.npz) encima del #44: alfa   horas [3]: Δ F1 +0.01398  Δ F2 +0.01250  Δ F3 +0.00754 | 46 días Δ +0.011351 IC90 [+0.0097, +0.0127] P(Δ>0) 1.00 -> PASA | 00 UTC 0.8971→0.9123; 03 UTC 0.5288→0.5469
+V λ -0.034 RMS del cambio 0.04753333834283063
+Guardado submissions/sub_45.csv
+sub_45 SANIDAD OK | filas 646800 | RMS de la diferencia con sub_44: {'RH': 0.0174, 'T': 0.026, 'U': 0.0505, 'V': 0.0647}
+peso de sr_le330dem: {'RH': 0.009, 'T': 0.127, 'U': 0.159, 'V': 0.232}
+ARMAR_sub_45_TERMINADO

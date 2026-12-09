@@ -36,3 +36,11 @@ models/*
 
 # macOS
 .DS_Store
+
+# Frontend: dependencias y compilado (se regeneran con npm install / npm run build)
+node_modules/
+front/dist/
+
+# Marcadores del despachador de tareas (experiments/colas/despachador.sh)
+experiments/colas/.parar
+experiments/colas/.cerrojo/

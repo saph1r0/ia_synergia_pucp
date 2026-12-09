@@ -1,0 +1,10 @@
+oof/sr_edsr30_5s.npz semillas [0, 1, 2, 3, 4] 343 horas
+oof/sr_edsr30_fin_test.npz semillas 5 | partes ['oof/sr_edsr30_fin_s0_test.npz:1', 'oof/sr_edsr30_fin_s1_test.npz:1', 'oof/sr_edsr30_fin_s2_test.npz:1', 'oof/sr_edsr30_fin_s3_test.npz:1', 'oof/sr_edsr30_fin_s4_test.npz:1']
+F1 U-Net 0.4976 F2 U-Net 0.4624 F3 U-Net 0.4750 
+F1 U-Net 0.4923 F2 U-Net 0.4724 F3 U-Net 0.4688 
+juez (sr_edsr30=oof/sr_edsr30_5s.npz,oof/sr_edsr30_5s.npz) encima del #41: alfa   horas [3]: Δ F1 +0.01199  Δ F2 +0.01163  Δ F3 +0.00641 | 46 días Δ +0.010036 IC90 [+0.0084, +0.0113] P(Δ>0) 1.00 -> PASA | 00 UTC 0.8971→0.9123; 03 UTC 0.5288→0.5458
+V λ -0.034 RMS del cambio 0.047388688754311084
+Guardado submissions/sub_42.csv
+sub_42 SANIDAD OK | filas 646800 | RMS de la diferencia con el #41: {'RH': 0.0, 'T': 0.0361, 'U': 0.0633, 'V': 0.0633}
+pesos EDSR: {'RH': (0.0, 0.0), 'T': (0.0, 0.146), 'U': (0.0, 0.224), 'V': (0.021, 0.265)}
+ARMAR42_TERMINADO
