@@ -9,7 +9,8 @@ train/
 supabase/
 tests/
 models/*
-!models/f_t3c_s*.pt
+!models/f_rht_s*.pt
+!models/f_vesp_s*.pt
 !models/t3c_contexto.npz
 app/salidas/
 !app/salidas/aviso_2024-07-15.json
