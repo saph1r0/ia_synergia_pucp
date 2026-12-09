@@ -1,6 +1,6 @@
 # Documentos del proyecto
 
-Índice de todo lo que no es código. Los archivos de la raíz (`README.md`, `REPORTE_PRODUCTO.md`, `CLAUDE.md`) se quedan fuera a propósito.
+Índice de todo lo que no es código. Los archivos de la raíz (`README.md`, `REPORTE_PRODUCTO.md`) se quedan fuera a propósito.
 
 | Carpeta | Qué hay | Cuándo abrirla |
 |---|---|---|
