@@ -55,6 +55,9 @@ El resultado final lo decide el **privado** (~70 % restante), así que las difer
 
 | 43 | **#42 + EDSR con el cuerpo a 0.3 × lr y 30 épocas** (it. 288; 5 semillas; `experiments/colas/armar_mas.sh`). Juez 46 días +0.000523 sobre el #42, mejora F1, F2 y F3. Cambia T, U y V | **0.52437** | **+0.00035 sobre el #42 (+0.00062 sobre el #37): nuevo mejor** |
 
+| 44 | **#43 + EDSR con el cuerpo a 0.3 × lr y 40 épocas** (it. 289; 5 semillas; `experiments/colas/armar_mas.sh`). Juez 46 días +0.000457 sobre el #43, mejora F1, F2 y F3 | **0.52455** | **+0.00018 sobre el #43: mejor LB público** |
+| 45 | **#44 + EDSR con relieve (DEM) como entrada** (it. 298; 5 semillas). Juez 46 días +0.000335 sobre el #44, mejora F1, F2 y F3; el mejor en validación (cribado del ensamble 0.5198 · 0.5059) | 0.52450 | ≈ (−0.00005 frente al #44: ruido) |
+
 ## Dónde está el detalle
 
 - `docs/modelo/registor.md`: registro cronológico de cada experimento y submission, con la regla de aceptación escrita antes de correr.
