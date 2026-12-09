@@ -1,4 +1,0 @@
-interface:
-  display_name: "SynergIA: diseño de interfaces"
-  short_description: "Diseños desde funcionalidades y refactorización posterior"
-  default_prompt: "Usa $synergia-diseno-interfaces para proponer diseños simulados a partir del modelo y del plan funcional vigente, sin implementación completa."
