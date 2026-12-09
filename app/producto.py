@@ -1,7 +1,7 @@
 """
 Nina Willay · producto de punta a punta (núcleo, sin interfaz).
 
-    GFS (Open-Meteo)  ->  núcleo t3c (app/nucleo.py)  ->  semáforo FFWI por zona  ->  aviso por horas
+    GFS (Open-Meteo)  ->  núcleo rht + vesp (app/nucleo.py)  ->  semáforo FFWI por zona  ->  aviso por horas
 
 Solo entrada: el GFS de Open-Meteo nunca se usa para entrenar. Las zonas y los umbrales vienen del
 análisis del equipo; las zonas y los cortes de FFWI viven en app/semaforo.py y las reglas en app/reglas.py. Dos decisiones siguen
@@ -114,7 +114,7 @@ def ejecutar(fecha: str | None, horas_vivo: int = 48) -> dict:
     tiempos = np.asarray(tiempos, dtype=str)
 
     t1 = time.time()
-    tiempos_out, Y, Ps = nucleo.predecir_t3c_congelado(X, tiempos, por_semilla=True)  # sin data/: contexto congelado
+    tiempos_out, Y, Ps = nucleo.predecir(X, tiempos, por_semilla=True)  # sin data/: contexto congelado
     t_nucleo = time.time() - t1
 
     cortes = confianza.cargar_cortes()
@@ -123,7 +123,7 @@ def ejecutar(fecha: str | None, horas_vivo: int = 48) -> dict:
     mes = int(dia[5:7])
     aviso = {
         "fuente": fuente,
-        "modelo": "U-Net t3c (miembro del ensamble #24), 5 semillas",
+        "modelo": "U-Net rht (RH, T) y vesp (U, V), miembros de las submissions finales #44 y #45, 5 semillas",
         "fecha_lima": dia,
         "fuera_de_temporada": mes in MESES_FUERA_TEMPORADA,
         "latencia_s": {"gfs": round(t_gfs, 2), "nucleo": round(t_nucleo, 2), "horas": int(len(tiempos_out))},

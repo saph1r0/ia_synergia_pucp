@@ -461,7 +461,7 @@ function arrancar(R) {
     $("ligero").innerHTML = `<thead><tr><th scope="col"></th><th scope="col">IA del paper</th><th scope="col">NW-1</th><th scope="col">WRF (según el paper)</th></tr></thead><tbody>
       <tr><th scope="row">Pesos</th><td class="num">${fmt(T8.ia_mb, 0)} MB</td><td class="num">${fmt(N.pesos_mb, 0)} MB <small>5 semillas</small></td><td class="num">${fmt(T8.wrf_gb, 1)} GB</td></tr>
       <tr><th scope="row">Tiempo</th><td class="num">${fmt(T8.ia_s_dia, 2)} s <small>por día</small></td><td class="num">${fmt(N.latencia_cpu_s_72h, 1)} s <small>72 h, CPU</small></td><td class="num">${fmt(T8.wrf_s_dia, 0)} s <small>por día</small></td></tr></tbody>`;
-    $("cita").innerHTML = `Paper base: ${P.cifras.paper.cita}. Las notas del leaderboard son de la mezcla enviada a Kaggle (<code>docs/modelo/HISTORIAL_LB.md</code>); el producto usa uno de sus miembros, t3c.`;
+    $("cita").innerHTML = `Paper base: ${P.cifras.paper.cita}. Las notas del leaderboard son de la mezcla enviada a Kaggle (<code>docs/modelo/HISTORIAL_LB.md</code>); el producto usa dos de sus miembros: rht (RH, T) y vesp (U, V), de las finales #44 y #45.`;
   }
 
   /* ---------- La historia: cada paso que entra en pantalla pone su estado ---------- */

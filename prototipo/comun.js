@@ -1,7 +1,7 @@
 /* Nina Willay · lógica común de las cuatro vistas.
    Dos orígenes de datos, siempre rotulados en pantalla:
    - Archivo 2024: window.SEMAFORO (datos/semaforo.js, generado por experiments/p2_zonas_piloto.py). Funciona con doble clic.
-   - Producto: si la página la sirve app/api.py, lee /api/aviso (salida de app/producto.py: GFS de Open-Meteo → núcleo t3c → semáforo).
+   - Producto: si la página la sirve app/api.py, lee /api/aviso (salida de app/producto.py: GFS de Open-Meteo → núcleo rht + vesp → semáforo).
      Para una misma fecha manda la salida del producto. Si la API falla, se usa la última consulta guardada y se dice así (E14).
    Niveles: 0 verde, 1 ámbar, 2 rojo (FFWI, umbrales 20/40 sin calibrar: D2). Hora de Lima = UTC − 5. */
 (function () {

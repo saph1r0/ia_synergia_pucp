@@ -1,7 +1,7 @@
 /* Nina Willay · lógica común de las cuatro vistas (porta prototipo/comun.js sin cambiar sus reglas).
    Dos orígenes de datos, siempre rotulados en pantalla:
    - Archivo 2024: prototipo/datos/semaforo.json (generado por experiments/p2_zonas_piloto.py).
-   - Producto: si la página la sirve app/api.py, lee /api/aviso (GFS de Open-Meteo → núcleo t3c → semáforo).
+   - Producto: si la página la sirve app/api.py, lee /api/aviso (GFS de Open-Meteo → núcleo rht + vesp → semáforo).
      Para una misma fecha manda la salida del producto. Si la API falla, se usa la última consulta guardada y se dice así (E14).
    Niveles: 0 verde, 1 ámbar, 2 rojo (FFWI, umbrales 20/40 sin calibrar: D2). Hora de Lima = UTC − 5. */
 import D from "../../../prototipo/datos/semaforo.json";

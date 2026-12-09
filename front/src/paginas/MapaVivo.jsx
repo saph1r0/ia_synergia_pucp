@@ -80,7 +80,7 @@ export default function MapaVivo() {
               <thead><tr><th scope="col">Zona</th><th scope="col">Peligro detectado</th><th scope="col">Aviso correcto, 10 a. m.–4 p. m.</th></tr></thead>
               <tbody id="tabla-zonas"></tbody>
             </table>
-            <p className="p-fuente">Pronóstico global → NW-1. Fuente: <code>experiments/logs/p2_zonas_piloto.txt</code>. Un solo miembro del modelo (t3c), umbrales de EE. UU. por calibrar, comparado con una simulación y no con incendios reales.</p>
+            <p className="p-fuente">Pronóstico global → NW-1. Fuente: <code>experiments/logs/p2_zonas_piloto.txt</code>. Validación con t3c (misma receta que el núcleo en vivo, rht + vesp), umbrales de EE. UU. por calibrar, comparado con una simulación y no con incendios reales.</p>
           </section>
     
           <section className="paso" id="paper" data-capa="humedad" data-dj="0" data-hora="13" data-izq="global" aria-labelledby="p3">
@@ -139,7 +139,7 @@ export default function MapaVivo() {
         <p className="p-fuente" id="cita"></p>
       </section>
     
-      <p className="nota-pie">Prototipo, no afiliado a ninguna institución. NW-1 es el miembro t3c (U-Net, 5 semillas) del ensamble #24 de Kaggle. Peligro: <code>experiments/p2_zonas_piloto.py</code> → <code>datos/semaforo.js</code>. Contraste con el paper: <code>experiments/p7_contraste_paper.py</code> → <code>datos/paper.js</code>, predicciones fuera de fold (el modelo no vio esos días al entrenar). Coordenadas de las zonas aproximadas.</p>
+      <p className="nota-pie">Prototipo, no afiliado a ninguna institución. NW-1 en vivo usa rht (RH, T) y vesp (U, V), U-Net con 5 semillas que son miembros de las submissions finales #44 y #45 de Kaggle; el archivo de 2024 se calculó con t3c, de la misma receta. Peligro: <code>experiments/p2_zonas_piloto.py</code> → <code>datos/semaforo.js</code>. Contraste con el paper: <code>experiments/p7_contraste_paper.py</code> → <code>datos/paper.js</code>, predicciones fuera de fold (el modelo no vio esos días al entrenar). Coordenadas de las zonas aproximadas.</p>
     </main>
   );
 }

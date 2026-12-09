@@ -518,7 +518,7 @@ async function enviarTelegram(id, fecha) {
   } catch (e) { return { estado: "fallo", detalle: "Sin conexión con el servidor." }; }
 }
 
-/* Pedir el aviso al servidor (POST /api/generar): GFS real de Open-Meteo → núcleo t3c → semáforo por distrito.
+/* Pedir el aviso al servidor (POST /api/generar): GFS real de Open-Meteo → núcleo rht + vesp → semáforo por distrito.
    Tarda de 26 a 39 s (medido; casi todo es la descarga del GFS). Reglas de docs/producto/reglas-diseno:
    - 07: es una acción secundaria; la dominante de la pantalla sigue siendo firmar el parte.
    - 05: el estado y el error aparecen junto al botón; el error lleva su ícono y no usa el rojo de los niveles.

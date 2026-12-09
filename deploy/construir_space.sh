@@ -16,7 +16,7 @@ mkdir -p "$DEST/experiments"
 cp experiments/datos.py experiments/m7_unet_residual.py experiments/fase2_validacion.py \
    "$DEST/experiments/"
 # Pesos (5 semillas, ~72 MB) y contexto congelado (~0.01 MB)
-mkdir -p "$DEST/models" && cp models/f_t3c_s?.pt models/t3c_contexto.npz "$DEST/models/"
+mkdir -p "$DEST/models" && cp models/f_rht_s?.pt models/f_vesp_s?.pt models/t3c_contexto.npz "$DEST/models/"
 # Interfaz: front del pitch en React (front/, en /), su versión en HTML (prototipo/, en /v1/) y la maqueta IHC (output/diseno/v2/)
 # front/ va sin node_modules ni dist: la primera etapa del Dockerfile los instala y compila (npm ci && npm run build).
 mkdir -p "$DEST/front" && tar -C front --exclude=./node_modules --exclude=./dist -cf - . | tar -C "$DEST/front" -xf -

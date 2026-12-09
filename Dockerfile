@@ -21,7 +21,8 @@ COPY requirements.txt .
 RUN grep -v -E "^torch|^playwright|^pytest" requirements.txt > req-runtime.txt && pip install -r req-runtime.txt
 COPY app/ app/
 COPY experiments/datos.py experiments/m7_unet_residual.py experiments/fase2_validacion.py experiments/
-COPY models/f_t3c_s0.pt models/f_t3c_s1.pt models/f_t3c_s2.pt models/f_t3c_s3.pt models/f_t3c_s4.pt models/t3c_contexto.npz models/
+COPY models/f_rht_s0.pt models/f_rht_s1.pt models/f_rht_s2.pt models/f_rht_s3.pt models/f_rht_s4.pt \
+     models/f_vesp_s0.pt models/f_vesp_s1.pt models/f_vesp_s2.pt models/f_vesp_s3.pt models/f_vesp_s4.pt models/t3c_contexto.npz models/
 COPY app/salidas/aviso_2024-07-15.json app/salidas/aviso_2024-07-29.json app/salidas/
 # Versión en HTML (prototipo/) en /v1/ y maqueta IHC en /diseno/ (app/api.py)
 COPY prototipo/ prototipo/

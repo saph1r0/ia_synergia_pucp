@@ -1,5 +1,12 @@
 """
-Núcleo real de Nina Willay: el miembro t3c del ensamble #24 (U-Net sobre GFS).
+Núcleo real de Nina Willay: dos miembros de las submissions finales de Kaggle (#44 y #45).
+
+  rht   U-Net sobre GFS especializada en RH y T  (peso en el #45: RH 0.27, T 0.10)
+  vesp  U-Net sobre GFS especializada en U y V   (peso en el #45: U 0.20, V 0.09)
+
+Las dos tienen la misma arquitectura, la misma entrada y la misma receta que t3c; solo cambian las variables
+que entran en la pérdida (--vars). Por eso la entrada se prepara una vez y se pasa por las 10 redes
+(5 semillas de cada miembro). El producto toma RH y T de rht, y U y V de vesp.
 
 Entrada:  GFS 17×13 en unidades físicas, fila 0 = NORTE (como lo entrega gfs_forecast.py),
           horas en formato 'YYYYMMDDHH' UTC, con al menos 2 horas antes de la primera a predecir.
@@ -8,11 +15,13 @@ Salida:   mapas 70×35 a 3 km de RH (%), T (K), U y V (m/s), fila 0 = SUR (como 
 Un solo punto de inferencia, predecir(), con dos contextos (el seam):
   "congelado"  constantes de models/t3c_contexto.npz. Es el que usa el producto. No abre data/.
   "data"       constantes leídas de data/ (train.npz). Es la referencia de --verificar.
-Los pesos son models/f_t3c_s{0..4}.pt. El código de la red es experiments/m7_unet_residual.py.
+Los pesos son models/f_rht_s{0..4}.pt y models/f_vesp_s{0..4}.pt. El código de la red es experiments/m7_unet_residual.py.
+models/f_t3c_s{0..4}.pt (t3c, peso 0 en el #44 y el #45) queda solo para la puerta de equivalencia histórica.
 
 Uso:
-    python app/nucleo.py --verificar              # referencia: contexto desde data/
-    python app/nucleo.py --verificar-congelado    # producto: contexto congelado, con data/ bloqueado
+    python app/nucleo.py --verificar              # referencia: contexto desde data/ (t3c)
+    python app/nucleo.py --verificar-congelado    # producto: contexto congelado, con data/ bloqueado (t3c)
+    python app/nucleo.py --verificar-final        # rht + vesp contra sus predicciones del test de Kaggle
 """
 from __future__ import annotations
 
@@ -25,10 +34,17 @@ import numpy as np
 
 RAIZ = Path(__file__).resolve().parent.parent
 EXPERIMENTOS = RAIZ / "experiments"
-PESOS_DEFECTO = [RAIZ / "models" / f"f_t3c_s{s}.pt" for s in range(5)]
-CONTEXTO = RAIZ / "models" / "t3c_contexto.npz"
+PESOS_T3C = [RAIZ / "models" / f"f_t3c_s{s}.pt" for s in range(5)]
+PESOS_DEFECTO = PESOS_T3C  # compatibilidad: un solo miembro con las 4 variables (puertas de equivalencia)
+# Miembros del producto: variables que aporta cada uno y sus 5 semillas.
+MIEMBROS = {
+    "rht": (("RH", "T"), [RAIZ / "models" / f"f_rht_s{s}.pt" for s in range(5)]),
+    "vesp": (("U", "V"), [RAIZ / "models" / f"f_vesp_s{s}.pt" for s in range(5)]),
+}
+MODELO = "Miembros rht (RH, T) y vesp (U, V) de las submissions finales #44 y #45, 5 semillas cada uno"
+CONTEXTO = RAIZ / "models" / "t3c_contexto.npz"  # mismo contexto para t3c, rht y vesp (misma receta y features)
 
-# Receta de t3c (experiments/oof/f_t3c_s0_log.txt): features, coordenadas, GFS 17×13 y mapa estático.
+# Receta común de t3c, rht y vesp (experiments/oof/f_t3c_s0_log.txt): features, coordenadas, GFS 17×13 y mapa estático.
 FEATS = ("gfs_ventana", "dem", "hora", "dem_desc", "viento_relieve", "dem_abrigo")
 N_STATIC, N_GFS17, C_GFS17, BASE, DROP = 8, 16, 20, 48, 0.3
 CIN = 37  # 20 (GFS t-2..t+2) + 1 (DEM) + 2 (hora) + 8 (descriptores) + 2 (viento-relieve) + 2 (abrigo) + 2 (coords)
@@ -122,7 +138,19 @@ def _entrada_congelada(X_sur: np.ndarray, tiempos: np.ndarray):
 # ------------------------------------------------------------------ inferencia común
 def _inferir(entrada, pesos, por_semilla: bool = False):
     """Promedio de las semillas sobre la entrada ya preparada (cualquiera de los dos contextos).
+    pesos=None: miembros del producto (MIEMBROS); cada uno aporta solo sus variables y la semilla s de la salida
+    junta la semilla s de rht (RH, T) con la semilla s de vesp (U, V).
     Con por_semilla=True devuelve (promedio, Ps) con Ps (S, n, 70, 35, 4): la base de la confianza (app/confianza.py)."""
+    if pesos is None:
+        Ps = None
+        for variables, rutas in MIEMBROS.values():
+            _, Pm = _inferir(entrada, rutas, por_semilla=True)
+            Ps = np.zeros_like(Pm) if Ps is None else Ps
+            for v in variables:
+                k = D.VARS.index(v)
+                Ps[..., k] = Pm[..., k]
+        P = Ps.mean(0).astype(np.float32)
+        return (P, Ps) if por_semilla else P
     import torch
     # Precisión completa también en GPU: con TF32 la salida cambia hasta ~1e-2 entre corridas y no cumple la
     # tolerancia de 1e-3 (experiments/logs/nucleo_a7_local.txt). Así la GPU da lo mismo que la CPU.
@@ -152,12 +180,12 @@ def predecir(X_norte: np.ndarray, tiempos, contexto: str = "congelado", pesos=No
     X_norte  (n, 17, 13, 4): RH %, T K, U m/s, V m/s; fila 0 = norte.
     tiempos  (n,) 'YYYYMMDDHH' UTC.
     contexto "congelado" (producto, sin data/) o "data" (referencia).
+    pesos    None = miembros del producto (rht para RH y T, vesp para U y V); una lista = un solo miembro, 4 variables.
     Devuelve (tiempos, P) con P (n', 70, 35, 4), fila 0 = sur, promedio de las semillas.
     Con por_semilla=True devuelve (tiempos, P, Ps), con Ps (S, n', 70, 35, 4) la predicción de cada semilla.
     """
     if contexto not in CONTEXTOS:
         raise ValueError(f"contexto debe ser uno de {CONTEXTOS}")
-    pesos = PESOS_DEFECTO if pesos is None else pesos
     # La entrada siempre trae fila 0 = norte; datos.py y el modelo trabajan con fila 0 = sur: se voltea siempre.
     X_sur = np.ascontiguousarray(np.asarray(X_norte, dtype=np.float32)[:, ::-1])
     tiempos = np.asarray(tiempos, dtype=str)
@@ -209,6 +237,31 @@ def _verificar_con(contexto: str, ruta_datos: str | None = None, prefijo: str = 
     return codigo
 
 
+def _verificar_final(ruta_datos: str | None = None) -> int:
+    """rht + vesp con el contexto congelado contra sus predicciones del test de Kaggle (5 semillas, las mismas
+    que entraron en la mezcla): experiments/oof/k_esp_rht_final_test.npz (RH, T) y f_vesp_final_test.npz (U, V)."""
+    refs = {"rht": EXPERIMENTOS / "oof" / "k_esp_rht_final_test.npz", "vesp": EXPERIMENTOS / "oof" / "f_vesp_final_test.npz"}
+    if not all(r.exists() for r in refs.values()):
+        print("No se puede verificar: faltan " + ", ".join(str(r.relative_to(RAIZ)) for r in refs.values() if not r.exists()))
+        return 2
+    te = np.load(D.find("test.npz", ruta_datos))
+    X_raw, t_raw = te["X"].astype(np.float32), te["times"].astype(str)
+    t_out, P = predecir(X_raw, t_raw)
+    mapa = {t: i for i, t in enumerate(t_out)}
+    codigo = 0
+    for nombre, (variables, _) in MIEMBROS.items():
+        ref = np.load(refs[nombre])
+        filas = [mapa[t_raw[k]] for k in ref["test_idx"]]
+        for v in variables:
+            k = D.VARS.index(v)
+            dif = np.abs(P[filas][..., k] - ref["test_P"][..., k])
+            ok = dif.max() <= TOLERANCIA
+            codigo |= 0 if ok else 1
+            print(f"{nombre} {v}: horas={len(filas)} · máx |Δ| = {dif.max():.6g} · media |Δ| = {dif.mean():.6g} · "
+                  f"{'OK' if ok else 'FALLA'}")
+    return codigo
+
+
 def _verificar(ruta_datos: str | None = None) -> int:
     return _verificar_con("data", ruta_datos)
 
@@ -231,7 +284,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--verificar", action="store_true", help="contexto desde data/: referencia")
     ap.add_argument("--verificar-congelado", action="store_true", help="contexto congelado, sin data/")
+    ap.add_argument("--verificar-final", action="store_true", help="rht + vesp contra el test de Kaggle")
     a = ap.parse_args()
+    if a.verificar_final:
+        raise SystemExit(_verificar_final())
     if a.verificar:
         raise SystemExit(_verificar())
     if a.verificar_congelado:

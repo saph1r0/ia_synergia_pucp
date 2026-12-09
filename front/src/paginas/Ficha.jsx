@@ -166,7 +166,7 @@ export default function Ficha() {
               <div className="nw"><b className="num">{r0(Math.min(...mods))}–{r0(Math.max(...mods))}&nbsp;%</b><span>las que vio Nina Willay en Marcará, Carhuaz y Yungay</span></div>
             </div>
             <Revelacion enPeligro={enPeligro} globalPeligro={globalPeligro} />
-            <p className="fuente limites"><b>Cómo leer estas cifras.</b> Junio de 2024, medido contra el WRF (una simulación física del clima a 3 km), no contra incendios reales; un solo miembro del modelo (t3c). Los umbrales del semáforo vienen de EE. UU. y falta calibrarlos: en julio y agosto, Marcará tiene señal en el 46.5&nbsp;% de las lecturas de quema, y un aviso casi diario pierde credibilidad. El viento fuerte es lo que peor predice el modelo. Fuentes: <code>experiments/logs/p2_zonas_piloto.txt</code>, <code>experiments/logs/p5_senal_julio_agosto.txt</code>.</p>
+            <p className="fuente limites"><b>Cómo leer estas cifras.</b> Junio de 2024, medido contra el WRF (una simulación física del clima a 3 km), no contra incendios reales; validación hecha con t3c, miembro de la misma receta que el núcleo en vivo (rht + vesp). Los umbrales del semáforo vienen de EE. UU. y falta calibrarlos: en julio y agosto, Marcará tiene señal en el 46.5&nbsp;% de las lecturas de quema, y un aviso casi diario pierde credibilidad. El viento fuerte es lo que peor predice el modelo. Fuentes: <code>experiments/logs/p2_zonas_piloto.txt</code>, <code>experiments/logs/p5_senal_julio_agosto.txt</code>.</p>
           </div>
         </section>
 

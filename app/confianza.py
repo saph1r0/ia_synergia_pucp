@@ -1,5 +1,5 @@
 """
-Confianza del aviso (docs/producto/acceptance.md A8): cuánto coinciden las 5 semillas de t3c sobre el índice FFWI.
+Confianza del aviso (docs/producto/acceptance.md A8): cuánto coinciden las 5 semillas del núcleo (rht + vesp) sobre el índice FFWI.
 Única fuente de la regla: el producto, la API, las pruebas y experiments/p7_confianza_cortes.py la importan de aquí.
 
 Idea, medida fuera de muestra: si las 5 copias del modelo no coinciden, el promedio se equivoca más

@@ -1,0 +1,4 @@
+rht RH: horas=264 · máx |Δ| = 11.9865 · media |Δ| = 1.14571 · FALLA
+rht T: horas=264 · máx |Δ| = 2.75009 · media |Δ| = 0.121083 · FALLA
+vesp U: horas=264 · máx |Δ| = 6.62829 · media |Δ| = 0.20466 · FALLA
+vesp V: horas=264 · máx |Δ| = 5.21276 · media |Δ| = 0.189611 · FALLA
