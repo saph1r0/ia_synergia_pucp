@@ -1,0 +1,3 @@
+22:35 inicia rn50_f1_s4
+22:42 fin rn50_f1_s4: F1: base (gfs) -0.1023 -> + U-Net 0.4899 | por semilla [0.4899] | RMSE [9.828, 0.844, 1.543, 1.394] | curva [(5, 0.1354), (10, 0.334), (15, 0.4393), (20, 0.4824), (25, 0.4899)] | 395s CV base -0.1023 -> + U-Net 0.4899 ± 0.0000 | por fold [0.4899] Guardado oof/rn50_f1_s4.npz 
+22:42 COLA_RN_rn50_f1_s4_TERMINADA

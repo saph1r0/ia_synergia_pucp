@@ -37,6 +37,35 @@ from b4_hora00 import EXTRAS, F1_FNO, leer_f1  # noqa: E402
 H00 = ("oof/h00.npz", "oof/h00_f1.npz")
 
 
+def fwls_ajuste(Ms, P, Y, W=None, lam=0.0):
+    """It. 177 (FWLS, Sill et al. 2009): γ por miembro y variable en P + Σ_m γ_m·f·(P_m − P), f = dispersión entre
+    miembros / su media en el trn. Mínimos cuadrados sobre el residuo de la mezcla.
+    It. 180 (--fwls2): W = pesos de la mezcla → γ solo para los miembros activos (peso > 1e-6); lam = ridge relativo."""
+    gam = []
+    for k in range(4):
+        sd = np.std(np.stack([m[..., k] for m in Ms], 0), axis=0)
+        mu = float(sd.mean()); f = sd / mu
+        act = [j for j in range(len(Ms)) if W is None or W[k][j] > 1e-6]
+        X = np.stack([(f * (Ms[j][..., k] - P[..., k])).ravel() for j in act], 1).astype(np.float64)
+        r = (Y[..., k] - P[..., k]).ravel().astype(np.float64)
+        if lam:
+            G = X.T @ X; G += lam * np.mean(np.diag(G)) * np.eye(len(G))
+            ga = np.linalg.solve(G, X.T @ r)
+        else:
+            ga = np.linalg.lstsq(X, r, rcond=None)[0]
+        g = np.zeros(len(Ms)); g[act] = ga
+        gam.append((g, mu))
+    return gam
+
+
+def fwls_aplicar(Ms, P, gam):
+    P = P.copy()
+    for k, (g, mu) in enumerate(gam):
+        f = np.std(np.stack([m[..., k] for m in Ms], 0), axis=0) / mu
+        P[..., k] = P[..., k] + sum(gi * f * (m[..., k] - P[..., k]) for gi, m in zip(g, Ms))
+    return P
+
+
 def main():
     mas00 = sys.argv[sys.argv.index("--mas00") + 1].split(",") if "--mas00" in sys.argv else None
     alfa00 = "--alfa00" in sys.argv       # iteración 46: a las 00 UTC esquema α con h00 en vez de la mezcla propia
@@ -57,6 +86,17 @@ def main():
         cortes = [float(x) for x in sys.argv[sys.argv.index("--bandas-mezcla") + 1].split(",")]
         bm = np.digitize(D.cargar()["dem"].astype(np.float64), cortes)
     quitar = set(sys.argv[sys.argv.index("--quitar") + 1].split(",")) if "--quitar" in sys.argv else set()
+    gcomun = ([[int(x) for x in gr.split(",")] for gr in sys.argv[sys.argv.index("--alfa-comun") + 1].split(";")]
+              if "--alfa-comun" in sys.argv else [])    # it. 146: horas que comparten un α por variable
+    comun = [h for gr in gcomun for h in gr]            # it. 160: varios grupos separados por ";" (p. ej. "9,12;18,21")
+    nbc = int(sys.argv[sys.argv.index("--bandas-comun") + 1]) if "--bandas-comun" in sys.argv else 1
+    mcomun = "--mezcla-comun" in sys.argv               # it. 162: en el grupo, mezcla convexa (miembros + S) en vez de α
+    lam = float(sys.argv[sys.argv.index("--alfa-parcial") + 1]) if "--alfa-parcial" in sys.argv else 0.0
+    suave = float(sys.argv[sys.argv.index("--alfa-suave") + 1]) if "--alfa-suave" in sys.argv else 0.0
+    if suave:
+        from scipy.ndimage import gaussian_filter
+    bandac = (np.digitize(dem, np.quantile(dem, np.linspace(0, 1, nbc + 1)[1:-1])) if nbc > 1
+              else np.zeros(dem.shape, int))
     nombres = [n for n, _ in mods] + [x.split("=")[0] for x in nuevos]
     M, X, S, Y, H, dias, N = {}, {}, {}, {}, {}, {}, {}
     for F in ("F1", "F2", "F3"):
@@ -88,13 +128,72 @@ def main():
         St = {h: np.concatenate([S[F][h] for F in tr]) for h in S[te]}
         x00 = mas00 is not None and modo != "base"
         P = mezcla(MM[te], [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+        gam = None
+        if ("--fwls" in sys.argv or "--fwls2" in sys.argv) and modo != "base":   # it. 177/180: pesos según la dispersión
+            Wt0 = [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)]
+            Pt0 = mezcla(Mt, Wt0)
+            gam = fwls_ajuste(Mt, Pt0, Yt, Wt0, 0.01) if "--fwls2" in sys.argv else fwls_ajuste(Mt, Pt0, Yt)
+            print(te, "γ FWLS:", [np.round(g, 3).tolist() for g, _ in gam], flush=True)
+            P = fwls_aplicar(MM[te], P, gam)
         if bm is not None and modo != "base":           # it. 126: pesos de la mezcla global por banda de altura
             for g in np.unique(bm):
                 px = bm == g
                 Wg = [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k, px=px) for k in range(4)]
                 P[:, px] = mezcla([m[:, px] for m in MM[te]], Wg)
         horas = [0] + (list(esp) if modo != "base" else [])
+        acom = {}
+        if comun and modo == "alfa":                    # it. 146: un α por variable común a las horas `comun`
+            Pt = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+            Pt = fwls_aplicar(Mt, Pt, gam) if gam is not None else Pt
+            for gi, gr in enumerate(gcomun):
+                ht = np.isin(Ht, gr)
+                if mcomun:                              # it. 162: pesos de miembros + especialista con las horas del grupo
+                    Sf = np.zeros_like(Mt[0])
+                    for h in gr:
+                        Sf[Ht == h] = St[h][Ht == h]
+                    acom[gi, "W"] = [E.mejores_pesos(Mt + [Sf], Yt, ht, k) for k in range(4)]
+                    continue
+                Sc = np.zeros_like(Pt[ht])
+                for h in gr:
+                    Sc[Ht[ht] == h] = St[h][Ht == h]
+                for k in range(4):
+                    if suave:                           # it. 158: α por píxel con sumas suavizadas (gaussiana σ px)
+                        dlt = (Sc[..., k] - Pt[ht][..., k]).astype(np.float64); r = (Yt[ht][..., k] - Pt[ht][..., k]).astype(np.float64)
+                        num = gaussian_filter((dlt * r).sum(0), suave, mode="nearest")
+                        den = gaussian_filter((dlt * dlt).sum(0), suave, mode="nearest")
+                        acom[gi, k, "px"] = np.clip(num / den, 0, 1)
+                        continue
+                    for g in range(nbc):                # it. 152: --bandas-comun n (terciles del DEM si n = 3)
+                        m = bandac == g
+                        dlt = (Sc[..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
+                        r = (Yt[ht][..., k][:, m] - Pt[ht][..., k][:, m]).astype(np.float64)
+                        acom[gi, k, g] = float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1))
         for h in horas:
+            gi = next((i for i, gr in enumerate(gcomun) if h in gr), None)
+            if h in comun and modo == "alfa" and mcomun:
+                he = H[te] == h
+                P[he] = mezcla([c[he] for c in MM[te] + [S[te][h]]], acom[gi, "W"])
+                continue
+            if h in comun and modo == "alfa" and suave:
+                he = H[te] == h
+                for k in range(4):
+                    P[he, ..., k] = P[he, ..., k] + acom[gi, k, "px"][None] * (S[te][h][he][..., k] - P[he, ..., k])
+                continue
+            if h in comun and modo == "alfa":
+                he = H[te] == h
+                for k in range(4):
+                    for g in range(nbc):
+                        m = bandac == g
+                        a = acom[gi, k, g]
+                        if lam:                         # it. 165: α_h = λ·α propio de la hora + (1 − λ)·α común
+                            hh = Ht == h
+                            dlt = (St[h][hh][..., k][:, m] - Pt[hh][..., k][:, m]).astype(np.float64)
+                            r = (Yt[hh][..., k][:, m] - Pt[hh][..., k][:, m]).astype(np.float64)
+                            a = lam * float(np.clip((dlt * r).sum() / (dlt * dlt).sum(), 0, 1)) + (1 - lam) * a
+                        Pk = P[he, ..., k]
+                        Pk[:, m] = Pk[:, m] + a * (S[te][h][he][..., k][:, m] - Pk[:, m])
+                        P[he, ..., k] = Pk
+                continue
             he, ht = H[te] == h, Ht == h
             if (h == 0 and not (alfa00 and modo != "base")) or modo == "mezcla":
                 C = Mt + Xt + [St[h]]; Ce = MM[te] + X[te] + [S[te][h]]
@@ -104,6 +203,7 @@ def main():
                 P[he] = mezcla([c[he] for c in Ce], W)
             else:                                            # alfa sobre la base de esa hora
                 Pt = mezcla(Mt, [E.mejores_pesos(Mt, Yt, np.ones(len(Yt), bool), k) for k in range(4)])
+                Pt = fwls_aplicar(Mt, Pt, gam) if gam is not None else Pt
                 for k in range(4):
                     for g in range(nb):
                         m = banda == g
@@ -142,7 +242,7 @@ def main():
             yh = np.concatenate([Y[te][H[te] == h] for te, _ in planes])
             porh.append(f"{h:02d} UTC {sc(e0, yh):.4f}→{sc(e1, yh):.4f}")
         print(f"{modo:6s} horas {sorted(esp)}: Δ F1 {dk['F1']:+.5f}  Δ F2 {dk['F2']:+.5f}  Δ F3 {dk['F3']:+.5f} | 46 días Δ "
-              f"{obs:+.5f} IC90 [{lo:+.4f}, {hi:+.4f}] P(Δ>0) {np.mean(np.array(bs) > 0):.2f} -> "
+              f"{obs:+.6f} IC90 [{lo:+.4f}, {hi:+.4f}] P(Δ>0) {np.mean(np.array(bs) > 0):.2f} -> "
               f"{'PASA' if lo > 0 and neg <= 1 else 'NO PASA'} | {'; '.join(porh)}", flush=True)
 
 

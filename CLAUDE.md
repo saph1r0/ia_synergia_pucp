@@ -1,7 +1,7 @@
 # CLAUDE.md · SynergIA · Hackathon IA PUCP 2026
 
 > Contexto mínimo para cada sesión. El detalle se consulta **bajo demanda** (ver §5); no se vuelca aquí.
-> Ramas del producto: `feat/product-mau` (base) y `feat/soph123` (plan y prototipo). Última actualización: 2026-12-07 (unión de `feat/soph123` con `feat/angelo-prototipo`).
+> **Rama de entrega: `main`** (8-dic-2026): une el producto (`feat/product-mau`, `feat/soph123`, `feat/angelo-prototipo`) con el modelo de `feat/mau-sophi` (envíos hasta el #45). Finales de Kaggle: **#44** (LB 0.52455) y **#45** (LB 0.52450).
 > **Fuente de verdad del producto: `docs/producto/plan.md`.** El porqué (problema, usuarios, venta): `docs/producto/abordaje-problema-friccion-venta.md`.
 
 > **Actualización de diseño, 6-dic:** el usuario eligió `output/diseno/v2/exploracion-ihc.html` como base institucional, con el mapa refinado. Las demás propuestas generadas fueron eliminadas. La vista del usuario final queda pendiente; no reutilizar Consulta guiada, descartada. Ver `docs/producto/ESTADO_DISENO.md`. Las referencias al prototipo de Sophia más abajo son antecedentes, no la selección visual vigente.
@@ -14,19 +14,20 @@
 1. **Explicar en lenguaje claro.** Cada término técnico (RMSE, U-Net, GFS, WRF, FFWI…) se explica en una frase sencilla la primera vez.
 2. **Cero datos inventados.** Toda cifra del repo lleva su ruta. Toda cifra externa lleva su fuente. Lo no comprobado se marca **[SUPUESTO]** o **[POR VERIFICAR]**. Si falta un dato, se pregunta.
 3. **Pedir confirmación antes de** acciones destructivas o costosas: subir a Kaggle (10 por día), borrar o sobrescribir pesos en `models/`, `push`, `merge`, reescribir `README.md` o `REPORTE_PRODUCTO.md`, o lanzar entrenamientos largos.
-4. **No se programa sin un plan aprobado** (`docs/producto/plan.md`). Flujo: plan → prototipo → `docs/producto/acceptance.md` → backend → construcción → despliegue. **Fase actual: prototipo** (`prototipo/`, HTML estático; aún sin backend ni el modelo conectado).
+4. **No se programa sin un plan aprobado** (`docs/producto/plan.md`). Flujo: plan → prototipo → `docs/producto/acceptance.md` → backend → construcción → despliegue. **Fase actual: construcción y despliegue** (backend `app/` con el núcleo conectado y probado en local; falta desplegar).
 5. **Datos del prototipo:** solo salidas reales del modelo (`prototipo/datos/semaforo.json`, generado por `experiments/p2_zonas_piloto.py`), con la etiqueta de su origen. Nada de números inventados en pantallas.
 
 ## 1. Reglas duras del reto (bases v1.3; incumplirlas descalifica)
 - El modelo se entrena **solo con la data oficial de Kaggle**. Sin KFold aleatorio: la CV es temporal (F1/F2/F3 con 24 h de embargo).
 - El **producto usa el mismo modelo** (los mismos pesos) de Kaggle. El GFS de Open-Meteo (`app/gfs_forecast.py`) es **solo entrada**, nunca data para reentrenar. Una interfaz sobre datos de test **no es producto**.
+- **Aclaración escrita de la organización (7-dic, WhatsApp):** (1) **sí** se puede entrenar con el X de `test.npz` (adaptación de dominio, pseudo-etiquetas), siempre que se reproduzca desde el repo; (2) **sí** se puede usar el GFS de t+1 y t+2 para predecir t, pero el producto tiene que funcionar en las últimas horas del pronóstico, donde no hay t+1 (`indice_lag` en `experiments/datos.py` rellena con la hora más cercana); (3) **sí** se puede partir de los pesos de cualquier modelo público; la 7d prohíbe entrenar o ajustar con data que no sea la oficial.
 - Fechas: **8 dic 23:59 (Lima)**, cierre de Kaggle y entregables (A Kaggle · B repo público · C producto · D video ≤ 5 min). 10 dic, finalistas. 12 dic, final en la PUCP.
 - La rúbrica tiene 100 puntos: 35 modelo · **20 valor para el usuario** · **15 punta a punta** · 10 originalidad · 10 reproducibilidad · 10 video.
 
 ## 2. Estado real (verificado el 6-dic)
 | Pieza | Estado | Dónde |
 |---|---|---|
-| Modelo (Kaggle) | Ensamble #24 (U-Net, FNO y núcleos lineales). **LB público 0.52100**. El producto usa solo el miembro **t3c** (5 semillas), no el ensamble completo | `docs/modelo/HISTORIAL_LB.md`, `submissions/sub_24*.json` |
+| Modelo (Kaggle) | Mejor (7-dic, 22:00): **#37, LB público 0.52375** = #31 + dos U-Net con codificador **ResNet-34 y ResNet-18 preentrenados** (ImageNet, torchvision; autorizado por la organización), sin relieve ni lugar (it. 217 y 225: #36 0.52362, #37 0.52375). Quinta tanda (215–234) cerrada; 0.53 no se alcanzó. El producto usa solo el miembro **t3c** (5 semillas), no el ensamble completo | `docs/modelo/HISTORIAL_LB.md`, `docs/modelo/registor.md` (215–234), `experiments/colas/armar_37.sh` |
 | Núcleo sin `data/` | **Hecho.** `predecir()` con contexto congelado; reproduce las predicciones de referencia (máx |Δ| 1.1·10⁻⁴). Latencia en CPU: 6.3 s para 72 h y 5 semillas, en una Mac | `app/nucleo.py`, `models/t3c_contexto.npz`, `experiments/logs/nucleo_verificar_congelado_refactor.txt`, `experiments/logs/p3_latencia.txt` |
 | Producto (punta a punta) | **Hecho en local.** GFS → núcleo → semáforo por zona → aviso. Generación en vivo con `POST /api/generar` | `app/producto.py`, `app/semaforo.py`, `app/reglas.py`, `app/avisos.py`, `app/api.py` |
 | Interfaz (pitch) | **8-dic:** `front/` (React) en `/`: Ficha, `/mi-zona`, `/parte` y `/mapa`, leyendo la API. `prototipo/` (HTML, revisado en acceptance §7) en `/v1/`. En React ya se genera en vivo, la firma completa llega al servidor y Telegram es el canal real (P0 1–4, 8-dic). Falta el token del bot y el despliegue (P1) | `front/`, `prototipo/`, `docs/producto/plan_integracion_react.md`, `experiments/logs/integracion_back_react.txt` |
@@ -39,7 +40,11 @@
 | Señal en jul–ago (sin calibrar, D2) | 46.5 % en Marcará · 45.5 % en Carhuaz · 36.4 % en Yungay | `experiments/p5_senal_julio_agosto.py` → `experiments/logs/p5_senal_julio_agosto.txt` |
 | Pesos | `models/f_t3c_s0..4.pt` (5 semillas, ~72 MB) y `models/t3c_contexto.npz` | `models/README.md` |
 | Reporte y README | Reescritos. Tienen [POR COMPLETAR] para el enlace del Space, el video y los integrantes | `REPORTE_PRODUCTO.md`, `README.md` |
-| Notebook reproducible de entrenamiento | **Pendiente** (entregable obligatorio) | `train/submission_notebook.ipynb` |
+| Notebook reproducible de entrenamiento | **Pendiente** (entregable obligatorio): todavía reproduce el #9, no el #24 | `train/submission_notebook.ipynb` |
+| Notebook de punta a punta | **Hecho** (6-dic): data oficial → t3c desde cero → mezcla global del #24 → análisis → producto. Probado en modo `humo`; `rapido` y `completo` sin correr | `train/pipeline_punta_a_punta.ipynb`, `experiments/logs/pipeline_punta_a_punta_humo.txt` |
+| Repetibilidad con semillas | Con el código actual, la misma semilla **no** repite el modelo en la GPU; con el modo estricto de PyTorch, sí. Falta activarlo en `m7` | `experiments/r1_determinismo.py` → `experiments/logs/r1_determinismo.txt` |
+| Confianza por lectura (A8, 7-dic) | **Hecha en el backend.** Dispersión del FFWI entre las 5 semillas: lectura alta acierta 90.7 % (n = 86), media 80.6 % (n = 175), junio de 2024. Falta mostrarla en la interfaz | `app/confianza.py`, `app/confianza_cortes.json`, `experiments/logs/p7_confianza_cortes.txt` |
+| Aporte frente al artículo (R2, relieve, viento; 7-dic) | R2 −40 % de error de viento y −80 % de T frente al GFS. Ablación A13: el relieve como entrada **no** ayuda (quitarlo sube el CV +0.0053; sin relieve ni lugar, +0.0068, 3 semillas). Producto sin cambios; candidato abierto para Kaggle | `docs/modelo/APORTE_R2_VIENTO.md`, `experiments/logs/a12_aporte_r2_viento.txt`, `experiments/logs/a13_ablacion_regiones.txt` |
 
 ## 3. Foco del producto: incendios (por quema agrícola)
 - **Dónde funciona el modelo:** solo en un dominio fijo de **Áncash / Cordillera Blanca** (lat −10.26 a −8.40, lon −78.03 a −77.10; 70×35 celdas de 3 km). **Arequipa queda fuera**: el modelo **no** puede dar mapas de Arequipa. Para llevarlo allá hace falta un WRF de entrenamiento de esa región.
@@ -75,6 +80,8 @@
 | **`docs/producto/abordaje-problema-friccion-venta.md`** | El problema específico, los usuarios, qué nos diferencia, interfaces sin fricción y la venta económica y social |
 | **`docs/producto/plan_integracion_react.md`** | Plan de acción para conectar el backend de `app/` con el front en React: decisiones, lo hecho y lo que falta |
 | `docs/producto/reglas-diseno/` | Nueve fichas de reglas de diseño (percepción, color, lectura, memoria) y su revisión contra el front en React |
+| `docs/modelo/APORTE_R2_VIENTO.md` | Aporte frente al artículo base: R2, relieve y arranque del WRF, error por piso de Pulgar Vidal, vertiente, latitud y clima, confianza por semillas, ablación A13 y papers |
+| **`docs/modelo/RESUMEN_MODELO_24.md`** | Resumen del modelo vigente: hiperparámetros y activaciones de t3c, semillas y repetibilidad, notebook de punta a punta, relación con el artículo base (Carhuancho et al. 2025) y veredicto |
 | `prototipo/` · `docs/producto/DESIGN.md` · `docs/producto/PRODUCT.md` | Prototipo HTML clicable (Mi zona, Parte del día, Mapa vivo), su sistema visual «Hoja técnica» (NW-1) y el resumen del producto para el diseño |
 | `docs/producto/interfaz-virtual-telefono-laptop.md` · `docs/producto/propuestas-producto-interfaz-incendios.md` · `docs/producto/usuarios-incendios-beneficio.md` | Bocetos, banco de ideas y beneficio por usuario (antecedentes del plan) |
 | `docs/producto/RESUMEN-feat-soph123.md` | Qué se hizo en la rama `feat/soph123` |
@@ -86,7 +93,7 @@
 | `docs/producto/analisis/producto_problemas_soluciones.md` | Problemas de Áncash y soluciones existentes (CONAF, ABT, FWI, AFDRS) |
 | `docs/producto/analisis/producto_repos_comparacion.md` | Repos abiertos de incendios y heladas, comparados con el nuestro |
 | `docs/producto/analisis/producto_analisis_economico.md` | Costo de cada problema y rendimiento de cada solución |
-| `docs/modelo/registor.md` · `HISTORIAL_LB.md` · `MODELO_17.md` | Historial del modelo (solo si se toca el modelo) |
+| `docs/modelo/registor.md` · `HISTORIAL_LB.md` · `MODELO_17.md` | Historial del modelo (solo si se toca el modelo). Las iteraciones nuevas se registran en `docs/modelo/registor.md` (antes `experiments/registor.md`); colas en `experiments/colas/`, recetas de envío en `submissions/*.json` |
 | `docs/producto/CONTEXTO_SYNERGIA.md` | Contexto largo del 29-nov (parcialmente desactualizado) |
 
 ## 6. Convenciones

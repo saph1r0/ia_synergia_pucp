@@ -1,0 +1,67 @@
+
+================================================================================================
+1. Junio de 2024 · zonas piloto · lecturas de quema (10, 13 y 16 h de Lima)
+================================================================================================
+Lecturas: 261 (3 zonas × 87). Dispersión de zona: mediana 1.21, p10 0.62, p90 2.39.
+Corte del producto (tercil inferior en F2 + F3): 0.941 unidades de FFWI
+
+2 clases (corte de un fold aplicado en el otro): acierto del aviso de 2 niveles por lectura
+  alta :  90.7 % (n = 86)
+  media:  80.6 % (n = 175)
+3 clases (terciles), como control:
+  alta :  90.7 % (n = 86)
+  media:  80.8 % (n = 78)
+  baja :  80.4 % (n = 97)
+  Total sin confianza:  83.9 % (n = 261)
+
+Día (alta si la mayoría de las lecturas de quema son «alta»; corte del otro fold): acierto de «¿hay señal en la tarde?»
+  alta : 100.0 % (n = 24 zona·días)
+  media:  95.2 % (n = 63 zona·días)
+
+================================================================================================
+1b. Diagnósticos de Haynes et al. (2023): celdas de las zonas piloto en lecturas de quema
+================================================================================================
+SSRAT = dispersión media / RMSE = 1.77 / 6.89 = 0.26 (1 = bien calibrada; < 1 = las semillas subestiman el error: por eso se usan clases y no la dispersión como ± del pronóstico)
+Prueba de descarte: RMSE del FFWI al quitar la fracción más dispersa
+  descartar  0 % → RMSE  6.89
+  descartar 10 % → RMSE  5.68
+  descartar 20 % → RMSE  5.32
+  descartar 33 % → RMSE  5.04
+  descartar 50 % → RMSE  4.59
+
+================================================================================================
+2. Julio–agosto de 2024 (test, sin WRF) · pesos del producto (models/f_t3c_s0..4.pt)
+================================================================================================
+Lecturas de quema: 297. Dispersión de zona: mediana 1.31, p10 0.64, p90 2.53 (junio: mediana 1.21).
+Con el corte de junio, 28.3 % de las lecturas de jul–ago quedan en «alta» (junio: 33.3 %).
+
+Escrito app\confianza_cortes.json
+{
+  "regla": "app/confianza.py",
+  "corte_dispersion_ffwi": 0.9413,
+  "acierto_lectura": {
+    "alta": {
+      "acierto_pct": 90.7,
+      "n": 86
+    },
+    "media": {
+      "acierto_pct": 80.6,
+      "n": 175
+    }
+  },
+  "acierto_dia": {
+    "alta": {
+      "acierto_pct": 100.0,
+      "n": 24
+    },
+    "media": {
+      "acierto_pct": 95.2,
+      "n": 63
+    }
+  },
+  "acierto_sin_confianza_pct": 83.9,
+  "pct_alta_temporada_jul_ago": 28.3,
+  "medido_en": "junio de 2024 (F2 + F3), zonas piloto, lecturas de 10, 13 y 16 h de Lima, contra el WRF; acierto por clase con el corte de una quincena aplicado en la otra",
+  "fuente": "experiments/p7_confianza_cortes.py -> experiments/logs/p7_confianza_cortes.txt",
+  "generado": "2026-12-06"
+}

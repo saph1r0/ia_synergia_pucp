@@ -1,0 +1,3 @@
+20:49 inicia rn34_sn_fin_s789
+21:22 fin rn34_sn_fin_s789: Guardado oof/rn34_sn_fin_s789_test.npz 
+21:22 COLA_RN_rn34_sn_fin_s789_TERMINADA

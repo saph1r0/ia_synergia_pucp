@@ -1,0 +1,109 @@
+
+====================================================================================================
+0. Por hora UTC: error del GFS bilineal frente al WRF (train) y 'quiebre' del GFS de entrada |X(t) − (X(t−1)+X(t+1))/2|
+====================================================================================================
+conjunto  h  quiebre_RH  quiebre_T  quiebre_U  quiebre_V  errGFS_RH  errGFS_T  errGFS_U  errGFS_V
+   train  0       2.114      0.405      0.362      0.298       8.59      2.38      0.36      0.30
+   train  1       1.379      0.239      0.303      0.255      10.50      3.40      1.83      1.47
+   train  2       1.239      0.218      0.282      0.247      11.99      3.42      2.12      1.87
+   train  3       1.189      0.210      0.285      0.242      12.92      3.45      2.24      1.99
+   train  4       1.156      0.202      0.270      0.237      13.55      3.44      2.25      2.00
+   train  5       1.453      0.262      0.282      0.252      14.17      3.43      2.28      2.04
+   train  6       1.415      0.252      0.275      0.250      14.96      3.40      2.28      2.10
+   train  7       1.096      0.190      0.261      0.227      15.60      3.40      2.29      2.15
+   train  8       1.083      0.187      0.261      0.226      16.20      3.40      2.30      2.20
+   train  9       1.065      0.187      0.254      0.225      16.69      3.40      2.31      2.24
+   train 10       1.067      0.189      0.256      0.224      16.98      3.39      2.34      2.26
+   train 11       1.973      0.647      0.275      0.239      17.20      3.38      2.39      2.29
+   train 12       2.828      0.537      0.416      0.327      15.66      3.36      2.44      2.35
+   train 13       2.084      0.365      0.301      0.251      12.80      3.44      2.47      2.49
+   train 14       2.023      0.307      0.280      0.236      12.36      3.51      2.47      2.50
+   train 15       2.293      0.376      0.263      0.227      13.08      3.68      2.51      2.50
+   train 16       2.429      0.436      0.276      0.241      14.07      3.87      2.54      2.52
+   train 17       2.968      0.537      0.320      0.282      14.76      3.96      2.60      2.59
+   train 18       2.838      0.501      0.335      0.303      15.05      3.95      2.72      2.72
+   train 19       2.556      0.447      0.326      0.291      15.21      3.89      2.81      2.88
+   train 20       2.587      0.424      0.319      0.286      15.36      3.82      2.94      3.03
+   train 21       2.874      0.419      0.313      0.281      15.69      3.72      3.11      3.11
+   train 22       2.944      0.581      0.325      0.294      15.98      3.61      3.07      3.03
+   train 23       3.218      0.634      0.347      0.299      15.70      3.50      2.80      2.78
+    test  0       2.874      0.528      0.431      0.341        NaN       NaN       NaN       NaN
+    test  1       1.845      0.290      0.316      0.260        NaN       NaN       NaN       NaN
+    test  2       1.677      0.252      0.283      0.239        NaN       NaN       NaN       NaN
+    test  3       1.555      0.235      0.275      0.240        NaN       NaN       NaN       NaN
+    test  4       1.485      0.224      0.269      0.235        NaN       NaN       NaN       NaN
+    test  5       1.928      0.299      0.291      0.248        NaN       NaN       NaN       NaN
+    test  6       1.799      0.289      0.288      0.263        NaN       NaN       NaN       NaN
+    test  7       1.442      0.225      0.281      0.257        NaN       NaN       NaN       NaN
+    test  8       1.450      0.229      0.290      0.262        NaN       NaN       NaN       NaN
+    test  9       1.485      0.236      0.289      0.272        NaN       NaN       NaN       NaN
+    test 10       1.443      0.233      0.286      0.265        NaN       NaN       NaN       NaN
+    test 11       2.213      0.594      0.296      0.262        NaN       NaN       NaN       NaN
+    test 12       3.868      0.861      0.474      0.388        NaN       NaN       NaN       NaN
+    test 13       2.326      0.490      0.313      0.273        NaN       NaN       NaN       NaN
+    test 14       2.051      0.321      0.307      0.271        NaN       NaN       NaN       NaN
+    test 15       2.065      0.336      0.276      0.239        NaN       NaN       NaN       NaN
+    test 16       2.027      0.366      0.285      0.247        NaN       NaN       NaN       NaN
+    test 17       2.347      0.452      0.312      0.274        NaN       NaN       NaN       NaN
+    test 18       2.249      0.446      0.329      0.288        NaN       NaN       NaN       NaN
+    test 19       2.190      0.430      0.355      0.313        NaN       NaN       NaN       NaN
+    test 20       2.364      0.432      0.388      0.336        NaN       NaN       NaN       NaN
+    test 21       2.786      0.435      0.399      0.337        NaN       NaN       NaN       NaN
+    test 22       3.383      0.714      0.429      0.351        NaN       NaN       NaN       NaN
+    test 23       3.600      0.725      0.416      0.333        NaN       NaN       NaN       NaN
+Lectura: a las 00 UTC el WRF ≈ GFS (reinicio diario). Quiebres más altos en 05–06, 11–12, 17–18 y 23–00 UTC:
+compatibles con un GFS armado con corridas cada 6 h [POR VERIFICAR con la organización].
+
+====================================================================================================
+1. Ruido de un LB público de 10 días (sorteo de 10 de los 43 días de F1+F2+F3, 5000 veces)
+====================================================================================================
+días 43 · paquete #24 0.5166 · base #20 0.5100 · diferencia +0.00656
+10 días: desv. del puntaje 0.0158 · desv. de la diferencia #24 − #20 0.00119 (media +0.00654) · P(diferencia < 0) 0.000
+RMSE/c por variable del paquete #24 (46 días): [0.339 0.384 0.556 0.655]
+
+====================================================================================================
+2. λ* del test con las constantes oficiales (λ < 0 = estirar la anomalía respecto de la climatología)
+====================================================================================================
+sub_24
+  RH: media(S−P) +17.187 · d 579.967 · c² 643.130 | RMSE 7.305: λ* -0.008, Δpuntaje +0.00003 ; RMSE 8.595: λ* +0.009, Δpuntaje +0.00003 ; RMSE 9.884: λ* +0.030, Δpuntaje +0.00026
+  T: media(S−P) +1.098 · d 3.501 · c² 4.265 | RMSE 0.675: λ* -0.044, Δpuntaje +0.00061 ; RMSE 0.794: λ* -0.019, Δpuntaje +0.00010 ; RMSE 0.913: λ* +0.010, Δpuntaje +0.00002
+  U: media(S−P) +0.793 · d 3.963 · c² 7.170 | RMSE 1.265: λ* -0.203, Δpuntaje +0.00616 ; RMSE 1.488: λ* -0.125, Δpuntaje +0.00195 ; RMSE 1.712: λ* -0.035, Δpuntaje +0.00013
+  V: media(S−P) +0.246 · d 1.934 · c² 4.358 | RMSE 1.161: λ* -0.278, Δpuntaje +0.00792 ; RMSE 1.366: λ* -0.144, Δpuntaje +0.00176 ; RMSE 1.571: λ* +0.012, Δpuntaje +0.00001
+sub_26
+  RH: media(S−P) +17.147 · d 581.890 · c² 643.130 | RMSE 7.305: λ* -0.007, Δpuntaje +0.00002 ; RMSE 8.595: λ* +0.011, Δpuntaje +0.00004 ; RMSE 9.884: λ* +0.031, Δpuntaje +0.00029
+  T: media(S−P) +1.121 · d 3.592 · c² 4.265 | RMSE 0.675: λ* -0.030, Δpuntaje +0.00030 ; RMSE 0.794: λ* -0.006, Δpuntaje +0.00001 ; RMSE 0.913: λ* +0.022, Δpuntaje +0.00012
+  U: media(S−P) +0.795 · d 3.960 · c² 7.170 | RMSE 1.265: λ* -0.203, Δpuntaje +0.00619 ; RMSE 1.488: λ* -0.125, Δpuntaje +0.00197 ; RMSE 1.712: λ* -0.035, Δpuntaje +0.00013
+  V: media(S−P) +0.246 · d 1.928 · c² 4.358 | RMSE 1.161: λ* -0.280, Δpuntaje +0.00805 ; RMSE 1.366: λ* -0.146, Δpuntaje +0.00181 ; RMSE 1.571: λ* +0.010, Δpuntaje +0.00001
+
+====================================================================================================
+2b. Escenarios compatibles con el LB público 0.52100 del #24 (suma de RMSE/c = 4·(1 − 0.521))
+====================================================================================================
+si las 4 variables estuvieran calibradas (λ* = 0): RMSE/c [0.313 0.423 0.669 0.746] → puntaje 0.4623
+LB 0.52100 → suma 1.916 (CV del #24: 1.934); RH y T se fijan como f × su cociente del CV
+  RH,T = 0.85× CV → RMSE/c de U,V [0.598 0.704] · λ* U,V [-0.081 -0.069] | 1.0·λ: U +0.0008 V +0.0004 (U+V +0.0011) | 0.7·λ: U +0.0007 V +0.0003 (U+V +0.0010)
+  RH,T = 0.90× CV → RMSE/c de U,V [0.581 0.684] · λ* U,V [-0.099 -0.099] | 1.0·λ: U +0.0012 V +0.0008 (U+V +0.0020) | 0.7·λ: U +0.0011 V +0.0007 (U+V +0.0018)
+  RH,T = 1.00× CV → RMSE/c de U,V [0.548 0.645] · λ* U,V [-0.133 -0.158] | 1.0·λ: U +0.0023 V +0.0022 (U+V +0.0044) | 0.7·λ: U +0.0020 V +0.0020 (U+V +0.0040)
+  RH,T = 1.10× CV → RMSE/c de U,V [0.515 0.606] · λ* U,V [-0.165 -0.213] | 1.0·λ: U +0.0037 V +0.0042 (U+V +0.0079) | 0.7·λ: U +0.0034 V +0.0038 (U+V +0.0072)
+  RH,T = 1.15× CV → RMSE/c de U,V [0.498 0.586] · λ* U,V [-0.18  -0.239] | 1.0·λ: U +0.0046 V +0.0055 (U+V +0.0101) | 0.7·λ: U +0.0042 V +0.0050 (U+V +0.0092)
+
+====================================================================================================
+3. El mismo truco en cada fold (paquete del #24)
+====================================================================================================
+F1: puntaje 0.5242 · λ oráculo [-0.171 -0.071 -0.09  -0.079] · λ con el cociente de los otros folds [-0.205 -0.113 -0.223 -0.069]
+    oráculo: 4 variables +0.00541, solo U,V +0.00068 | cociente de otros folds: 4 variables +0.00418, solo U,V -0.00014
+    sonda (λ1 -0.07, 30 % de los días, 300 sorteos): λ U,V media [-0.088 -0.079], desv. [0.059 0.049]
+      aplicando 1.0·λ: ganancia media +0.00040 · p10 -0.00005 · P(pierde) 0.12
+      aplicando 0.7·λ: ganancia media +0.00048 · p10 +0.00012 · P(pierde) 0.08
+      aplicando 0.5·λ: ganancia media +0.00044 · p10 +0.00010 · P(pierde) 0.08
+F2: puntaje 0.5198 · λ oráculo [0.028 0.018 0.073 0.079] · λ con el cociente de los otros folds [0.102 0.026 0.111 0.067]
+    oráculo: 4 variables +0.00141, solo U,V +0.00093 | cociente de otros folds: 4 variables -0.00132, solo U,V +0.00079
+    sonda (λ1 -0.07, 30 % de los días, 300 sorteos): λ U,V media [0.083 0.092], desv. [0.054 0.069]
+      aplicando 1.0·λ: ganancia media +0.00032 · p10 -0.00054 · P(pierde) 0.21
+      aplicando 0.7·λ: ganancia media +0.00060 · p10 +0.00014 · P(pierde) 0.09
+      aplicando 0.5·λ: ganancia media +0.00061 · p10 +0.00021 · P(pierde) 0.07
+F3: puntaje 0.5062 · λ oráculo [ 0.129 -0.075 -0.073 -0.067] · λ con el cociente de los otros folds [ 0.069 -0.047 -0.021 -0.061]
+    oráculo: 4 variables +0.00477, solo U,V +0.00064 | cociente de otros folds: 4 variables +0.00375, solo U,V +0.00044
+    sonda (λ1 -0.07, 30 % de los días, 300 sorteos): λ U,V media [-0.059 -0.056], desv. [0.081 0.066]
+      aplicando 1.0·λ: ganancia media -0.00010 · p10 -0.00103 · P(pierde) 0.38
+      aplicando 0.7·λ: ganancia media +0.00017 · p10 -0.00056 · P(pierde) 0.24
+      aplicando 0.5·λ: ganancia media +0.00023 · p10 -0.00038 · P(pierde) 0.23

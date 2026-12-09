@@ -86,13 +86,48 @@ def test_salida_sin_nan_ni_valores_imposibles(aviso):
             assert -30 <= f["t_c_mediana"] <= 40, zona
 
 
+# --------------------------------------------------------------------- confianza (A8)
+def test_A8_regla_de_confianza():
+    import confianza as K
+    base = np.zeros((1, 2, 70, 35, 4), np.float32)
+    base[..., 0], base[..., 1], base[..., 2] = 30.0, 293.0, 3.0          # RH %, T K, U m/s
+    iguales = np.repeat(base, 5, axis=0)                                 # 5 semillas idénticas
+    assert np.allclose(K.dispersion_ffwi(iguales), 0)
+    distintas = iguales.copy()
+    distintas[..., 0] = np.array([10, 20, 30, 40, 50], np.float32)[:, None, None, None]   # RH distinta por semilla
+    d = K.dispersion_ffwi(distintas)
+    assert (d > 1).all()
+    assert K.clase_lectura(0.0, 0.94) == "alta" and K.clase_lectura(5.0, 0.94) == "media"
+    assert K.clase_dia(["alta", "alta", "media"]) == "alta"
+    assert K.clase_dia(["alta", "media", "media"]) == "media"
+    assert K.clase_dia([]) == "media"
+
+
+def test_A8_cortes_medidos_y_rotulados_como_historicos():
+    import confianza as K
+    c = K.cargar_cortes()
+    assert c["corte_dispersion_ffwi"] > 0
+    for k in ("alta", "media"):
+        assert c["acierto_lectura"][k]["n"] > 0
+    assert c["acierto_lectura"]["alta"]["acierto_pct"] > c["acierto_lectura"]["media"]["acierto_pct"]
+    assert "junio de 2024" in c["medido_en"] and c["fuente"].startswith("experiments/p7_confianza_cortes.py")
+
+
+def test_A8_el_aviso_trae_confianza_por_lectura_y_por_dia(aviso):
+    if "confianza" not in aviso:
+        pytest.skip("Aviso generado antes de A8: correr python app/producto.py --fecha 2024-07-15")
+    for zona, filas in aviso["zonas"].items():
+        assert all(f["confianza"] in {"alta", "media"} for f in filas), zona
+    for zona, a in aviso["aviso"].items():
+        assert a["confianza"] in {"alta", "media"}, zona
+
+
 # --------------------------------------------------------------------- núcleo (A7, lenta)
 @pytest.mark.lenta
 def test_A7_la_puerta_de_equivalencia_pasa():
     import nucleo
-    faltan = [s for s in range(5) if not (RAIZ / "experiments" / "oof" / f"f_t3c_s{s}.npz").exists()]
-    if faltan:
-        pytest.skip(f"Faltan las referencias experiments/oof/f_t3c_s{faltan}.npz en esta máquina (ver experiments/logs/nucleo_a7_local.txt)")
+    if not all((RAIZ / "experiments" / "oof" / f"f_t3c_s{s}.npz").exists() for s in range(5)):
+        pytest.skip("Faltan experiments/oof/f_t3c_s*.npz (referencias de la verificación, fuera del repo)")
     assert nucleo._verificar() == 0, "El núcleo no reproduce test_P de f_t3c_s*.npz"
 
 
@@ -122,6 +157,39 @@ def test_forma_y_rangos_de_la_salida_del_nucleo():
     assert (P[..., 1] > 250).all() and (P[..., 1] < 310).all()
 
 
+@pytest.mark.lenta
+def test_A8_por_semilla_su_promedio_es_la_prediccion():
+    import nucleo
+    import datos as D
+    te = np.load(D.find("test.npz", None))
+    horas = slice(0, 24)
+    t, P, Ps = nucleo.predecir_t3c(te["X"][horas].astype(np.float32), te["times"][horas].astype(str),
+                                   pesos=nucleo.PESOS_DEFECTO[:2], por_semilla=True)
+    assert Ps.shape == (2,) + P.shape
+    assert np.allclose(Ps.mean(0), P, atol=1e-5)
+
+
+# --------------------------------------------------------------------- regla A3 (frases)
+@pytest.mark.parametrize("texto", [
+    "Ya puedes quemar tu rastrojo esta tarde.", "Hoy pueden quemar sin problema.", "Se puede quemar.",
+    "Quemen tranquilos esta tarde.", "Es buen momento para quemar.", "La quema está permitida hoy.",
+    "Pueden hacer la quema después de las 16 h.", "Podrán quemar mañana.", "Hoy se permite quemar.",
+])
+def test_A3_regla_rechaza_permisos(texto):
+    from reglas import texto_prohibido
+    assert texto_prohibido(texto), texto
+
+
+@pytest.mark.parametrize("texto", [
+    "Señal elevada en la lectura de 16 h. Evita el uso de fuego.", "No quemen hoy en la tarde.",
+    "No puedes quemar con este viento.", "No se puede quemar hoy.", "Nunca quemes cerca del pasto seco.",
+    "Sin señal elevada en estas lecturas.",
+])
+def test_A3_regla_acepta_lenguaje_de_riesgo(texto):
+    from reglas import texto_prohibido
+    assert not texto_prohibido(texto), texto
+
+
 # --------------------------------------------------------------------- API: reglas en el servidor (A2, A3, E9)
 @pytest.fixture(scope="module")
 def cliente(tmp_path_factory):
@@ -130,10 +198,14 @@ def cliente(tmp_path_factory):
     from fastapi.testclient import TestClient
     import app.almacen as almacen
     import app.api as api
-    # Las pruebas escriben en una base temporal: el historial de la demo (app/salidas/nina.sqlite) no se toca.
-    viejo, almacen.BD = almacen.BD, tmp_path_factory.mktemp("bd") / "nina.sqlite"
+    from app import almacen
+    # Las pruebas no escriben en la BD real (app/salidas/nina.sqlite) ni en Supabase.
+    mp = pytest.MonkeyPatch()
+    mp.setattr(almacen, "BD", tmp_path_factory.mktemp("bd") / "nina.sqlite")
+    mp.delenv("SUPABASE_URL", raising=False)
+    mp.delenv("SUPABASE_SERVICE_KEY", raising=False)
     yield TestClient(api.app)
-    almacen.BD = viejo
+    mp.undo()
 
 
 def test_A3_el_servidor_rechaza_texto_que_permite_quemar(cliente):

@@ -20,8 +20,6 @@ venv/
 kaggle.json
 data/
 *.npz
-# Excepción: contexto congelado del producto (0.01 MB, sin datos de entrenamiento)
-!models/t3c_contexto.npz
 submissions/*.csv
 # Excepción: contexto congelado del producto (0.01 MB, sin datos de entrenamiento)
 !models/t3c_contexto.npz
@@ -44,3 +42,18 @@ voz_*.wav
 video_pitch/*.wav
 video_pitch/*.mp4
 video_pitch/*.openscreen
+# Pesos: solo se versionan los del producto (t3c + contexto congelado) y el modelo vigente; otros con git add -f
+models/*
+!models/README.md
+!models/t3c_contexto.npz
+
+# macOS
+.DS_Store
+
+# Frontend: dependencias y compilado (se regeneran con npm install / npm run build)
+node_modules/
+front/dist/
+
+# Marcadores del despachador de tareas (experiments/colas/despachador.sh)
+experiments/colas/.parar
+experiments/colas/.cerrojo/

@@ -1,0 +1,3 @@
+22:43 inicia rn18_x1_fin_b
+22:51 fin rn18_x1_fin_b: Guardado oof/rn18_x1_fin_b_test.npz 
+22:51 COLA_RN_rn18_x1_fin_b_TERMINADA

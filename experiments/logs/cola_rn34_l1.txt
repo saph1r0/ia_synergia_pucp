@@ -1,0 +1,6 @@
+20:42 inicia rn34_sn_s8
+20:54 fin rn34_sn_s8: F2: base (gfs) -0.1232 -> + U-Net 0.4842 | por semilla [0.4842] | RMSE [9.35, 0.887, 1.574, 1.414] | curva [(5, 0.1694), (10, 0.3806), (15, 0.4688), (20, 0.4902), (25, 0.4842)] | 333s F3: base (gfs) -0.1325 -> + U-Net 0.4704 | por semilla [0.4704] | RMSE [9.37, 0.866, 1.612, 1.519] | curva [(5, 0.1973), (10, 0.3931), (15, 0.4646), (20, 0.4772), (25, 0.4704)] | 394s CV base -0.1279 -> + U-Net 0.4773 ± 0.0097 | por fold [0.4842, 0.4704] Guardado oof/rn34_sn_s8.npz 
+20:54 COLA_RN_rn34_sn_s8_TERMINADA
+20:54 inicia rn34_sn_f1_s567
+21:09 fin rn34_sn_f1_s567: F1: base (gfs) -0.1023 -> + U-Net 0.5030 | por semilla [0.4867, 0.4874, 0.4947] | RMSE [9.618, 0.816, 1.516, 1.351] | curva [(5, 0.1284), (10, 0.324), (15, 0.435), (20, 0.4797), (25, 0.4867)] | 870s CV base -0.1023 -> + U-Net 0.5030 ± 0.0000 | por fold [0.503] Guardado oof/rn34_sn_f1_s567.npz 
+21:09 COLA_RN_rn34_sn_f1_s567_TERMINADA

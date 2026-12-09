@@ -12,6 +12,7 @@ NUEVO_F1=${NUEVO_F1:---f1 lc4=oof/k_t3c_lc4_f1.npz --f1 vesp_lc4=oof/k_vesp_lc4_
 H03=${H03:-oof/h0006x3.npz,oof/h0006x3_f1.npz,oof/h0006x3_fin_test.npz}
 EXTRA00=${EXTRA00:---mas n00=oof/n00.npz,oof/n00_f1.npz,oof/n00_test.npz}
 M=$($P -c "import json;print(' '.join(json.load(open('submissions/sub_20_global.json'))['modelos']))")
+[ -n "$M_SUST" ] && M=$(echo "$M" | sed "$M_SUST")      # it. 203: sustituir la validación de un miembro base (sed)
 $P experiments/m10_ensamble.py $M $NUEVO --csv ${SAL}_tmp.csv 2>&1 | grep -E "ENSAMBLE|CSV|peso|folds usados" | cut -c1-250
 SAL=$SAL $P - <<'PY'
 import os, sys, numpy as np, pandas as pd

@@ -1,0 +1,49 @@
+{
+  "fuente": "GFS histórico de Open-Meteo, 2024-07-14 a 2024-07-16",
+  "fecha_lima": "2024-07-15",
+  "fuera_de_temporada": false,
+  "latencia_s": {
+    "gfs": 26.2,
+    "nucleo": 2.53,
+    "horas": 72
+  },
+  "aviso": {
+    "Marcará": {
+      "texto": "Señal elevada en la lectura de 16 h",
+      "horas_señal": [
+        "2024-07-15 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-15 10:00",
+        "2024-07-15 13:00",
+        "2024-07-15 16:00"
+      ],
+      "confianza": "media"
+    },
+    "Carhuaz": {
+      "texto": "Señal elevada en la lectura de 16 h",
+      "horas_señal": [
+        "2024-07-15 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-15 10:00",
+        "2024-07-15 13:00",
+        "2024-07-15 16:00"
+      ],
+      "confianza": "media"
+    },
+    "Yungay": {
+      "texto": "Señal elevada en la lectura de 16 h",
+      "horas_señal": [
+        "2024-07-15 16:00"
+      ],
+      "lecturas_evaluadas": [
+        "2024-07-15 10:00",
+        "2024-07-15 13:00",
+        "2024-07-15 16:00"
+      ],
+      "confianza": "media"
+    }
+  },
+  "ruta": "C:\\Users\\mauri\\Proyectos\\Hackathons\\ia_synergia_pucp\\app\\salidas\\aviso_2024-07-15.json"
+}

@@ -1,0 +1,3 @@
+01:11 inicia vit_sn_s0
+01:42 fin vit_sn_s0: F2: base (gfs) -0.1232 -> + U-Net 0.4640 | por semilla [0.464] | RMSE [9.486, 0.977, 1.621, 1.444] | curva [(5, 0.1518), (10, 0.3652), (15, 0.4487), (20, 0.468), (25, 0.464)] | 862s F3: base (gfs) -0.1325 -> + U-Net 0.4699 | por semilla [0.4699] | RMSE [9.548, 0.882, 1.599, 1.503] | curva [(5, 0.1844), (10, 0.3865), (15, 0.4529), (20, 0.4691), (25, 0.4699)] | 990s CV base -0.1279 -> + U-Net 0.4669 ± 0.0042 | por fold [0.464, 0.4699] Guardado oof/vit_sn_s0.npz 
+01:42 COLA_ENC_vit_sn_s0_TERMINADA

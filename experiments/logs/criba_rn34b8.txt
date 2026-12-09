@@ -1,0 +1,6 @@
+F1: base (gfs) -0.1023 -> + U-Net 0.4736 | por semilla [0.47 F2: base (gfs) -0.1232 -> + U-Net 0.4610 | por semilla [0.46 F3: base (gfs) -0.1325 -> + U-Net 0.4648 | por semilla [0.46 
+F1: base (gfs) -0.1023 -> + U-Net 0.4799 | por semilla [0.47 F2: base (gfs) -0.1232 -> + U-Net 0.4561 | por semilla [0.45 F3: base (gfs) -0.1325 -> + U-Net 0.4541 | por semilla [0.45 
+F1: base (gfs) -0.1023 -> + U-Net 0.4654 | por semilla [0.46 F2: base (gfs) -0.1232 -> + U-Net 0.4508 | por semilla [0.45 F3: base (gfs) -0.1325 -> + U-Net 0.4599 | por semilla [0.45 
+oof/rn34b8_3s.npz semillas [0, 1, 2] 343 horas
+cribado m10 (base #45 0.5197 · 0.5057): ENSAMBLE (fuera de fold) folds [0.5197, 0.5058] CV 0.5128 ± 0.0099 | F3 0.5058 | RMSE [8.51, 0.803, 1.502, 1.385]
+juez (rn34b8=oof/rn34b8_3s.npz,oof/rn34b8_3s.npz) encima del #45: alfa   horas [3]: Δ F1 +0.01419  Δ F2 +0.01249  Δ F3 +0.00756 | 46 días Δ +0.011420 IC90 [+0.0098, +0.0129] P(Δ>0) 1.00 -> PASA | 00 UTC 0.8971→0.9123; 03 UTC 0.5288→0.5471

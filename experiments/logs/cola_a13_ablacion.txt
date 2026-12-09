@@ -1,0 +1,13 @@
+23:53 inicia ab_sinrel
+00:19 fin ab_sinrel: CV base -0.1279 -> + U-Net 0.4942 ± 0.0016 | por fold [0.4953, 0.493]
+Guardado oof/ab_sinrel.npz
+00:19 inicia ab_sinlugar
+00:45 fin ab_sinlugar: CV base -0.1279 -> + U-Net 0.4924 ± 0.0039 | por fold [0.4951, 0.4896]
+Guardado oof/ab_sinlugar.npz
+00:45 inicia ab_ref
+01:10 fin ab_ref: CV base -0.1279 -> + U-Net 0.4889 ± 0.0015 | por fold [0.4879, 0.49]
+Guardado oof/ab_ref.npz
+01:10 inicia ab_sinnada
+01:35 fin ab_sinnada: CV base -0.1279 -> + U-Net 0.4957 ± 0.0014 | por fold [0.4947, 0.4967]
+Guardado oof/ab_sinnada.npz
+01:35 COLA_A13_TERMINADA

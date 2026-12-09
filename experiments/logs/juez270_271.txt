@@ -1,0 +1,14 @@
+oof/t3snrec_8s.npz semillas [0, 1, 2, 3, 4, 5, 6, 7] 343 horas
+oof/t3snmix8_val.npz oof (232, 70, 35, 4) pesos ['10', '8']
+oof/t3snmix8_f1.npz oof (111, 70, 35, 4) pesos ['10', '8']
+juez () encima del #37: alfa   horas [3]: Δ F1 +0.01058  Δ F2 +0.01111  Δ F3 +0.00567 | 46 días Δ +0.009164 IC90 [+0.0077, +0.0105] P(Δ>0) 1.00 -> PASA | 00 UTC 0.8971→0.9124; 03 UTC 0.5288→0.5449
+06:06 270 listo
+oof/nhwrec_3s.npz semillas [0, 1, 2] 343 horas
+oof/nhwmix_val.npz oof (232, 70, 35, 4) pesos ['5', '3']
+oof/nhwmix_f1.npz oof (111, 70, 35, 4) pesos ['5', '3']
+F1 U-Net 0.4603 F2 U-Net 0.4440 F3 U-Net 0.4602 
+F1 U-Net 0.4656 F2 U-Net 0.4391 F3 U-Net 0.4533 
+F1 U-Net 0.4591 F2 U-Net 0.4423 F3 U-Net 0.4586 
+juez () encima del #37: alfa   horas [3]: Δ F1 +0.01052  Δ F2 +0.01079  Δ F3 +0.00552 | 46 días Δ +0.008982 IC90 [+0.0074, +0.0103] P(Δ>0) 1.00 -> PASA | 00 UTC 0.8971→0.9124; 03 UTC 0.5288→0.5449
+juez (nhwrec=oof/nhwrec_3s.npz,oof/nhwrec_3s.npz) encima del #37: alfa   horas [3]: Δ F1 +0.01043  Δ F2 +0.01066  Δ F3 +0.00562 | 46 días Δ +0.008942 IC90 [+0.0074, +0.0103] P(Δ>0) 1.00 -> PASA | 00 UTC 0.8971→0.9126; 03 UTC 0.5288→0.5450
+06:38 271 listo

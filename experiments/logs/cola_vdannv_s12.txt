@@ -1,0 +1,3 @@
+19:39 inicia vesp_dannv_s12
+20:05 fin vesp_dannv_s12: F2: base (gfs) -0.1232 -> + U-Net 0.0767 | por semilla [0.0678, 0.0636] | RMSE [17.372, 3.58, 1.592, 1.42] | curva [(5, -0.0324), (10, 0.0418), (15, 0.0747), (20, 0.0777), (25, 0.0678)] | 730s F3: base (gfs) -0.1325 -> + U-Net 0.0856 | por semilla [0.0779, 0.0777] | RMSE [15.072, 3.665, 1.552, 1.48] | curva [(5, -0.0307), (10, 0.0399), (15, 0.0726), (20, 0.0822), (25, 0.0779)] | 838s CV base -0.1279 -> + U-Net 0.0812 ± 0.0063 | por fold [0.0767, 0.0856] Guardado oof/vesp_dannv_s12.npz 
+20:05 COLA_VDANNV_s12_TERMINADA

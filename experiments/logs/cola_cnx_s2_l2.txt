@@ -1,0 +1,3 @@
+00:52 inicia cnx_sn_s2
+01:08 fin cnx_sn_s2: F2: base (gfs) -0.1232 -> + U-Net 0.4702 | por semilla [0.4702] | RMSE [9.202, 0.933, 1.647, 1.439] | curva [(5, 0.1819), (10, 0.3955), (15, 0.4707), (20, 0.4796), (25, 0.4702)] | 468s F3: base (gfs) -0.1325 -> + U-Net 0.4743 | por semilla [0.4743] | RMSE [9.249, 0.863, 1.605, 1.504] | curva [(5, 0.213), (10, 0.4156), (15, 0.4767), (20, 0.4819), (25, 0.4743)] | 508s CV base -0.1279 -> + U-Net 0.4722 ± 0.0030 | por fold [0.4702, 0.4743] Guardado oof/cnx_sn_s2.npz 
+01:08 COLA_ENC_cnx_sn_s2_TERMINADA

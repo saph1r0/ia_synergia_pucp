@@ -1,0 +1,2 @@
+09:38 inicia nhw_lc4_sn_fin_b
+09:54 fin nhw_lc4_sn_fin_b: Guardado oof/nhw_lc4_sn_fin_b_test.npz 

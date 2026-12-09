@@ -1,0 +1,3 @@
+02:04 inicia cnx_e20_fin_s4
+02:12 fin cnx_e20_fin_s4: Guardado oof/cnx_e20_fin_s4_test.npz 
+02:12 COLA_ENC_cnx_e20_fin_s4_TERMINADA

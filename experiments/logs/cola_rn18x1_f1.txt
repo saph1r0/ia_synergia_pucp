@@ -1,0 +1,3 @@
+22:39 inicia rn18_x1_f1
+22:54 fin rn18_x1_f1: F1: base (gfs) -0.1023 -> + U-Net 0.5035 | por semilla [0.4886, 0.4881, 0.4849, 0.4887, 0.486] | RMSE [9.572, 0.812, 1.505, 1.364] | curva [(5, 0.1325), (10, 0.3314), (15, 0.4383), (20, 0.4818), (25,  CV base -0.1023 -> + U-Net 0.5035 ± 0.0000 | por fold [0.5035] Guardado oof/rn18_x1_f1.npz 
+22:54 COLA_RN_rn18_x1_f1_TERMINADA

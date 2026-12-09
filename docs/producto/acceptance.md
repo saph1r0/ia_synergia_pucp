@@ -30,6 +30,7 @@ Alcance de la revisión: la maqueta elegida `output/diseno/v2/exploracion-ihc.ht
 | A4 | «Mi zona» legible en 375 px sin zoom | Un agricultor entiende la consulta en un teléfono de 375 px, con botones de 48 px y texto de 16 px | **Pendiente** | En `exploracion-ihc.html` el acceso «Mi zona» está `disabled`. Ver caso Q4 para la medida actual |
 | A5 | Aprobar y enviar deja registro | Tras «Aprobar», el historial guarda fecha, distritos y texto, y se marca como simulado | **Parcial** | `exploracion-ihc.html`: el diálogo dice «Esta operación solo registra una simulación local» y hay «Guardadas». Falta verificar en `assets/interfaz.js` que el historial guarde fecha, distritos y texto y que diga «no enviado» |
 | A6 | Aviso de fuera de temporada | En diciembre aparece «fuera de temporada» (el modelo se entrenó con feb–jun) | **Parcial** | El producto lo marca (`fuera_de_temporada` en el JSON; `test_A6`). Falta mostrarlo en la interfaz: no aparece en `exploracion-ihc.html` |
+| A8 | Confianza calculada por el modelo | Cada lectura y cada distrito del aviso traen una confianza («alta» o «media») que sale de la dispersión entre las 5 semillas, con su acierto histórico medido fuera de muestra | **Parcial** (7-dic) | Cálculo: `app/confianza.py`; cortes `app/confianza_cortes.json` (`experiments/logs/p7_confianza_cortes.txt`: lectura alta 90.7 % n = 86, media 80.6 % n = 175; con el corte de una quincena aplicado en la otra). El aviso la trae (`app/salidas/aviso_2024-07-15.json`, `experiments/logs/producto_2024-07-15_confianza.txt`) y la API la entrega (`resumen_aviso`). Pruebas `test_A8_*`. Falta mostrarla en la interfaz |
 | A7 | Mismos pesos que Kaggle | El producto carga los pesos de la submission seleccionada, sin cambios | **Parcial** | Puerta de equivalencia **pasa**: `python app/nucleo.py --verificar` reproduce `test_P` de `f_t3c_s0..4.npz` con diferencia máxima 1.3·10⁻⁴ (`experiments/logs/nucleo_verificar.txt`; `test_A7`). Falta: el producto usa el miembro t3c, no el ensamble #24 completo (decisión D3 en `docs/producto/plan.md` §9); `models/README.md` sigue describiendo la #3 |
 
 ## 2. Casos del escenario de diseño (`criterios-aceptacion.md`)
@@ -94,7 +95,7 @@ Criterios del catálogo de Impeccable (`~/.claude/skills/impeccable/reference/cr
 
 | Grupo | Total | Cumple | Parcial | No cumple | Pendiente |
 |---|---|---|---|---|---|
-| Plan (A1–A7) | 7 | 1 | 5 | 0 | 1 |
+| Plan (A1–A8) | 8 | 1 | 6 | 0 | 1 |
 | Escenarios (E1–E16) | 16 | 0 | 6 | 0 | 10 |
 | Calidad visual (Q1–Q10) | 10 | 1 | 5 | 2 | 2 |
 
@@ -191,3 +192,4 @@ El historial de la API sigue diciendo «aprobado · simulado»: el envío por Te
 - **D1:** texto del nivel bajo; se usa «Sin señal elevada en estas lecturas».
 - **D2:** umbrales; todos los días de jul–ago tienen señal en algún distrito.
 - **D3 (decidida el 7-dic):** el producto usa t3c, miembro de la #24.
+Pruebas automatizadas: `python -m pytest tests/ -v -m "not lenta"` (27 pasan, 1 se salta; 7-dic) y `-m lenta` para el núcleo (la puerta de equivalencia necesita `experiments/oof/f_t3c_s*.npz`).

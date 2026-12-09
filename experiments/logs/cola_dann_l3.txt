@@ -1,0 +1,3 @@
+18:30 inicia t3sn_dann_fin_a
+19:32 fin t3sn_dann_fin_a: Guardado oof/t3sn_dann_fin_a_test.npz 
+19:32 COLA_DANN_l3_TERMINADA

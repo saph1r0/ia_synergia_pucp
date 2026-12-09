@@ -1,0 +1,5 @@
+18:30 inicia t3sn_dann
+19:09 fin t3sn_dann: F2: base (gfs) -0.1232 -> + U-Net 0.4897 | por semilla [0.4722, 0.4575, 0.4699] | RMSE [8.676, 0.902, 1.577, 1.406] | curva [(5, 0.1055), (10, 0.3196), (15, 0.4343), (20, 0.4742), (25, 0.4722)] | 1123 F3: base (gfs) -0.1325 -> + U-Net 0.4910 | por semilla [0.4759, 0.4798, 0.4758] | RMSE [8.896, 0.817, 1.561, 1.476] | curva [(5, 0.1323), (10, 0.346), (15, 0.4471), (20, 0.4771), (25, 0.4759)] | 1242s CV base -0.1279 -> + U-Net 0.4903 ± 0.0009 | por fold [0.4897, 0.491] Guardado oof/t3sn_dann.npz 
+19:09 inicia t3sn_dann_fin_b
+19:25 fin t3sn_dann_fin_b: Guardado oof/t3sn_dann_fin_b_test.npz 
+19:25 COLA_DANN_pc_TERMINADA
