@@ -5,7 +5,7 @@ Integrantes: Angelo Josue Quispe Suarez · Mauricio Andres Cornejo Alvarez · Je
 
 Video pitch: **[YouTube](https://www.youtube.com/watch?v=jXtNaPbQZ-Q)** · Producto: **se ejecuta en local**, con Docker o con Python ([Inicio rápido](#inicio-rápido)); no hay despliegue público · Reporte: [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
 
-Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. El servidor **calcula solo** el pronóstico al arrancar y cada día a las 5 p. m. de Lima, con el GFS real de Open-Meteo. Prepara el aviso para que la municipalidad lo revise y lo firme. Al firmar, el aviso **sale por Telegram** si hay un bot configurado, y queda listo para que la oficina lo mande **por WhatsApp o SMS desde su propio teléfono** con un toque. Sin token de bot no se envía ningún mensaje.
+Nina Willay avisa la tarde anterior qué distritos de **Carhuaz (Marcará)** y **Yungay** (Áncash) tendrán una tarde en la que una quema agrícola podría escaparse con facilidad. El servidor **calcula solo** el pronóstico al arrancar y cada día a las 5 p. m. de Lima, con el GFS real de Open-Meteo. Prepara el aviso para que la municipalidad lo revise y lo firme. Al firmar, el aviso queda listo para que la oficina lo mande **por WhatsApp o SMS desde su propio teléfono** con un toque.
 
 El núcleo es el modelo de Kaggle: una U-Net que convierte el pronóstico global GFS (27 km) en humedad, temperatura y viento a 3 km, por hora, en el dominio de la Cordillera Blanca. Aquí corren **dos miembros de las submissions finales de Kaggle** (#44, LB público 0.52455, y #45, LB 0.52450): **rht** para humedad y temperatura y **vesp** para el viento, con 5 semillas cada uno (`models/f_rht_s0..4.pt` y `models/f_vesp_s0..4.pt`). La mezcla completa tiene 25 miembros (ver [Modelo de Kaggle](#modelo-de-kaggle)). Ver [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) para cifras, límites y decisiones.
 
@@ -99,7 +99,7 @@ Abre `http://127.0.0.1:8000`. La próxima vez basta con activar el entorno (`sou
 ### Qué probar en tres minutos
 
 1. **Ficha** (`/`): el problema, la evidencia (el pronóstico global frente al modelo) y el producto.
-2. **Parte del día** (`/parte`), la vista de la municipalidad: elige un día, revisa el texto propuesto y pulsa «Firmar y enviar». Sin token de Telegram no sale ningún mensaje; el parte queda firmado en el registro y listo para WhatsApp o SMS. Si escribes «puedes quemar» en el texto, el servidor no deja firmar.
+2. **Parte del día** (`/parte`), la vista de la municipalidad: elige un día, revisa el texto propuesto y pulsa «Firmar y enviar». El parte queda firmado en el registro y listo para WhatsApp o SMS. Si escribes «puedes quemar» en el texto, el servidor no deja firmar.
 3. **Mi zona** (`/mi-zona`), la vista del agricultor en el teléfono (mejor con la vista de dispositivo del navegador, a 375 px): las horas de peligro, qué hacer en lugar de quemar y por qué.
 4. **Mapa vivo** (`/mapa`): arrastra la cortina para comparar el pronóstico global (27 km) con el modelo (3 km), el mismo día y hora.
 
@@ -116,9 +116,8 @@ Para ver el día de la demo: `/parte?fecha=2024-07-29` y `/mi-zona?zona=Marcar%C
 | `app/reglas.py` | Reglas A2 (solo distritos con señal) y A3 (sin «puedes quemar»). Única fuente para API, producto y pruebas. |
 | `app/avisos.py` | Servicio de avisos sin HTTP: cargar, resumir y aprobar. La API solo traduce errores a códigos. |
 | `app/gfs_forecast.py` | Descarga el GFS de Open-Meteo (solo entrada, nunca para entrenar). |
-| `app/api.py` | Capa HTTP (FastAPI): aviso, generación en vivo, cálculo automático (al arrancar y cada tarde), inicio de sesión del operador, firma, envío por Telegram, textos de WhatsApp y SMS, e historial. Sirve la interfaz. |
+| `app/api.py` | Capa HTTP (FastAPI): aviso, generación en vivo, cálculo automático (al arrancar y cada tarde), inicio de sesión del operador, firma, textos de WhatsApp y SMS, e historial. Sirve la interfaz. |
 | `app/almacen.py` | Guarda avisos en SQLite (por defecto) o en Supabase (con `SUPABASE_URL` y `SUPABASE_SERVICE_KEY`). |
-| `app/canal_telegram.py` | Mensaje diario (F4): envía por Telegram el aviso ya firmado, con enlace a Mi zona. Sin token solo lo muestra. |
 | `app/canal_manual.py` | WhatsApp y SMS: arma los textos del aviso firmado (revalida A2 y A3) y anota lo que la persona confirma que envió desde su teléfono. |
 | `front/` | Interfaz del pitch en React, servida en `/`: Ficha, Mi zona (`/mi-zona`, teléfono), Parte del día (`/parte`) y Mapa vivo (`/mapa`). Lee la misma API. |
 | `prototipo/` | Las mismas cuatro vistas en HTML, servidas en `/v1/` (`index.html`, `agricultor.html`, `municipalidad.html`, `mapa.html`). |
@@ -161,19 +160,11 @@ El núcleo del producto corre sin la carpeta `data/`: usa el contexto congelado 
 
 | Canal | Cómo sale | Costo |
 |---|---|---|
-| **Telegram** | Solo, al firmar en el Parte del día. Una vez por aviso; revalida las reglas A2 y A3 antes de enviar | Gratis |
 | **WhatsApp** | La app redacta y la oficina envía: «Abrir en WhatsApp» abre WhatsApp (teléfono o WhatsApp Web) con el aviso y los enlaces a Mi zona ya escritos; la persona elige el grupo y pulsa «Enviar». Usa los enlaces `wa.me`, una función oficial de WhatsApp | Gratis |
 | **SMS** | Igual: en el teléfono, «Abrir en Mensajes» con el texto corto ya escrito (160 caracteres = 1 SMS); en la laptop, «Copiar el SMS» | El SMS del plan del teléfono |
 | App y perifoneo | Simulados | — |
 
 El servidor no ve los envíos por WhatsApp o SMS: solo los anota como enviados cuando la persona pulsa «Ya lo envié» (`app/salidas/envios_manuales.jsonl`). El envío automático por WhatsApp (Cloud API de Meta, con plantillas) y por SMS cobra por mensaje; ese costo lo pagaría la municipalidad a escala (`docs/producto/plan_integracion_react.md` §2 y §5).
-
-Configurar Telegram: crea un bot con @BotFather (`/newbot`), agrégalo a un grupo, escribe `/start@<usuario_del_bot>` en el grupo y copia el `chat.id` que aparece en `https://api.telegram.org/bot<token>/getUpdates`. Pon `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en `.env` (ver `.env.example`) y reinicia el servidor. Desde la terminal:
-
-```bash
-python -m app.canal_telegram --fecha 2024-07-29            # muestra el mensaje del aviso firmado; no envía
-python -m app.canal_telegram --fecha 2024-07-29 --enviar   # lo envía (una sola vez por aviso)
-```
 
 Los enlaces a Mi zona usan `NINA_ENLACE`. Sin ella apuntan a la dirección del servidor, así que desde `127.0.0.1` solo abren en la misma computadora.
 
@@ -186,7 +177,7 @@ Los enlaces a Mi zona usan `NINA_ENLACE`. Sin ella apuntan a la dirección del s
 - **Las zonas son aproximadas** (cajas de ±0.06°, ~13 km) y no son límites distritales. Las coordenadas están por verificar.
 - **No da lluvia, ráfagas ni humedad del combustible.** La velocidad del viento se deriva de U y V.
 - **Quechua:** el mecanismo está listo, pero sin frases. En Mi zona, el botón «Quechua» está al lado de «Escuchar el aviso» y agrega el aviso en quechua **debajo** del castellano, que sigue siendo el principal. Las frases fijas viven en `app/plantillas/runasimi.json`, y un hablante de quechua de Áncash las llena desde el Parte del día con «Reglas del quechua». Mientras falte una frase o el nombre de quien validó, la app dice «pronto». No hay traducción automática. El audio en quechua espera las grabaciones del hablante.
-- **Envíos:** Telegram envía de verdad (probado el 8-dic con el bot de la demo). WhatsApp y SMS los envía la persona desde su teléfono; la app no los manda sola. La app y el perifoneo siguen simulados. En la base, la firma sigue con el estado `aprobado_simulado`.
+- **Envíos:** WhatsApp y SMS los envía la persona desde su teléfono; la app no los manda sola. La app y el perifoneo siguen simulados. En la base, la firma sigue con el estado `aprobado_simulado`.
 
 ## Modelo de Kaggle
 
@@ -231,7 +222,6 @@ Ninguna clave va en el código; todo va en `.env` (no se sube) o en los secretos
 
 | Variable | Para qué |
 |---|---|
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Envío real por Telegram |
 | `NINA_ENLACE` | Dirección pública de la app para los enlaces a Mi zona |
 | `NINA_AUTO`, `NINA_AUTO_HORA` | Cálculo automático (por defecto activo, a las 17 h de Lima) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | Opcional: Supabase en lugar de SQLite, solo en el servidor |
@@ -247,7 +237,6 @@ Ninguna clave va en el código; todo va en `.env` (no se sube) o en los secretos
 | Mapas fieles a la salida del modelo | 0 de 80 850 cuadros distintos al regenerarlos (`experiments/logs/fidelidad_mapas.txt`) |
 | Versión en HTML (`prototipo/`, en `/v1/`) | Verificada en 375, 390 y 1440 px y con teclado (`experiments/logs/front_pruebas_navegador.txt`) |
 | Lista de aceptación (`docs/producto/acceptance.md` §7) | 32 de 33 casos cumplen. Falta E1: prueba con personas (`docs/producto/prueba_con_personas.md`) |
-| Canal de Telegram (F4) | Hecho y **enviando de verdad** con el bot de la demo (8-dic, `experiments/logs/auto_whatsapp_sms_prueba.txt`) |
 | WhatsApp y SMS | La app redacta y la persona envía desde su teléfono; «Ya lo envié» queda en el historial (mismo log) |
 | Cálculo automático del pronóstico | Al arrancar y cada día a las 17:00 de Lima (mismo log) |
 | Aprobación simulada y historial | Hechos en SQLite local |
