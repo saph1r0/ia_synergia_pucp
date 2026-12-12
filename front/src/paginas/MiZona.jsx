@@ -7,10 +7,10 @@ import * as NW from "../lib/nw.js";
 import { useDatos } from "../lib/useDatos.js";
 import { Icono, Marca } from "../lib/iconos.jsx";
 import { recurso } from "../lib/rutas.js";
-import { useRunasimi, avisoQu, textoQu, partesQu } from "../lib/runasimi.js";
+import { useRunasimi, avisoQu, textoQu, partesQu, clavesQu } from "../lib/runasimi.js";
 import { M, pintarRecorte } from "../lib/lienzo.js";
 import EstadoDatos from "../componentes/EstadoDatos.jsx";
-import Escenario, { useEscenario, prefijoMarco, ponerDireccion } from "../componentes/Aparato.jsx";
+import Escenario, { useEscenario, prefijoMarco, ponerDireccion, VolverAlAparato } from "../componentes/Aparato.jsx";
 import { CabeceraApp } from "../componentes/Nav.jsx";
 import { marcoActual } from "../lib/rutas.js";
 
@@ -39,10 +39,9 @@ export default function MiZona() {
     <Escenario pagina="mi-zona" defecto="telefono" clave="nina-willay-aparato" etiqueta="Ver Mi zona en"
       titulos={{ telefono: "Mi zona en un teléfono", laptop: "Mi zona en una laptop" }}
       titulo={<>Así le llega el aviso a <em>Don Teodoro.</em></>}
-      bajada="La misma Mi zona en el teléfono y en la laptop. Elige el aparato; dentro de la pantalla puedes tocar y desplazarte."
-      completa="Abrir Mi zona a pantalla completa" pie="Don Teodoro es un personaje; los datos son salidas reales del modelo." />
+      bajada="La misma Mi zona en el teléfono y en la laptop. Elige el aparato; dentro de la pantalla puedes tocar y desplazarte." />
   );
-  return <App />;
+  return <><VolverAlAparato /><App /></>;
 }
 
 function App() {
@@ -170,7 +169,7 @@ function Aviso({ zona, fecha, fechas, nota, onCambiar, onDia, qu, onQu }) {
   const texto = () => {
     if (!r) return "";
     const f = NW.fechaLarga(fecha);
-    if (!hay(r)) return `${zona}, ${f}: a las ${relojListahorasSinPeligro(r)} no vemos peligro. Eso no significa que no haya riesgo: ten agua a la mano, limpia un cortafuego y nunca dejes un fuego solo.`;
+    if (!hay(r)) return `${zona}, ${f}: a las ${relojLista(horasSinPeligro(r))} no vemos peligro. Eso no significa que no haya riesgo: ten agua a la mano, limpia un cortafuego y nunca dejes un fuego solo.`;
     return `${zona}, ${f}: tarde peligrosa. A las ${relojLista(r.senal)}, un fuego se escapa fácil. Evita hacer fuego en ${r.senal.length > 1 ? "esas horas" : "esa hora"}. Mejor: incorpora el rastrojo o haz un cortafuego. Nunca dejes un fuego solo.`;
   };
   const escuchar = () => {
@@ -183,7 +182,8 @@ function Aviso({ zona, fecha, fechas, nota, onCambiar, onDia, qu, onQu }) {
     setEstado(`Leyendo el aviso en castellano con la voz del teléfono.${qu ? " El audio en quechua llegará cuando un hablante lo grabe." : ""}`);
   };
   const compartir = async () => {
-    const tq = qu ? textoQu(aQu) : "";   // si la persona lee en quechua, comparte los dos idiomas
+    const ks = clavesQu(rs, hay(r));
+    const tq = !qu ? "" : aQu ? textoQu(aQu) : ks.length ? `En quechua (traducción automática, por validar): ${ks.map(x => x.qu).join(". ")}.` : "";   // si la persona lee en quechua, comparte los dos idiomas
     const t = texto() + (tq ? `\n\n${tq}` : "") + (o.tipo === "archivo" ? " (Nina Willay, prototipo con datos de 2024)" : " (Nina Willay, prototipo)");
     try {
       if (navigator.share) { await navigator.share({ title: "Nina Willay", text: t }); return; }
@@ -219,6 +219,7 @@ function Aviso({ zona, fecha, fechas, nota, onCambiar, onDia, qu, onQu }) {
         <aside className="mz-lado">
           <Quebrada zona={zona} fecha={fecha} />
           <Semana zona={zona} fecha={fecha} fechas={fechas} onDia={onDia} />
+          <GrupoTelegram zona={zona} />
         </aside>
       </div>
     </section>
@@ -242,9 +243,15 @@ function Carta({ zona, fecha, r, o, hablando, onEscuchar, qu, onQu, aQu, rs }) {
       aria-label={listoQu ? `${rs.frases.boton.qu} (leer en quechua)` : "Leer en quechua"}>
       <Icono n="idioma" /><span lang={listoQu ? "qu" : undefined}>{listoQu ? rs.frases.boton.qu : "Quechua"}</span></button>
   </div>;
+  /* Sin frases validadas: las palabras clave de Google Translate, cada una con su castellano debajo y el rótulo honesto */
+  const claves = clavesQu(rs, hay(r));
   const bloqueQu = !qu ? null : aQu
     ? <div className="c-qu-bloque" lang="qu">{partesQu(aQu).map((t, k) => <p key={k} className={k ? undefined : "c-qu-nivel"}>{t}</p>)}</div>
-    : <p className="c-qu-pronto" role="status"><b>Quechua de Áncash: pronto.</b> Un hablante lo está traduciendo y validando. No usamos traducción automática.</p>;
+    : claves.length ? <div className="c-qu-bloque c-qu-claves">
+        <ul>{claves.map((x, k) => <li key={x.k}><b lang="qu" className={k ? undefined : "c-qu-nivel"}>{x.qu}</b><span>{x.es}</span></li>)}</ul>
+        <p className="c-qu-fuente">Palabras clave en quechua · traducción automática (Google), por validar con hablantes de Áncash.</p>
+      </div>
+    : <p className="c-qu-pronto" role="status"><b>Quechua de Áncash: pronto.</b> Un hablante lo está traduciendo y validando.</p>;
   if (hay(r)) return (
     <article className="carta peligro">{cab}
       <p className="c-palabra"><Icono n="fuego" />Tarde peligrosa</p>
@@ -255,7 +262,7 @@ function Carta({ zona, fecha, r, o, hablando, onEscuchar, qu, onQu, aQu, rs }) {
   return (
     <article className="carta seguro">{cab}
       <p className="c-palabra"><Icono n="bien" />Sin señal de peligro</p>
-      <p className="c-frase">A las {relojListahorasSinPeligro(r)} no vemos peligro. <b>No significa que no haya riesgo:</b> el fuego siempre puede escaparse.</p>{falta}{bloqueQu}{escuchar}
+      <p className="c-frase">A las {relojLista(horasSinPeligro(r))} no vemos peligro. <b>No significa que no haya riesgo:</b> el fuego siempre puede escaparse.</p>{falta}{bloqueQu}{escuchar}
     </article>
   );
 }
@@ -304,6 +311,36 @@ function Porque({ zona, r }) {
     <p className="leyenda"><b>Si sopla fuerte en tu chacra, el fuego se escapa más fácil aunque el aviso no lo marque:</b> el modelo se queda corto con el viento fuerte.</p>
     <p className="leyenda">Cómo se calcula: el pronóstico global se baja a cuadros de 3 km con IA, como propone el estudio de la PUCP (2025) que dio origen a este reto. Los umbrales del aviso todavía se están calibrando.</p>
   </>;
+}
+
+/* 12-dic · Promo: unirse al grupo de Telegram de Nina Willay, por donde sale el aviso firmado (gratis).
+   El enlace lo da el servidor (TELEGRAM_INVITACION en .env, no en el repo); sin él, la tarjeta no aparece.
+   QR para quien la ve en una laptop o un afiche; botón para quien ya está en el celular. */
+let grupoPedido = null;
+function GrupoTelegram({ zona }) {
+  const [enlace, setEnlace] = useState(null);
+  useEffect(() => {
+    if (!location.protocol.startsWith("http")) return;
+    grupoPedido = grupoPedido || fetch("/api/telegram/grupo", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+    let vivo = true;
+    grupoPedido.then(b => vivo && setEnlace(b?.enlace || null));
+    return () => { vivo = false; };
+  }, []);
+  if (!enlace) return null;
+  return (
+    <section className="grupo-tg" aria-labelledby="t-grupo">
+      <span className="g-marca" aria-hidden="true"><Icono n="enviar" /></span>
+      <p className="g-sobre">Gratis · por Telegram</p>
+      <h2 id="t-grupo">Recibe el aviso en tu celular</h2>
+      <p className="g-txt">Únete al grupo de <b>Telegram</b> de Nina Willay. Cuando la municipalidad firma el aviso de {zona}, te llega ahí.</p>
+      <div className="g-qr-marco">
+        <img className="g-qr" src="/api/telegram/qr.svg" width="168" height="168" alt="Código QR para unirse al grupo de Telegram de Nina Willay" />
+        <span className="g-qr-logo" aria-hidden="true"><Icono n="enviar" /></span>
+      </div>
+      <p className="g-guia">Escanéalo con la cámara de tu celular</p>
+      <a className="g-boton" href={enlace} target="_blank" rel="noopener noreferrer"><Icono n="enviar" />Unirme en Telegram</a>
+    </section>
+  );
 }
 
 /* La ventana del mapa de esta vista: la quebrada alrededor de la chacra, a la 1 p. m. (archivo de 2024) */

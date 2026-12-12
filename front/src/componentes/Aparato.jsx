@@ -8,6 +8,8 @@
 import { TituloEntra, Llega } from "./Entra.jsx";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { flushSync } from "react-dom";
+import { useNavigate } from "react-router";
 import { Icono } from "../lib/iconos.jsx";
 import { BASE, marcoActual } from "../lib/rutas.js";
 import Segmentado from "./Segmentado.jsx";
@@ -34,7 +36,7 @@ export function ponerDireccion(q) {
   if (marcoActual()) parent.postMessage({ nw: "marco", q: sinMarco(location.search) }, "*");
 }
 
-export default function Escenario({ pagina, defecto, clave, titulos, titulo, bajada, etiqueta, pie, completa }) {
+export default function Escenario({ pagina, defecto, clave, titulos, titulo, bajada, etiqueta }) {
   const [aparato, setAparato] = useState(() => { try { const g = localStorage.getItem(clave); if (g in MEDIDA) return g; } catch (e) {} return defecto; });
   const [q, setQ] = useState(() => sinMarco(location.search));
   const [k, setK] = useState(0.6);
@@ -116,7 +118,40 @@ export default function Escenario({ pagina, defecto, clave, titulos, titulo, baj
           </AnimatePresence>
         </motion.div>
       </div>
-      <p className="esc-pie"><a className="enlace" href={`?marco=0${q ? "&" + q : ""}`}>{completa}</a><span>{pie}</span></p>
+      <Interruptor activo={false} destino={() => `?marco=0${q ? "&" + q : ""}`} />
     </section>
   );
+}
+
+/* 12-dic · Interruptor «Pantalla completa». Fijo abajo a la derecha y en el mismo sitio en los dos modos (el escenario
+   y la vista sola). Al tocarlo, la perilla se desliza y después la vista cambia sin recargar, con una transición del
+   navegador: hacia la pantalla completa, el aparato se acerca y se funde; de vuelta, la vista se aleja. La barra y el
+   interruptor se quedan quietos (llevan nombre propio). Con «reducir movimiento», cambio directo. */
+function Interruptor({ activo, destino }) {
+  const navegar = useNavigate();
+  const [on, setOn] = useState(activo);
+  const cambiar = () => {
+    setOn(!activo);
+    const ir = () => { navegar({ search: destino() }); window.scrollTo({ top: 0, behavior: "instant" }); };
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) { setTimeout(ir, 60); return; }
+    setTimeout(() => {
+      const raiz = document.documentElement;
+      raiz.dataset.vt = activo ? "sale" : "entra";
+      document.startViewTransition(() => flushSync(ir)).finished.finally(() => { delete raiz.dataset.vt; });
+    }, 220);   // lo que tarda la perilla en llegar al otro lado
+  };
+  return (
+    <label className="int-completa">
+      <span className="int-txt">Pantalla completa</span>
+      <input type="checkbox" role="switch" checked={on} onChange={cambiar} />
+      <span className="int-sw" aria-hidden="true" />
+    </label>
+  );
+}
+/* En la vista sola (?marco=0, ventana principal y pantalla ancha): el interruptor encendido, para volver al aparato */
+export function VolverAlAparato() {
+  const ancho = useSyncExternalStore(suscribir, () => anchoMQ().matches, () => false);
+  const marco = new URLSearchParams(location.search).get("marco");
+  if (marco !== "0" || window.self !== window.top || !ancho) return null;
+  return <Interruptor activo destino={() => { const q = sinMarco(location.search); return q ? "?" + q : ""; }} />;
 }

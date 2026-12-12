@@ -12,9 +12,9 @@ import { Icono, Marca } from "../lib/iconos.jsx";
 import { BASE, recurso, marcoActual } from "../lib/rutas.js";
 import { COLOR, M } from "../lib/lienzo.js";
 import EstadoDatos from "../componentes/EstadoDatos.jsx";
-import Escenario, { useEscenario, prefijoMarco, ponerDireccion } from "../componentes/Aparato.jsx";
+import Escenario, { useEscenario, prefijoMarco, ponerDireccion, VolverAlAparato } from "../componentes/Aparato.jsx";
 import Segmentado from "../componentes/Segmentado.jsx";
-import { useRunasimi, recargarRunasimi, avisoQu, partesQu } from "../lib/runasimi.js";
+import { useRunasimi, recargarRunasimi, avisoQu, partesQu, clavesQu, traducirQu } from "../lib/runasimi.js";
 import { CabeceraApp } from "../componentes/Nav.jsx";
 
 const ZONAS = [["Marcará", "Prov. Carhuaz"], ["Carhuaz", "Prov. Carhuaz"], ["Yungay", "Prov. Yungay"]];
@@ -40,6 +40,7 @@ const estadoTg = x => typeof x?.telegram === "string" ? x.telegram : x?.telegram
 const salioTg = x => ["enviado", "ya_enviado"].includes(estadoTg(x));
 /* Entrada de cada fila de canales al firmar: en ola, solo en la firma recién hecha */
 const entrada = (recien, k) => ({ initial: recien ? { opacity: 0, x: -8 } : false, animate: { opacity: 1, x: 0 }, transition: { delay: recien ? .35 + ola(k) : 0, duration: .3 } });
+const ROTULO_QU = "Runa shimipi (traducción automática, por validar)";
 const NO_QUEMAR = /puedes?\s+quemar|puede\s+quemar|quema\s+permitida/i;
 const iso = f => `${f.slice(0, 4)}-${f.slice(4, 6)}-${f.slice(6, 8)}`;
 const nombresDe = filas => NW.yLista(filas.map(f => f.zona));
@@ -94,10 +95,9 @@ export default function Parte() {
     <Escenario pagina="parte" defecto="laptop" clave="nina-willay-aparato-parte" etiqueta="Ver el Parte del día en"
       titulos={{ telefono: "Parte del día en un teléfono", laptop: "Parte del día en una laptop" }}
       titulo={<>Así le llega el parte a <em>la Ing. Rosa.</em></>}
-      bajada="En la oficina lo revisa en la laptop; en el campo lo firma desde el teléfono. Elige el aparato: dentro de la pantalla todo funciona."
-      completa="Abrir el Parte del día a pantalla completa" pie="La Ing. Rosa es un personaje; los datos son salidas reales del modelo." />
+      bajada="En la oficina lo revisa en la laptop; en el campo lo firma desde el teléfono. Elige el aparato: dentro de la pantalla todo funciona." />
   );
-  return <App />;
+  return <><VolverAlAparato /><App /></>;
 }
 
 function App() {
@@ -108,6 +108,7 @@ function App() {
   const [borradores, setBorradores] = useState({});        // mensaje editado por fecha (E8)
   const [borradoresPer, setBorradoresPer] = useState({});  // guion editado por fecha
   const [borradoresSms, setBorradoresSms] = useState({});  // SMS editado por fecha
+  const [borradoresQu, setBorradoresQu] = useState({});    // mensaje pasado a quechua, por fecha: { qu, de } (de = el castellano traducido)
   const [elegidos, setElegidos] = useState({});            // distritos que reciben el aviso, por fecha
   const [extras, setExtras] = useState([EXTRAS[0][0]]);
   const o = NW.origen(fecha);
@@ -119,7 +120,10 @@ function App() {
   const [recien, setRecien] = useState(false);
   const [bloqueo, setBloqueo] = useState(marco === "telefono");
   const [conf, setConf] = useState({ abierto: false, enviando: false, error: null });
-  const dialogo = useRef(null), firmaRef = useRef(null);
+  const dialogo = useRef(null), firmaRef = useRef(null), telRef = useRef(null);
+  const [telAbierto, setTelAbierto] = useState(false);   // el teléfono dibujado de Don Teodoro (las notificaciones)
+  const abrirTel = () => { setTelAbierto(true); telRef.current?.showModal(); };
+  const cerrarTel = () => { telRef.current?.close(); setTelAbierto(false); };
 
   const filasDia = ZONAS.map(([zona, prov]) => ({ zona, prov, r: NW.resumenDia(zona, fecha), c: NW.aciertoHistorico(zona) }));
   const conSenal = filasDia.filter(f => f.r && f.r.senal.length);
@@ -136,15 +140,18 @@ function App() {
   /* ---------- Firma: el estado del parte y su único botón ---------- */
   const duplicado = (fe, dist, txt) => { const k = [...dist].sort().join("|"); return historial.find(x => x.fecha === fe && [...(x.distritos || [])].sort().join("|") === k && x.texto === txt); };
   const txt = mensaje.trim(), per = perifoneo.trim(), corto = sms.trim();
+  const quHoy = borradoresQu[fecha] || null, quTxt = (quHoy?.qu || "").trim();
+  const txtEnvio = quTxt ? `${txt}\n\n${ROTULO_QU}:\n${quTxt}` : txt;   // lo que sale por la app, WhatsApp y Telegram
   let motivo = "", firmado = null;
   if (!conSenal.length) motivo = "Ningún distrito tiene señal este día: no hay aviso que firmar.";
   else if (!sel.length) motivo = "Activa al menos un distrito con señal.";
   else if (txt.length < 10) motivo = "Escribe el mensaje de la app y WhatsApp (mínimo 10 caracteres).";
+  else if (txtEnvio.length > 1500) motivo = "Acorta el mensaje o su versión en quechua: el servidor acepta hasta 1500 caracteres.";
   else if (corto.length < 10) motivo = "Escribe el SMS (mínimo 10 caracteres).";
   else if ([...corto].length > 320) motivo = "Acorta el SMS: el servidor acepta hasta 320 caracteres (2 SMS).";
   else if (NO_QUEMAR.test(txt) || NO_QUEMAR.test(corto) || (canales.includes(PER) && NO_QUEMAR.test(per))) motivo = "El texto no puede pedir ni permitir quemar: usa lenguaje de riesgo.";
   else if (canales.includes(PER) && per.length < 10) motivo = "Escribe el guion de perifoneo o quita ese canal.";
-  else firmado = duplicado(fecha, sel.map(f => f.zona), txt);
+  else firmado = duplicado(fecha, sel.map(f => f.zona), txtEnvio);
   const calma = !conSenal.length;
   const tgReal = canales.includes(TELEGRAM) && NW.API.telegram;
   const estado = firmado ? "firmado" : calma ? "calma" : motivo ? "bloqueado" : "listo";
@@ -180,12 +187,12 @@ function App() {
   const firmar = async () => {
     if (conf.enviando) return;                                   // doble clic: un solo registro (E10)
     const dist = sel.map(f => f.zona);
-    if (duplicado(fecha, dist, txt)) { cerrarConf(); return; }
+    if (duplicado(fecha, dist, txtEnvio)) { cerrarConf(); return; }
     setConf(c => ({ ...c, enviando: true, error: null }));
-    let reg = { cuando: new Date().toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha, distritos: dist, canales, texto: txt, sms: corto, perifoneo: canales.includes(PER) ? per : "", estado: "aprobado_simulado", donde: "navegador" };
+    let reg = { cuando: new Date().toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short" }), fecha, distritos: dist, canales, texto: txtEnvio, sms: corto, perifoneo: canales.includes(PER) ? per : "", estado: "aprobado_simulado", donde: "navegador" };
     try {
       if (NW.API.servidor && o.tipo === "producto") {
-        const r = await fetch("/api/avisos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fecha: iso(fecha), distritos: dist, texto: txt, canales, sms: corto, perifoneo: reg.perifoneo || null }) });
+        const r = await fetch("/api/avisos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fecha: iso(fecha), distritos: dist, texto: txtEnvio, canales, sms: corto, perifoneo: reg.perifoneo || null }) });
         const b = await r.json().catch(() => ({}));
         /* 422 de las reglas (A2, A3): un texto; 422 de forma (un SMS de más de 320 caracteres…): una lista */
         if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail
@@ -199,6 +206,7 @@ function App() {
       setRecien(true); setHistorial(h);
       setConf({ abierto: false, enviando: false, error: null });
       requestAnimationFrame(() => firmaRef.current?.scrollIntoView({ block: "nearest", behavior: NW.quieto() ? "auto" : "smooth" }));
+      setTimeout(abrirTel, NW.quieto() ? 200 : 1100);   // tras el sello: el teléfono de Don Teodoro recibe las notificaciones
     } catch (e) {
       /* Fallo: el borrador queda intacto y se puede reintentar sin duplicar (E10) */
       setConf({ abierto: true, enviando: false, error: e instanceof TypeError || !e.message ? "Sin conexión con el servidor" : e.message });
@@ -305,6 +313,7 @@ function App() {
                     <Texto id="mensaje" rows={4} valor={mensaje} visible={tab === "msg"} onCambio={v => setBorradores(b => ({ ...b, [fecha]: v }))} />
                   </div>
                   <Borrador mio={borradores[fecha] != null} onRestaurar={() => restaurar("mensaje")} />
+                  <p className="borrador"><button type="button" className="enlace" onClick={() => setTab("qu")}><Icono n="idioma" />{quTxt ? "Ver la versión en quechua (sale debajo del castellano)" : "Pasar también a quechua"}</button></p>
                 </div>
                 <div className="pd-panel" role="tabpanel" id="panel-sms" aria-labelledby="tab-sms" hidden={tab !== "sms"}>
                   <div className="burbuja sms">
@@ -327,7 +336,8 @@ function App() {
                   <Borrador mio={borradoresPer[fecha] != null} onRestaurar={() => restaurar("perifoneo")} />
                 </div>
                 <div className="pd-panel" role="tabpanel" id="panel-qu" aria-labelledby="tab-qu" hidden={tab !== "qu"}>
-                  <QuechuaParte sel={sel} fecha={fecha} />
+                  <QuechuaParte sel={sel} fecha={fecha} mensaje={txt} qu={quHoy} visible={tab === "qu"}
+                    onQu={v => setBorradoresQu(b => { const n = { ...b }; if (v) n[fecha] = v; else delete n[fecha]; return n; })} />
                 </div>
               </section>
             </div>
@@ -383,7 +393,7 @@ function App() {
                     : salioTg(firmado)
                     ? "El aviso salió por Telegram al chat de la demo. App, SMS y WhatsApp siguen simulados: falta un proveedor de SMS y una cuenta de WhatsApp Business."
                     : "Ningún mensaje salió del sistema: falta conectar un proveedor de SMS y una cuenta de WhatsApp Business."} Si cambias el texto o los distritos, puedes firmar otra versión.</p>
-                  <a className="boton principal ancho" href={`${BASE}mi-zona?zona=${encodeURIComponent(sel[0].zona)}&fecha=${fecha}`} target="_top"><Icono n="ubicacion" />Ver cómo le llega a Don Teodoro</a>
+                  <button className="boton principal ancho" type="button" onClick={abrirTel}><Icono n="telefono" />Ver cómo le llega a Don Teodoro</button>
                   <button className="enlace" type="button" onClick={() => print()}><Icono n="imprimir" />Imprimir el parte</button>
                 </div>; })()}
               </div>
@@ -418,6 +428,12 @@ function App() {
         <p className="nota-pie">Prototipo, no afiliado a ninguna municipalidad. {o.texto} Lecturas cada 3 horas. Umbrales del semáforo por calibrar (D2). Coordenadas de las zonas aproximadas.</p>
       </main>
 
+      <dialog ref={telRef} className="dlg-tel" aria-labelledby="t-tel" onClose={() => setTelAbierto(false)}>
+        <div className="dlg-tel-cab"><h2 id="t-tel">Así le llega a Don Teodoro</h2><button className="enlace" type="button" onClick={cerrarTel}>Cerrar</button></div>
+        {telAbierto && firmado && <TelefonoTeodoro firmado={firmado} />}
+        {firmado && <p className="leyenda">{salioTg(firmado) ? <><b>Telegram: envío real.</b> Este mensaje salió de verdad al grupo de la demo.</> : <><b>Telegram</b> sale de verdad cuando el servidor tiene el token del bot; aquí, simulado.</>} <b>WhatsApp y SMS: simulados.</b> El envío automático por esos canales cuesta por mensaje. Toca una notificación para abrir Mi zona.</p>}
+      </dialog>
+
       <dialog ref={dialogo} aria-labelledby="t-conf" onClose={() => setConf(c => ({ ...c, abierto: false }))}>
         <h2 id="t-conf">Revisa el parte antes de firmarlo</h2>
         {conf.abierto && <dl className="revisar">
@@ -427,6 +443,7 @@ function App() {
             {canales.includes(TELEGRAM) && <><br />Telegram <span className="leyenda">· {NW.API.telegram ? "envío real al chat de la demo" : "sin configurar: no saldrá nada"}</span></>}</dd>
           <dt>Datos</dt><dd>{o.corto}</dd>
           <dt>App y WhatsApp</dt><dd className="texto-rev">{mensaje}</dd>
+          {quTxt && <><dt>Quechua</dt><dd className="texto-rev" lang="qu">{quTxt}<span className="leyenda"> · traducción automática, por validar</span></dd></>}
           <dt>SMS</dt><dd className="texto-rev">{sms}<span className="leyenda num"> · {medida.n} caracteres, {medida.partes === 1 ? "1 SMS" : `${medida.partes} SMS`} por persona</span></dd>
           {canales.includes(PER) && <><dt>Perifoneo</dt><dd className="texto-rev">{perifoneo}</dd></>}
         </dl>}
@@ -508,6 +525,38 @@ function CanalManual({ c, firmado, textos, onMarcar, anim }) {
   </motion.li>;
 }
 
+/* El teléfono de Don Teodoro (dibujado): la pantalla de bloqueo, como la del parte de la Ing. Rosa, y las tres
+   notificaciones que llegan una tras otra con el texto firmado. Telegram dice «envío real» solo si salió de verdad;
+   WhatsApp y SMS van rotulados «simulado». Tocar una notificación abre Mi zona, como haría el enlace del mensaje. */
+function TelefonoTeodoro({ firmado }) {
+  const ahora = new Date(), zona = (firmado.distritos || [])[0] || "Marcará";
+  const hora = ahora.toLocaleTimeString("es-PE", { timeZone: "America/Lima", hour: "numeric", minute: "2-digit", hour12: false });
+  const dia = ahora.toLocaleDateString("es-PE", { timeZone: "America/Lima", weekday: "long", day: "numeric", month: "long" });
+  const enlace = `${BASE}mi-zona?zona=${encodeURIComponent(zona)}&fecha=${firmado.fecha}`;
+  const real = salioTg(firmado);
+  const notis = [
+    { id: "tg", app: "Telegram", ic: "enviar", de: "Nina Willay · avisos", etq: real ? "envío real" : "simulado", txt: firmado.texto },
+    { id: "wa", app: "WhatsApp", ic: "chat", de: `Comunidad de ${zona}`, etq: "simulado", txt: firmado.texto },
+    { id: "sms", app: "Mensajes", ic: "sms", de: "SMS · Nina Willay", etq: "simulado", txt: firmado.sms || firmado.texto },
+  ];
+  return (
+    <div className="tdt" role="img" aria-label={`Teléfono de Don Teodoro: le llegan el aviso por Telegram (${notis[0].etq}), WhatsApp y SMS (simulados)`}>
+      <div className="tdt-pantalla">
+        <div className="bl-reloj"><span>{dia}</span><b>{hora}</b></div>
+        <div className="tdt-notis">
+          {notis.map((n, k) => (
+            <a key={n.id} className="bl-noti" href={enlace} target="_top" style={{ animationDelay: `${0.45 + k * 0.7}s` }}>
+              <span className={`tdt-ic ${n.id}`} aria-hidden="true"><Icono n={n.ic} /></span>
+              <span className="bl-txt"><span className="bl-app">{n.app}<small>ahora</small></span>
+                <b>{n.de}<em className={`tdt-etq${n.etq === "envío real" ? " real" : ""}`}>{n.etq}</em></b>
+                <span>{n.txt}</span></span>
+            </a>))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* La fecha va con el número: si la base del servidor se reinició y el número es ahora de otro día, responde 409 */
 async function enviarTelegram(id, fecha) {
   try {
@@ -565,12 +614,11 @@ function Pronostico({ fecha, o, onListo }) {
       <div className="pron-acc">
         {o.tipo !== "producto" && <button type="button" className="boton secundario" disabled={pidiendo} onClick={() => pedir("dia")}>
           <Icono n="actualizar" />Calcular este día con el GFS real</button>}
-        <button type="button" className="boton secundario" disabled={pidiendo} onClick={() => pedir("vivo")}>
-          <Icono n="tarde" />Pedir el pronóstico en vivo</button>
+        <button type="button" className="boton pron-vivo" disabled={pidiendo} onClick={() => pedir("vivo")}>
+          <span className="pron-punto" aria-hidden="true" /><Icono n="tarde" />Pedir el pronóstico en vivo</button>
       </div>
-      {st.fase === "quieto" && NW.API.auto?.activo && <p className="pron-auto">{NW.API.auto.calculando
-        ? <><span className="pron-gira" aria-hidden="true" />El servidor está calculando solo el pronóstico de mañana. Aparece aquí al terminar, sin recargar.</>
-        : <>El servidor calcula solo el pronóstico al arrancar y cada día a las {NW.relojLista([NW.API.auto.hora_lima])}{NW.API.auto.ultimo_utc ? <> Último: {new Date(NW.API.auto.ultimo_utc).toLocaleString("es-PE", { timeZone: "America/Lima", weekday: "short", hour: "numeric", minute: "2-digit" })}</> : null}{NW.API.auto.error ? <> El último intento no pudo descargar el pronóstico; se reintenta a las {new Date(NW.API.auto.proximo_utc).toLocaleTimeString("es-PE", { timeZone: "America/Lima", hour: "numeric", minute: "2-digit" })}.</> : null}</>}</p>}
+      {/* 12-dic: sin el texto del cálculo automático; solo se avisa mientras el servidor está calculando */}
+      {st.fase === "quieto" && NW.API.auto?.calculando && <p className="pron-auto"><span className="pron-gira" aria-hidden="true" />El servidor está calculando el pronóstico de mañana. Aparece aquí al terminar, sin recargar.</p>}
       <div className="pron-estado" aria-live="polite">
         {pidiendo && <p className="pron-msg"><span className="pron-gira" aria-hidden="true" />
           <span>{st.cual === "dia" ? `Calculando el ${NW.fechaSinAnio(fecha)}` : "Calculando el pronóstico en vivo"}: descarga del GFS de Open-Meteo y luego el modelo. <b className="num">{seg} s</b> · suele tardar de 30 a 40 s.</span></p>}
@@ -708,17 +756,47 @@ function Bloqueo({ fecha, conSenal, onAbrir }) {
    Solo lectura: la oficina ve qué le llega en quechua a quien lo pida, pero no lo edita, porque puede no hablarlo y un
    cambio rompería la validación (y podría cambiar el sentido de riesgo, regla A3). Las frases las traduce un hablante
    en «Reglas del quechua». El castellano sigue siendo el aviso principal. */
-function QuechuaParte({ sel, fecha }) {
+function QuechuaParte({ sel, fecha, mensaje, qu, visible, onQu }) {
   const rs = useRunasimi();
   const ref = useRef(null);
+  const [st, setSt] = useState({ fase: "quieto" });
   const a = sel.length ? avisoQu(rs, { zonas: sel.map(f => f.zona), fecha, hs: horasDe(sel), peligro: true }) : null;
-  const falta = !rs ? "" : rs.faltan.length ? `Faltan ${rs.faltan.length} de ${Object.keys(rs.frases).length} frases.` : "Falta el nombre de quien validó las frases.";
+  const claves = clavesQu(rs);
+  const pasar = async () => {
+    setSt({ fase: "traduciendo" });
+    try { const b = await traducirQu(mensaje); onQu({ qu: b.qu, de: mensaje }); setSt({ fase: "quieto" }); }
+    catch (e) { setSt({ fase: "error", msg: e instanceof TypeError ? "Sin conexión con el servidor." : e.message }); }
+  };
+  const traduciendo = st.fase === "traduciendo", viejo = qu && qu.de !== mensaje;
   return (
     <div className="qu-parte">
-      {!sel.length ? <p className="aviso-estado">Activa al menos un distrito para ver el aviso en quechua.</p> : a ? <>
+      <section className="qu-pasar" aria-labelledby="t-qu-pasar">
+        <h3 id="t-qu-pasar">Tu mensaje, también en quechua</h3>
+        <p className="qu-de">Toma lo que escribiste en «App y WhatsApp» y lo pasa a quechua. Sale debajo del castellano por la app, WhatsApp y Telegram; el SMS va solo en castellano, para que quepa.</p>
+        <div className="qu-acc">
+          <button className="boton secundario" type="button" disabled={!mensaje || traduciendo || !NW.API.servidor} onClick={pasar}>
+            <Icono n="idioma" />{traduciendo ? "Traduciendo…" : qu ? "Volver a pasar a quechua" : "Pasar a quechua"}</button>
+          {qu && <button className="enlace" type="button" onClick={() => onQu(null)}>Quitar el quechua</button>}
+        </div>
+        {!NW.API.servidor && <p className="aviso-estado">Para traducir hace falta el servidor de Nina Willay.</p>}
+        {st.fase === "error" && <p className="pron-msg error" role="alert"><Icono n="alerta" className="ic-error" />
+          <span><b>No se tradujo.</b> {st.msg}</span><button type="button" className="enlace" onClick={pasar}>Volver a intentar</button></p>}
+        {qu && <div className="burbuja">
+          <p className="b-de"><span className="b-ic"><Icono n="idioma" /></span><span><b>Quechua</b> · traducción automática (Google), por validar con un hablante</span></p>
+          <label className="oculto" htmlFor="mensaje-qu">Mensaje en quechua</label>
+          <Texto id="mensaje-qu" rows={4} valor={qu.qu} visible={visible} onCambio={v => onQu({ ...qu, qu: v })} />
+        </div>}
+        {viejo && <p className="borrador"><Icono n="lapiz" /><span>Cambiaste el castellano después de traducir: vuelve a pasarlo a quechua para que los dos digan lo mismo.</span></p>}
+      </section>
+      {a && <section className="qu-pasar">
         <p className="qu-de">Así lo lee quien pide el quechua en Mi zona. Lo tradujo y validó <b>{rs.validado_por}</b>{rs.fecha_validacion ? ` (${rs.fecha_validacion})` : ""}.</p>
         <div className="qu-texto" lang="qu">{partesQu(a).map((t, k) => <p key={k}>{k ? t : <b>{t}</b>}</p>)}</div>
-      </> : <p className="aviso-estado"><b>Quechua de Áncash: pronto.</b> {falta} Las traduce y valida un hablante; no usamos traducción automática.</p>}
+      </section>}
+      {claves.length > 0 && <section className="qu-pasar" aria-labelledby="t-qu-claves">
+        <h3 id="t-qu-claves">Palabras clave que ve el agricultor en Mi zona</h3>
+        <ul className="qu-claves">{claves.map(x => <li key={x.k}><b lang="qu">{x.qu}</b><small>{x.es}</small></li>)}</ul>
+        <p className="qu-de">{rs.claves.fuente}. {rs.claves.estado}.</p>
+      </section>}
       <button type="button" className="boton secundario qu-reglas" onClick={() => ref.current?.showModal()}><Icono n="idioma" />Reglas del quechua</button>
       <ReglasQuechua dlg={ref} rs={rs} />
     </div>
@@ -734,7 +812,7 @@ const REGLAS_QU = [
   ["Mismo lugar, mismo estilo.", "El botón de quechua está siempre al lado del audio, en todas las tarjetas.", "01"],
   ["Nunca solo el color.", "Cada nivel lleva su palabra y su ícono, también en quechua.", "04"],
   ["El audio suena solo al tocarlo.", "Nunca suena solo; mientras suena, el botón dice «Detener».", "05"],
-  ["Lo traduce y valida un hablante de quechua de Áncash.", "Nada de traducción automática. Sin todas las frases y sin el nombre de quien validó, la app dice «pronto».", "datos"],
+  ["Lo valida un hablante de quechua de Áncash.", "Mientras tanto, las palabras clave y el mensaje de la oficina salen de Google Translate, siempre con el rótulo «traducción automática, por validar». Las frases del aviso completo solo se muestran con el nombre de quien las validó.", "datos"],
 ];
 function ReglasQuechua({ dlg, rs }) {
   const [form, setForm] = useState(null);

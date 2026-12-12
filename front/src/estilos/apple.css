@@ -164,3 +164,17 @@ dialog:not([open])::backdrop{opacity:0}
 @media (prefers-reduced-motion:reduce){
   dialog,dialog:not([open]){transform:none!important}
 }
+
+/* 12-dic · La barra queda fija e idéntica en las cuatro vistas (pedido: «no se mantiene fija; parece que cambiamos de plantilla»).
+   1) Rejilla de 3 columnas: los enlaces quedan al centro exacto, aunque el botón «Ver mi zona» falte en Mi zona
+      (antes se corrían 60 px). 2) Un solo fondo (antes 0.78 en la Ficha y 0.92 en las demás). 3) El hueco de la barra
+      de desplazamiento siempre reservado: una vista corta ya no empuja la barra hacia los lados. */
+/* Solo en la ventana principal (la que lleva la barra): dentro del teléfono o la laptop dibujados el hueco salía como franja blanca */
+html:has(.nav){scrollbar-gutter:stable}
+.pg .nav,.pg-vista .nav{background:rgba(22,22,23,.92)}
+@media (min-width:981px){
+  .nav .envoltura{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+  .nav .logo{justify-self:start}
+  .nav nav{justify-self:center;margin:0}
+  .nav .boton{justify-self:end;grid-column:3}
+}

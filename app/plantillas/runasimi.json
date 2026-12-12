@@ -2,6 +2,56 @@
   "variedad": "Quechua de Áncash (Huaylas) [POR VERIFICAR con el hablante]",
   "validado_por": null,
   "fecha_validacion": null,
+  "claves": {
+    "fuente": "Google Translate (traducción automática, español → quechua), 12-dic-2026",
+    "estado": "Por validar con hablantes de quechua de Áncash: Google traduce un quechua del sur, no el de Huaylas",
+    "nota": "Palabras clave del aviso, no el texto completo. «pedido» es la frase que se le dio a Google cuando difiere de la que se muestra.",
+    "lista": {
+      "peligro": {
+        "es": "Tarde peligrosa",
+        "qu": "Tardeqa peligroso",
+        "pedido": "La tarde es peligrosa"
+      },
+      "sin_peligro": {
+        "es": "No vemos peligro",
+        "qu": "Manam ima peligrotapas rikunchikchu"
+      },
+      "escapa": {
+        "es": "El fuego se escapa fácil",
+        "qu": "Ninaqa facil-llatam ayqikun"
+      },
+      "evitar": {
+        "es": "No hagas fuego a esas horas",
+        "qu": "Ama chay horakunapiqa ninata rawrachiychu"
+      },
+      "rastrojo": {
+        "es": "Incorpora el rastrojo a la tierra",
+        "qu": "Chay k’aspikunataqa allpaman churay"
+      },
+      "cortafuego": {
+        "es": "Limpia un cortafuego",
+        "qu": "Huk nina cortafuegota pichay"
+      },
+      "agua": {
+        "es": "Ten agua a la mano",
+        "qu": "Makipi yakuta hap’iy"
+      },
+      "nunca_solo": {
+        "es": "Nunca dejes un fuego solo",
+        "qu": "Amapuni ninataqa sapallanta saqeychu"
+      },
+      "fuego": {
+        "es": "Fuego",
+        "qu": "nina",
+        "pedido": "fuego"
+      },
+      "chacra": {
+        "es": "Tu chacra",
+        "qu": "chakrayki",
+        "pedido": "tu chacra"
+      }
+    }
+  },
   "frases": {
     "boton":        {"es": "Leer en quechua", "nota": "Etiqueta del botón, en quechua, para que un hablante la reconozca sin leer castellano. Verificar si en Áncash se dice «runa shimi» o «runasimi».", "qu": null},
     "nivel_peligro":{"es": "Tarde peligrosa", "nota": "Palabra grande del aviso cuando hay peligro.", "qu": null},

@@ -230,7 +230,7 @@ def _operador(authorization: str | None) -> str | None:
 class Aprobacion(BaseModel):
     fecha: str
     distritos: list[str] = Field(min_length=1)
-    texto: str = Field(min_length=10, max_length=600)
+    texto: str = Field(min_length=10, max_length=1500)   # 12-dic: puede llevar debajo la versión en quechua
     # Firma completa del Parte del día (8-dic). Opcionales: prototipo/ solo manda fecha, distritos y texto.
     canales: list[Annotated[str, Field(max_length=60)]] = Field(default_factory=list, max_length=8)
     sms: str | None = Field(default=None, min_length=10, max_length=320)          # 2 SMS de 160 como máximo
@@ -344,6 +344,45 @@ def guardar_runasimi(body: Traduccion, request: Request):
         raise HTTPException(422, str(e))
     except OSError:   # p. ej. la imagen del Space: app/plantillas es de solo lectura
         raise HTTPException(503, "Este servidor no puede guardar el quechua. Llénalo en la computadora del equipo y haz commit de app/plantillas/runasimi.json.")
+
+
+# ---------- 12-dic: invitación al grupo de Telegram (tarjeta con QR en Mi zona) ----------
+# El enlace va en .env (TELEGRAM_INVITACION), no en el repo público: el grupo es el de la demo.
+def _invitacion() -> str:
+    enlace = (os.environ.get("TELEGRAM_INVITACION") or "").strip()
+    if not re.fullmatch(r"https://t\.me/[A-Za-z0-9_+\-/]+", enlace):
+        raise HTTPException(404, "No hay grupo de Telegram configurado (TELEGRAM_INVITACION en .env)")
+    return enlace
+
+
+@app.get("/api/telegram/grupo")
+def grupo_telegram():
+    return {"enlace": _invitacion()}
+
+
+@app.get("/api/telegram/qr.svg", include_in_schema=False)
+def qr_telegram():
+    import io
+    import segno
+    from fastapi.responses import Response
+    buf = io.BytesIO()   # SVG completo (con xmlns): el navegador lo abre como imagen
+    # error «h»: el QR aguanta el logo de Telegram encima, al centro
+    segno.make(_invitacion(), error="h").save(buf, kind="svg", scale=6, border=2, dark="#1C1A17", light="#FFFFFF")
+    return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+
+
+class PedidoTraduccion(BaseModel):
+    texto: str = Field(min_length=1, max_length=runasimi.MAX_TRADUCIR)
+
+
+@app.post("/api/traducir")
+def traducir_quechua(body: PedidoTraduccion):
+    """El mensaje que escribió la municipalidad, pasado a quechua con Google Translate (12-dic). Va rotulado:
+    es traducción automática, no validada por un hablante."""
+    try:
+        return {"qu": runasimi.traducir(body.texto), "fuente": runasimi.FUENTE_AUTOMATICA}
+    except runasimi.TraduccionFallida as e:
+        raise HTTPException(502, str(e))
 
 
 @app.get("/api/historial")

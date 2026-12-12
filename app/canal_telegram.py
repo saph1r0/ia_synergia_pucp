@@ -33,7 +33,7 @@ ENLACE_DEFECTO = "http://127.0.0.1:8000"
 API_TELEGRAM = "https://api.telegram.org"
 
 
-VARIABLES = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "NINA_ENLACE")
+VARIABLES = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "NINA_ENLACE", "TELEGRAM_INVITACION")   # 12-dic: invitación al grupo (QR de Mi zona)
 
 
 def cargar_env(ruta: Path = RAIZ / ".env", solo: tuple[str, ...] | None = None) -> None:

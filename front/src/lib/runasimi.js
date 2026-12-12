@@ -1,7 +1,9 @@
 /* Quechua de Áncash: plantillas que tradujo y validó un hablante (app/plantillas/runasimi.json, GET /api/runasimi).
    El aviso siempre dice lo mismo; solo cambian el distrito, el día y las horas, y aquí se completan.
    Si falta una frase o quien la validó, completo = false y la interfaz dice «pronto»: nunca quechua a medias
-   ni traducción automática. El castellano es la prioridad: el quechua va debajo y solo si la persona lo pide. */
+   ni traducción automática. El castellano es la prioridad: el quechua va debajo y solo si la persona lo pide.
+   12-dic: mientras no haya hablante, se muestran palabras clave traducidas con Google Translate (rs.claves) y la
+   municipalidad puede pasar su mensaje a quechua (traducirQu). Siempre con el rótulo «traducción automática, por validar». */
 import { useEffect, useState } from "react";
 import * as NW from "./nw.js";
 
@@ -43,3 +45,19 @@ export function avisoQu(d, { zonas, fecha, hs, peligro }) {
 /* Las partes del aviso en el orden en que se leen; la primera es el nivel. Mi zona, el Parte y el audio usan esta lista. */
 export const partesQu = a => a ? [a.nivel, a.frase, a.evitar, a.alternativa, a.nunca].filter(Boolean) : [];
 export const textoQu = a => partesQu(a).join(" ");
+
+/* Palabras clave del aviso en quechua (Google Translate, por validar). peligro: qué lista mostrar. */
+const CLAVES_PELIGRO = ["peligro", "escapa", "evitar", "rastrojo", "cortafuego", "nunca_solo"];
+const CLAVES_SIN = ["sin_peligro", "agua", "cortafuego", "nunca_solo"];
+export function clavesQu(d, peligro) {
+  const l = d?.claves?.lista;
+  if (!l) return [];
+  return (peligro === undefined ? Object.keys(l) : peligro ? CLAVES_PELIGRO : CLAVES_SIN).filter(k => l[k]?.qu).map(k => ({ k, ...l[k] }));
+}
+/* El texto de la municipalidad pasado a quechua por el servidor (POST /api/traducir → Google Translate) */
+export async function traducirQu(texto) {
+  const r = await fetch("/api/traducir", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texto }) });
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof b.detail === "string" ? b.detail : "El servidor no pudo traducir el texto.");
+  return b;
+}

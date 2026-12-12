@@ -327,3 +327,52 @@ html.bloqueado,html.bloqueado body{overflow:hidden}
 .rq-fila input{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--linea-2);background:var(--superficie);font:inherit;font-size:16px;color:var(--tinta)}
 .rq-acc{display:grid;gap:10px;justify-items:start;margin-top:6px}
 @media (max-width:600px){.rq-fila{grid-template-columns:1fr}}
+
+/* ---------- 12-dic: el mensaje también en quechua (Google Translate, por validar) ---------- */
+.qu-pasar{display:grid;gap:10px;justify-items:start;width:100%;max-width:620px}
+.qu-pasar h3{margin:0;font-size:17px;font-weight:700}
+.qu-acc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.qu-acc .boton svg{width:18px;height:18px}
+.qu-pasar .burbuja{width:100%}
+.qu-claves{list-style:none;margin:0;padding:0;display:grid;gap:8px 18px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));width:100%}
+.qu-claves li{display:grid;gap:1px;padding-left:12px;border-left:3px solid var(--linea-2)}
+.qu-claves b{font-size:16px;font-weight:650;color:var(--tinta)}
+.qu-claves small{font-size:13.5px;color:var(--tinta-3)}
+
+/* ---------- 12-dic: el teléfono de Don Teodoro con las tres notificaciones ---------- */
+.dlg-tel{width:min(430px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 24px);overflow:auto;padding:20px 22px 16px}
+.dlg-tel-cab{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dlg-tel-cab h2{margin:0}
+.dlg-tel .leyenda{font-size:13.5px;line-height:1.45;margin:0}
+.tdt{box-sizing:border-box;width:min(310px,100%);height:min(600px,calc(100vh - 210px));min-height:440px;margin:12px auto;padding:11px;border-radius:46px;background:#1C1A17;box-shadow:0 26px 60px -24px rgba(0,0,0,.6)}
+.tdt-pantalla{position:relative;height:100%;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;justify-items:center;padding:44px 12px 14px;border-radius:36px;background:radial-gradient(130% 70% at 50% 0%,#3B2A1F,#0F1316 72%);color:#F7F4EE}
+.tdt-pantalla::before{content:"";position:absolute;top:11px;left:50%;width:86px;height:24px;margin-left:-43px;border-radius:14px;background:#000}
+.tdt .bl-reloj span{font-size:14px}
+.tdt .bl-reloj b{font-size:60px}
+.tdt-notis{display:grid;gap:8px;width:100%;margin-top:18px}
+.tdt .bl-noti{margin-top:0;max-width:none;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:10px 11px;border-radius:18px;text-decoration:none}
+.tdt-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;color:#fff}
+.tdt-ic svg{width:17px;height:17px}
+.tdt-ic.tg{background:#2AABEE}
+.tdt-ic.wa{background:#25D366}
+.tdt-ic.sms{background:#34C759}
+.tdt .bl-app{font-size:12px}
+.tdt .bl-app small{font-size:11.5px}
+.tdt .bl-txt b{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:13px}
+.tdt .bl-txt>span:last-child{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;font-size:12.5px;line-height:1.35}
+.tdt-etq{padding:1px 6px;border-radius:6px;font-style:normal;font-size:10.5px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;background:rgba(15,19,22,.08);color:var(--tinta-3)}
+.tdt-etq.real{background:var(--verde-texto);color:#fff}
+
+/* 12-dic · «Pedir el pronóstico en vivo» resaltado con la brasa de la marca y un punto «en vivo» */
+.pron-acc .boton.pron-vivo{min-height:48px;padding:0 22px;font-weight:700;background:var(--brasa);color:var(--carbon);
+  box-shadow:0 0 0 1px rgba(255,106,42,.45),0 10px 26px -10px rgba(255,106,42,.75);transition:transform .2s,box-shadow .2s,filter .2s}
+.pron-acc .boton.pron-vivo:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.05);box-shadow:0 0 0 1px rgba(255,106,42,.55),0 14px 30px -10px rgba(255,106,42,.85)}
+.pron-acc .boton.pron-vivo:focus-visible{outline:3px solid var(--brasa);outline-offset:3px}
+.pron-acc .boton.pron-vivo:disabled{opacity:.6}
+.pron-acc .boton.pron-vivo svg{width:19px;height:19px}
+.pron-punto{position:relative;width:9px;height:9px;flex:none;border-radius:50%;background:var(--carbon)}
+@media (prefers-reduced-motion:no-preference){
+  .pron-punto::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--carbon);animation:pron-latido 1.6s ease-out infinite}
+}
+@keyframes pron-latido{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+@media (prefers-reduced-motion:reduce){.pron-acc .boton.pron-vivo{transition:none}}
